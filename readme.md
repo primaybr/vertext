@@ -1,6 +1,6 @@
 # Vertext CMS
 
-![Version](https://img.shields.io/badge/version-0.1.8-blue)
+![Version](https://img.shields.io/badge/version-0.1.8a-blue)
 ![Status](https://img.shields.io/badge/status-public%20beta-orange)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -9,7 +9,7 @@
 
 Vertext is a lightweight, extensible content management system written in PHP 8.2+. It provides a professional admin panel, role-based access control, and a clean module system so you can ship exactly the features you need - nothing more.
 
-> Vertext 0.1.8 is a **public self-host beta** - good enough for real use, but not
+> Vertext 0.1.8a is a **public self-host beta** - good enough for real use, but not
 > enterprise-hardened. Read [Known Limitations](docs/known-limitations.md) before deploying, and
 > [Going to Production](docs/going-to-production.md) before inviting real users.
 

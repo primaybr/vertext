@@ -82,23 +82,31 @@
         <h2 class="vtx-panel-title"><i class="pi pi-zap me-1 text-primary"></i> Quick Actions</h2>
       </div>
       <div class="vtx-panel-body" style="display:flex;flex-direction:column;gap:.5rem;">
+        <?php if (\App\CMS\Auth::can('users.create')): ?>
         <button type="button" class="btn btn-outline-primary text-start"
                 data-form-url="{{baseUrl}}/admin/users/form"
                 data-form-title="Add User">
           <i class="pi pi-plus me-1"></i> Add New User
         </button>
+        <?php endif; ?>
+        <?php if (\App\CMS\Auth::can('roles.manage')): ?>
         <button type="button" class="btn btn-outline-secondary text-start"
                 data-form-url="{{baseUrl}}/admin/roles/form"
                 data-form-title="Add Role"
                 data-form-size="modal-lg">
           <i class="pi pi-shield me-1"></i> Create Role
         </button>
+        <?php endif; ?>
+        <?php if (\App\CMS\Auth::can('modules.view')): ?>
         <a href="{{baseUrl}}/admin/modules" class="btn btn-outline-secondary text-start">
           <i class="pi pi-layers me-1"></i> Manage Modules
         </a>
+        <?php endif; ?>
+        <?php if (\App\CMS\Auth::can('settings.view')): ?>
         <a href="{{baseUrl}}/admin/settings" class="btn btn-outline-secondary text-start">
           <i class="pi pi-settings me-1"></i> Site Settings
         </a>
+        <?php endif; ?>
       </div>
     </div>
 

@@ -43,7 +43,8 @@ class Module implements ModuleInterface
             response_body TEXT,
             duration_ms   INT       NOT NULL DEFAULT 0,
             success       BOOLEAN   NOT NULL DEFAULT FALSE,
-            created_at    TIMESTAMP DEFAULT NOW()
+            created_at    TIMESTAMP DEFAULT NOW(),
+            updated_at    TIMESTAMP DEFAULT NOW()
         )");
         $db->execute();
 

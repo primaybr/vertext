@@ -25,9 +25,12 @@ class SearchController extends Controller
         if (strlen($q) >= 2) {
             $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
 
+            [$visible, $visibleBinds] = \App\Modules\Search\Module::visibleSql((new \Core\Model('search_index'))->db);
+
             $rows = (new \Core\Model('search_index'))
                 ->select('content_type, title, url, body')
                 ->whereRaw('(title ILIKE :q1 OR body ILIKE :q2)', [':q1' => $like, ':q2' => $like])
+                ->whereRaw($visible, $visibleBinds)
                 ->orderBy('content_type', 'ASC')
                 ->limitOffset(30, 0)
                 ->get() ?: [];
@@ -43,6 +46,7 @@ class SearchController extends Controller
 
             $total = (int) ((new \Core\Model('search_index'))
                 ->whereRaw('(title ILIKE :q1 OR body ILIKE :q2)', [':q1' => $like, ':q2' => $like])
+                ->whereRaw($visible, $visibleBinds)
                 ->totalRows() ?: 0);
 
             // Track search query in Analytics if module is installed

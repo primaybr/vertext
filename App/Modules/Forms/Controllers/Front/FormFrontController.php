@@ -20,6 +20,20 @@ class FormFrontController extends Controller
         parent::__construct();
     }
 
+    /**
+     * Ticked options of a checkbox field. PHP drops the "[]" of the input name,
+     * and a checkbox without options posts a single "1" instead of a list.
+     */
+    public static function checkboxValues(mixed $raw): array
+    {
+        $values = is_array($raw) ? array_filter($raw, 'is_scalar') : [(string) $raw];
+
+        return array_values(array_filter(
+            array_map(static fn($v) => substr(trim((string) $v), 0, 5000), $values),
+            static fn(string $v) => $v !== ''
+        ));
+    }
+
     public function show(string $slug): void
     {
         \App\CMS\PageCache::serve();
@@ -133,8 +147,7 @@ class FormFrontController extends Controller
             $fid  = $field['id'];
             $type = $field['type'] ?? 'text';
             if ($type === 'checkbox') {
-                $raw = $this->input->post($fid . '[]', false) ?? [];
-                $rawValues[$fid] = is_array($raw) ? array_map('strval', $raw) : [];
+                $rawValues[$fid] = self::checkboxValues($this->input->post($fid, false));
             } elseif ($type === 'file') {
                 $rawValues[$fid] = ''; // handled separately below
             } else {
@@ -392,13 +405,6 @@ class FormFrontController extends Controller
 
     private function getIp(): string
     {
-        return substr(
-            $_SERVER['HTTP_CF_CONNECTING_IP']
-                ?? $_SERVER['HTTP_X_FORWARDED_FOR']
-                ?? $_SERVER['REMOTE_ADDR']
-                ?? '',
-            0,
-            45
-        );
+        return \App\CMS\ClientIp::get();
     }
 }

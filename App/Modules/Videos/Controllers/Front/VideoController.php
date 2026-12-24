@@ -22,6 +22,7 @@ class VideoController extends Controller
         $videos = (new \Core\Model('videos'))
             ->select('id, title, slug, provider, video_id, thumbnail_path, description')
             ->where('status', 'published')
+            ->whereNull('deleted_at')
             ->orderBy('sort_order', 'ASC')
             ->orderBy('created_at', 'DESC')
             ->get() ?: [];
@@ -49,6 +50,7 @@ class VideoController extends Controller
         $video = (new \Core\Model('videos'))
             ->where('slug', $slug)
             ->where('status', 'published')
+            ->whereNull('deleted_at')
             ->get(1);
 
         if (!$video) {

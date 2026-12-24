@@ -19,6 +19,9 @@ final class BackupManager
     /** Settings/config keys treated as secrets and redacted unless explicitly included. */
     private const SECRET_SUFFIXES = ['_password', '_secret', '_token'];
 
+    /** Stands in for a secret in a backup made without --include-secrets. */
+    private const REDACTED = '__REDACTED__';
+
     public static function backup(array $dbConfig, bool $includeSecrets, ?string $outputPath = null): array
     {
         $dir = ROOT . 'Storage' . DS . 'backups' . DS;
@@ -37,6 +40,9 @@ final class BackupManager
 
         try {
             $pdo = self::connect($dbConfig);
+            // One snapshot for all tables, so rows written during the backup
+            // cannot leave it with references to missing rows
+            $pdo->exec('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
 
             foreach (self::listTables($pdo) as $table) {
                 // Live login sessions are credentials, and useless after a restore
@@ -48,6 +54,7 @@ final class BackupManager
                 self::dumpTable($pdo, $table, $tmp, $includeSecrets);
                 $zip->addFile($tmp, "db/{$table}.jsonl");
             }
+            $pdo->exec('COMMIT');
 
             self::addDirectoryToZip($zip, ROOT . 'Public' . DS . 'uploads', 'uploads');
 
@@ -61,11 +68,19 @@ final class BackupManager
                 'secrets_included' => $includeSecrets,
             ], JSON_PRETTY_PRINT));
 
-            $zip->close();
+            // The archive is only written here: a full disk or unreadable upload shows up now
+            $written = @$zip->close();
+            $zip     = null;
+            if (!$written) {
+                throw new \RuntimeException("Could not write the archive at {$outputPath}. Check free disk space and that every file in Public/uploads is readable.");
+            }
 
             return ['success' => true, 'path' => $outputPath];
         } catch (\Throwable $e) {
-            $zip->close();
+            $zip?->unchangeAll();
+            if ($zip !== null) {
+                @$zip->close();
+            }
             if (file_exists($outputPath)) {
                 unlink($outputPath);
             }
@@ -101,12 +116,15 @@ final class BackupManager
         mkdir($tmpDir, 0755, true);
 
         try {
-            $zip->extractTo($tmpDir);
+            $extracted = $zip->extractTo($tmpDir);
             $zip->close();
+            if (!$extracted) {
+                throw new \RuntimeException('The archive could not be extracted. Nothing was changed.');
+            }
 
             $pdo = self::connect($dbConfig);
 
-            self::restoreAllTables($pdo, glob($tmpDir . DS . 'db' . DS . '*.jsonl') ?: []);
+            $blankSecrets = self::restoreAllTables($pdo, glob($tmpDir . DS . 'db' . DS . '*.jsonl') ?: []);
 
             $uploadsSrc = $tmpDir . DS . 'uploads';
             if (is_dir($uploadsSrc)) {
@@ -123,6 +141,10 @@ final class BackupManager
                         copy($src, ROOT . 'Storage' . DS . $configFile);
                     }
                 }
+            }
+
+            if ($blankSecrets !== []) {
+                $message .= ' Enter these settings again, they were not in the backup: ' . implode(', ', $blankSecrets) . '.';
             }
 
             return ['success' => true, 'message' => $message];
@@ -167,10 +189,12 @@ final class BackupManager
         $fh = fopen($destPath, 'w');
         $stmt = $pdo->query('SELECT * FROM "' . $table . '"');
         while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
-            if (!$includeSecrets && $table === 'settings' && self::isSecretKey((string) ($row['key'] ?? ''))) {
-                $row['value'] = '__REDACTED__';
+            if (!$includeSecrets && $table === 'settings' && (string) $row['value'] !== '' && self::isSecretKey((string) ($row['key'] ?? ''))) {
+                $row['value'] = self::REDACTED;
             }
-            fwrite($fh, json_encode($row) . "\n");
+            if (fwrite($fh, json_encode($row, JSON_THROW_ON_ERROR) . "\n") === false) {
+                throw new \RuntimeException("Could not write the temporary dump of table {$table}.");
+            }
         }
         fclose($fh);
     }
@@ -178,33 +202,74 @@ final class BackupManager
     /**
      * Restores every table's rows inside one transaction: truncate all tables
      * first (before any inserts, so a later truncate can never wipe out data
-     * already inserted into a table it cascades to), then insert row data in
-     * FK-dependency order (referenced tables before the tables that reference
-     * them) so foreign key constraints are satisfied without needing
-     * superuser-only settings like session_replication_role.
+     * already inserted into a table it cascades to), then insert row data.
+     * Foreign keys are checked once at the end, so neither the table order nor
+     * tables that reference themselves (nested menus) matter, and no
+     * superuser-only setting like session_replication_role is needed.
+     *
+     * @return string[] Keys of redacted settings this database had no value for
      */
-    private static function restoreAllTables(\PDO $pdo, array $files): void
+    private static function restoreAllTables(\PDO $pdo, array $files): array
     {
         $tableFiles = [];
+        $missing    = [];
         foreach ($files as $file) {
             $table = basename($file, '.jsonl');
             if (self::tableExists($pdo, $table)) {
                 $tableFiles[$table] = $file;
+            } elseif (filesize($file) > 0) {
+                $missing[] = $table;
             }
         }
 
-        if (empty($tableFiles)) {
-            return;
+        if ($missing !== []) {
+            throw new \RuntimeException(self::missingTablesMessage($pdo, $missing, $tableFiles['modules'] ?? null));
         }
+        if ($tableFiles === []) {
+            return [];
+        }
+
+        $currentSettings = isset($tableFiles['settings'])
+            ? $pdo->query('SELECT key, value FROM settings')->fetchAll(\PDO::FETCH_KEY_PAIR)
+            : [];
+        $blankSecrets = [];
 
         $pdo->beginTransaction();
         try {
+            $foreignKeys = $pdo->query("
+                SELECT conrelid::regclass AS tbl, quote_ident(conname) AS name
+                FROM   pg_constraint
+                WHERE  contype = 'f' AND NOT condeferrable AND connamespace = 'public'::regnamespace
+            ")->fetchAll(\PDO::FETCH_ASSOC);
+            foreach ($foreignKeys as $fk) {
+                $pdo->exec("ALTER TABLE {$fk['tbl']} ALTER CONSTRAINT {$fk['name']} DEFERRABLE INITIALLY DEFERRED");
+            }
+
             foreach (array_keys($tableFiles) as $table) {
                 $pdo->exec('TRUNCATE TABLE "' . $table . '" CASCADE');
             }
 
-            foreach (self::orderByDependency($pdo, array_keys($tableFiles)) as $table) {
-                self::insertRowsFromFile($pdo, $table, $tableFiles[$table]);
+            foreach ($tableFiles as $table => $file) {
+                $prepareRow = null;
+                if ($table === 'settings') {
+                    // A redacted secret keeps the value this site already has
+                    $prepareRow = static function (array $row) use ($currentSettings, &$blankSecrets): array {
+                        if ($row['value'] === self::REDACTED) {
+                            $row['value'] = $currentSettings[$row['key']] ?? '';
+                            if ($row['value'] === '' || $row['value'] === self::REDACTED) {
+                                $row['value']   = '';
+                                $blankSecrets[] = $row['key'];
+                            }
+                        }
+                        return $row;
+                    };
+                }
+                self::insertRowsFromFile($pdo, $table, $file, $prepareRow);
+            }
+
+            $pdo->exec('SET CONSTRAINTS ALL IMMEDIATE'); // runs the postponed checks
+            foreach ($foreignKeys as $fk) {
+                $pdo->exec("ALTER TABLE {$fk['tbl']} ALTER CONSTRAINT {$fk['name']} NOT DEFERRABLE");
             }
 
             $pdo->commit();
@@ -212,55 +277,28 @@ final class BackupManager
             $pdo->rollBack();
             throw $e;
         }
+
+        return $blankSecrets;
     }
 
-    /** Orders tables so a table only appears after every other table in the set it FK-references. */
-    private static function orderByDependency(\PDO $pdo, array $tables): array
+    private static function missingTablesMessage(\PDO $pdo, array $tables, ?string $modulesFile): string
     {
-        $remaining = array_flip($tables);
-        $ordered = [];
+        $message = 'Nothing was changed: the backup holds data for tables this site does not have ('
+            . implode(', ', $tables) . ').';
 
-        while ($remaining) {
-            $progressed = false;
+        $inBackup = array_map(
+            static fn(string $line) => json_decode($line, true)['slug'] ?? null,
+            $modulesFile ? file($modulesFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : []
+        );
+        $absent = array_diff(array_filter($inBackup), $pdo->query('SELECT slug FROM modules')->fetchAll(\PDO::FETCH_COLUMN));
 
-            foreach (array_keys($remaining) as $table) {
-                $blockedBy = array_intersect(self::fkDependencies($pdo, $table), array_keys($remaining));
-                $blockedBy = array_diff($blockedBy, [$table]); // self-referencing FKs don't block
-
-                if (empty($blockedBy)) {
-                    $ordered[] = $table;
-                    unset($remaining[$table]);
-                    $progressed = true;
-                }
-            }
-
-            if (!$progressed) {
-                // Circular dependency among the remaining tables (not expected in this schema) -
-                // insert them in their existing order rather than looping forever.
-                $ordered = array_merge($ordered, array_keys($remaining));
-                break;
-            }
-        }
-
-        return $ordered;
-    }
-
-    /** Table names this table's foreign keys reference (excluding itself). */
-    private static function fkDependencies(\PDO $pdo, string $table): array
-    {
-        $stmt = $pdo->prepare("
-            SELECT DISTINCT ccu.table_name AS ref
-            FROM   information_schema.table_constraints tc
-            JOIN   information_schema.constraint_column_usage ccu
-                   ON ccu.constraint_name = tc.constraint_name AND ccu.table_schema = tc.table_schema
-            WHERE  tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public' AND tc.table_name = ?
-        ");
-        $stmt->execute([$table]);
-        return array_diff($stmt->fetchAll(\PDO::FETCH_COLUMN), [$table]);
+        return $message . ($absent === []
+            ? ' Run "php vertext migrate up", then restore again.'
+            : ' Install these modules first, then restore again: ' . implode(', ', $absent) . '.');
     }
 
     /** Streams rows from a JSON-lines file into an already-truncated table. */
-    private static function insertRowsFromFile(\PDO $pdo, string $table, string $jsonlFile): void
+    private static function insertRowsFromFile(\PDO $pdo, string $table, string $jsonlFile, ?callable $prepareRow = null): void
     {
         $fh = fopen($jsonlFile, 'r');
         $insertStmt = null;
@@ -272,6 +310,9 @@ final class BackupManager
                 continue;
             }
             $row = json_decode($line, true);
+            if ($prepareRow !== null) {
+                $row = $prepareRow($row);
+            }
 
             if ($columns === null) {
                 $columns = array_keys($row);
@@ -315,7 +356,7 @@ final class BackupManager
             if (is_array($value)) {
                 $config[$key] = self::redactSecrets($value);
             } elseif (is_string($key) && self::isSecretKey($key)) {
-                $config[$key] = '__REDACTED__';
+                $config[$key] = self::REDACTED;
             }
         }
         return $config;

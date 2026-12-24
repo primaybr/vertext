@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\CMS\Auth;
+use App\CMS\RoleGuard;
 
 /**
  * Admin Roles & Permissions Controller
@@ -83,6 +84,8 @@ class RolesController extends BaseController
             $this->redirect($this->baseUrl . '/admin/roles/create');
         }
 
+        $this->denyIf(RoleGuard::roleSaveError(null, (array) $permIds));
+
         $slug   = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $name));
         $roleId = (string) $this->db('roles')->save([
             'name'        => $name,
@@ -111,7 +114,8 @@ class RolesController extends BaseController
         $this->requirePermission('roles.manage');
         $this->validateCsrf();
 
-        if (!$this->db('roles')->where('id', $id)->get(1)) {
+        $role = $this->db('roles')->where('id', $id)->get(1);
+        if (!$role) {
             $this->flash('error', 'Role not found.');
             $this->redirect($this->baseUrl . '/admin/roles');
         }
@@ -124,6 +128,13 @@ class RolesController extends BaseController
             if ($this->isAjax()) { $this->json(['success' => false, 'message' => 'Role name is required.']); }
             $this->flash('error', 'Role name is required.');
             $this->redirect($this->baseUrl . "/admin/roles/{$id}/edit");
+        }
+
+        $this->denyIf(RoleGuard::roleSaveError($id, (array) $permIds));
+
+        // The form shows a system role's name as read-only; hold the server to it too
+        if (!empty($role['is_system'])) {
+            $name = (string) $role['name'];
         }
 
         $this->db('roles')->where('id', $id)->update(['name' => $name, 'description' => $desc]);
@@ -243,6 +254,17 @@ class RolesController extends BaseController
 
         Auth::audit('permission.delete', 'permissions', $id, ['slug' => $perm['slug']]);
         $this->json(['success' => true, 'message' => "Permission \"{$perm['slug']}\" deleted."]);
+    }
+
+    /** Stop with $error when RoleGuard refused the change */
+    private function denyIf(?string $error): void
+    {
+        if ($error === null) {
+            return;
+        }
+        if ($this->isAjax()) { $this->json(['success' => false, 'message' => $error], 403); }
+        $this->flash('error', $error);
+        $this->redirect($this->baseUrl . '/admin/roles');
     }
 
     private function groupedPermissions(): array

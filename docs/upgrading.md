@@ -38,6 +38,18 @@ are git-pull-based, and always require running pending migrations.
 
 ## Version-specific notes
 
+### Upgrading to 0.1.8a
+
+- Run `php vertext migrate up`. It adds missing columns and the `audit.view` permission, which is
+  granted to administrators only. Grant it to other roles that should keep seeing the audit log.
+- **Clear old PHP error logs.** Earlier versions wrote every saved value to PHP's `error_log`,
+  including password hashes and the mail password. Delete those log files and their copies, and
+  change the mail password if anyone else could read them.
+- If a proxy or CDN reaches your server from public addresses, set `TRUSTED_PROXIES`
+  (see [Security](security.md#ip-address-detection)).
+- Check Admin > Users for accounts without a role. In 0.1.8, creating or editing a user could
+  fail after removing the roles.
+
 ### Upgrading to 0.1.0-beta
 
 - If you installed an earlier 0.0.x release, your `Storage/app.php` predates the `env` config key

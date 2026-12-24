@@ -75,7 +75,7 @@ class SessionTracker
             $existing = $model->where('token_hash', $hash)->get(1);
             $data = [
                 'user_id'     => $userId,
-                'ip'          => substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+                'ip'          => ClientIp::get(),
                 'user_agent'  => substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
                 'last_active' => date('Y-m-d H:i:s'),
                 'revoked_at'  => null,

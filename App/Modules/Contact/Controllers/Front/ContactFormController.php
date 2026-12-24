@@ -93,13 +93,18 @@ class ContactFormController extends Controller
             $this->redirect($this->baseUrl . '/contact');
         }
 
-        $id = (string) (new \Core\Model('contact_submissions'))->withoutTimestamps()->save([
+        // Explicit PHP time: the column default is the database's UTC clock, which
+        // the rate limit above would compare against the site's local time
+        $now = date('Y-m-d H:i:s');
+        $id  = (string) (new \Core\Model('contact_submissions'))->withoutTimestamps()->save([
             'name'       => $name,
             'email'      => $email,
             'subject'    => $subject ?: '(no subject)',
             'message'    => $message,
             'status'     => 'unread',
             'ip_address' => $ip,
+            'submitted_at' => $now,
+            'updated_at'   => $now,
         ]);
 
         // Email notifications
@@ -177,13 +182,6 @@ class ContactFormController extends Controller
 
     private function getIp(): string
     {
-        return substr(
-            $_SERVER['HTTP_CF_CONNECTING_IP']
-                ?? $_SERVER['HTTP_X_FORWARDED_FOR']
-                ?? $_SERVER['REMOTE_ADDR']
-                ?? '',
-            0,
-            45
-        );
+        return \App\CMS\ClientIp::get();
     }
 }

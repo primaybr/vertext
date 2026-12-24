@@ -226,34 +226,22 @@ class CampaignsController extends BaseController
             $this->json(['success' => false, 'message' => 'Campaign has no content.']);
         }
 
-        // Mark as sending
-        $this->db('newsletter_campaigns')->where('id', $id)->update([
-            'status'     => 'sending',
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-
-        $sent = NewsletterHelper::deliverCampaign($campaign, $this->siteUrl());
-
-        $this->db('newsletter_campaigns')->where('id', $id)->update([
-            'status'     => 'sent',
-            'sent_count' => $sent,
-            'sent_at'    => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-
-        if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-            try {
-                \App\Modules\Webhooks\WebhookDispatcher::dispatch('campaign.sent', [
-                    'campaign_id' => $id,
-                    'subject'     => $campaign['subject'],
-                    'sent_count'  => $sent,
-                    'sent_at'     => date('c'),
-                ]);
-            } catch (\Throwable) {}
+        $result = NewsletterHelper::send($campaign, $this->siteUrl());
+        if ($result === null) {
+            $this->json(['success' => false, 'message' => 'This campaign is already being sent.'], 409);
+        }
+        if ($result['error'] !== null) {
+            $this->json(['success' => false, 'message' => $result['error']]);
         }
 
-        Auth::audit('newsletter.campaign_sent', 'newsletter_campaigns', $id, ['sent' => $sent]);
-        $this->json(['success' => true, 'message' => "Campaign sent to {$sent} subscriber(s)."]);
+        $sent    = $result['sent'];
+        $message = "Campaign sent to {$sent} subscriber(s).";
+        if ($result['failed'] > 0) {
+            $message .= " {$result['failed']} could not be sent; see Logs/mailer/mailer.log.";
+        }
+
+        Auth::audit('newsletter.campaign_sent', 'newsletter_campaigns', $id, ['sent' => $sent, 'failed' => $result['failed']]);
+        $this->json(['success' => true, 'message' => $message]);
     }
 
     /** POST /admin/newsletter/campaigns/{id}/schedule */
@@ -354,12 +342,17 @@ class CampaignsController extends BaseController
                 ->to($to)
                 ->subject('[TEST] ' . $campaign['subject'])
                 ->htmlBody($testLabel . ($campaign['body_html'] ?? ''))
-                ->textBody('[TEST SEND]\n\n' . ($campaign['body_text'] ?? ''));
-            Mailer::make()->send($msg);
-            $this->json(['success' => true, 'message' => "Test email sent to {$to}."]);
+                ->textBody("[TEST SEND]\n\n" . ($campaign['body_text'] ?? ''));
+            $mailer = Mailer::make();
+            $error  = $mailer->send($msg) ? null : $mailer->getLastError();
         } catch (\Throwable $e) {
-            $this->json(['success' => false, 'message' => 'Send failed: ' . $e->getMessage()]);
+            $error = $e->getMessage();
         }
+
+        if ($error !== null) {
+            $this->json(['success' => false, 'message' => 'Send failed: ' . $error]);
+        }
+        $this->json(['success' => true, 'message' => "Test email sent to {$to}."]);
     }
 
     private function loadSettings(): array

@@ -40,25 +40,39 @@
         <i class="pi pi-home"></i> Dashboard
       </a>
 
+      <?php if (\App\CMS\Auth::can('users.view') || \App\CMS\Auth::can('roles.view')): ?>
       <div class="vtx-nav-section">Management</div>
+      <?php endif; ?>
 
+      <?php if (\App\CMS\Auth::can('users.view')): ?>
       <a href="{{baseUrl}}/admin/users"
          class="vtx-nav-link {% if activeMenu == 'users' %}active{% endif %}">
         <i class="pi pi-users"></i> Users
       </a>
+      <?php endif; ?>
 
+      <?php if (\App\CMS\Auth::can('roles.view')): ?>
       <a href="{{baseUrl}}/admin/roles"
          class="vtx-nav-link {% if activeMenu == 'roles' %}active{% endif %}">
         <i class="pi pi-shield"></i> Roles &amp; Permissions
       </a>
+      <?php endif; ?>
 
+      <?php
+      $__systemPerms = ['modules.view', 'settings.view', 'settings.manage', 'audit.view', 'api.manage', 'translations.manage'];
+      if (array_filter($__systemPerms, [\App\CMS\Auth::class, 'can'])):
+      ?>
       <div class="vtx-nav-section">System</div>
+      <?php endif; ?>
 
+      <?php if (\App\CMS\Auth::can('modules.view')): ?>
       <a href="{{baseUrl}}/admin/modules"
          class="vtx-nav-link {% if activeMenu == 'modules' %}active{% endif %}">
         <i class="pi pi-layers"></i> Module Manager
       </a>
+      <?php endif; ?>
 
+      <?php if (\App\CMS\Auth::can('settings.view')): ?>
       <a href="{{baseUrl}}/admin/themes"
          class="vtx-nav-link {% if activeMenu == 'themes' %}active{% endif %}">
         <i class="pi pi-sliders"></i> Themes
@@ -68,11 +82,14 @@
          class="vtx-nav-link {% if activeMenu == 'settings' %}active{% endif %}">
         <i class="pi pi-settings"></i> Settings
       </a>
+      <?php endif; ?>
 
+      <?php if (\App\CMS\Auth::can('audit.view')): ?>
       <a href="{{baseUrl}}/admin/audit-log"
          class="vtx-nav-link {% if activeMenu == 'audit-log' %}active{% endif %}">
         <i class="pi pi-clock"></i> Audit Log
       </a>
+      <?php endif; ?>
 
       <?php if (\App\CMS\Auth::can('settings.manage')): ?>
       <a href="{{baseUrl}}/admin/logs"
@@ -95,7 +112,7 @@
       </a>
       <?php endif; ?>
 
-      <?php $__moduleNav = \App\CMS\ModuleLoader::navItems(); ?>
+      <?php $__moduleNav = \App\CMS\ModuleLoader::navItemsFor([\App\CMS\Auth::class, 'can']); ?>
       <?php if (!empty($__moduleNav)): ?>
       <div class="vtx-nav-section">Modules</div>
       <?php foreach ($__moduleNav as $__navItem):
@@ -154,7 +171,7 @@
         <?php endif; ?>
         <div style="flex:1;min-width:0;">
           <div class="vtx-avatar-name">{{currentUser.name}}</div>
-          <div class="vtx-avatar-role">Administrator</div>
+          <div class="vtx-avatar-role"><?php echo htmlspecialchars(\App\CMS\Auth::roleLabel()); ?></div>
         </div>
         <a href="{{baseUrl}}/admin/logout"
            class="vtx-icon-btn"
@@ -231,9 +248,11 @@
             <a href="{{baseUrl}}/admin/profile" class="vtx-dropdown-item">
               <i class="pi pi-user"></i> My Profile
             </a>
+            <?php if (\App\CMS\Auth::can('settings.view')): ?>
             <a href="{{baseUrl}}/admin/settings" class="vtx-dropdown-item">
               <i class="pi pi-settings"></i> Settings
             </a>
+            <?php endif; ?>
             <div class="vtx-dropdown-divider"></div>
             <a href="{{baseUrl}}/admin/logout" class="vtx-dropdown-item danger"
                data-confirm-url="{{baseUrl}}/admin/logout"

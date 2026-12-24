@@ -29,13 +29,7 @@ class LoginRateLimiter
 
     public static function make(string $email): self
     {
-        $ip = $_SERVER['HTTP_CF_CONNECTING_IP']
-            ?? $_SERVER['HTTP_X_FORWARDED_FOR']
-            ?? $_SERVER['REMOTE_ADDR']
-            ?? '0.0.0.0';
-        // Take first IP when behind a proxy chain
-        $ip = trim(explode(',', $ip)[0]);
-        return new self($ip, $email);
+        return new self(ClientIp::get() ?: '0.0.0.0', $email);
     }
 
     /** Returns true if this IP+email is blocked. */

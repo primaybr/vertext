@@ -6,6 +6,7 @@ namespace App\Modules\Sitemap\Controllers;
 
 use Core\Model;
 use App\CMS\ModuleLoader;
+use App\CMS\Publication;
 
 class SitemapController extends \Core\Controller
 {
@@ -56,7 +57,7 @@ class SitemapController extends \Core\Controller
                 $defaultLocale = \App\CMS\I18n::getDefaultLocale();
                 $pages = (new Model('pages'))
                     ->select('slug, lang, updated_at')
-                    ->where('status', 'published')
+                    ->whereRaw(...Publication::live())
                     ->get() ?: [];
                 foreach ($pages as $page) {
                     $slug = ltrim($page['slug'], '/');
@@ -94,8 +95,7 @@ class SitemapController extends \Core\Controller
 
                 $posts = (new Model('posts'))
                     ->select('slug, updated_at, published_at')
-                    ->where('status', 'published')
-                    ->whereNull('deleted_at')
+                    ->whereRaw(...Publication::live())
                     ->orderBy('published_at', 'DESC')
                     ->get() ?: [];
 

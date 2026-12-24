@@ -1,7 +1,7 @@
 Cache/
 Session/
 Config/Config.php
-Logs/
+/Logs/
 !Core/Cache/
 !tests/Core/Cache/
 vendor/

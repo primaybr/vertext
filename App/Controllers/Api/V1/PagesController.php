@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api\V1;
 
+use App\CMS\Publication;
 use Core\Model;
 
 /**
@@ -12,9 +13,6 @@ use Core\Model;
  */
 class PagesController extends ApiController
 {
-    private const LIVE = "(status = 'published' OR (status = 'scheduled' AND published_at <= NOW()))
-                          AND (expire_at IS NULL OR expire_at > NOW())";
-
     public function index(): void
     {
         if (!\App\CMS\ModuleLoader::isEnabled('pages')) {
@@ -25,11 +23,10 @@ class PagesController extends ApiController
 
         $q = (new Model('pages'))
             ->select('id, title, slug, excerpt, lang, published_at, created_at, updated_at')
-            ->whereRaw(self::LIVE, [])
-            ->whereNull('deleted_at')
+            ->whereRaw(...Publication::live())
             ->orderBy('title', 'ASC');
 
-        $qc = (new Model('pages'))->whereRaw(self::LIVE, [])->whereNull('deleted_at');
+        $qc = (new Model('pages'))->whereRaw(...Publication::live());
 
         $lang = trim((string) ($this->input->get('lang') ?? ''));
         if ($lang !== '' && preg_match('/^[a-z]{2}(-[a-z0-9]+)?$/i', $lang)) {
@@ -52,8 +49,7 @@ class PagesController extends ApiController
         $pageRow = (new Model('pages'))
             ->select('id, title, slug, excerpt, content, lang, meta_title, meta_description, published_at, created_at, updated_at')
             ->where('slug', $slug)
-            ->whereRaw(self::LIVE, [])
-            ->whereNull('deleted_at')
+            ->whereRaw(...Publication::live())
             ->get(1);
 
         if (!$pageRow) {

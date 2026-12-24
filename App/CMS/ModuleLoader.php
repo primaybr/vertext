@@ -181,6 +181,33 @@ class ModuleLoader
     }
 
     /**
+     * navItems() reduced to what $can (permission slug -> bool) allows. A group is
+     * shown when any of its sub-links is allowed; without sub-links its own
+     * permission decides.
+     */
+    public static function navItemsFor(callable $can): array
+    {
+        $allowed = static fn (array $item): bool => $item['permission'] === '' || $can($item['permission']);
+
+        $visible = [];
+        foreach (self::navItems() as $item) {
+            if ($item['subnav'] === []) {
+                if ($allowed($item)) {
+                    $visible[] = $item;
+                }
+                continue;
+            }
+
+            $item['subnav'] = array_values(array_filter($item['subnav'], $allowed));
+            if ($item['subnav'] !== []) {
+                $visible[] = $item;
+            }
+        }
+
+        return $visible;
+    }
+
+    /**
      * Return admin asset URL paths (relative to assetsUrl) for all enabled modules.
      * Returns ['css' => [...], 'js' => [...]] - paths include ?v= cache-buster.
      * Prepend assetsUrl in your layout: $assetsUrl . $path

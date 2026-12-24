@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\CMS\Auth;
+use App\CMS\RoleGuard;
 use App\Mail\Mailer;
 use App\Mail\MailMessage;
 use App\Mail\MailTemplate;
@@ -74,6 +75,8 @@ class UsersController extends BaseController
             $this->flash('error', 'User not found.');
             $this->redirect($this->baseUrl . '/admin/users');
         }
+
+        $this->denyIf(RoleGuard::userRemoveError($id, false));
 
         // keepCurrent only matters when revoking your own account's sessions
         $keepCurrent = ((string) $user['id'] === (string) $this->currentUser['id']);
@@ -149,6 +152,8 @@ class UsersController extends BaseController
             $this->session->set('flash', ['type' => 'error', 'message' => $msg]);
             $this->redirect($this->baseUrl . '/admin/users/create');
         }
+
+        $this->denyIf(RoleGuard::userSaveError(null, array_values(array_filter($roleIds)), (string) $status));
 
         $hash   = \App\Models\UserModel::hashPassword($password);
         $userId = (string) $this->db('users')->save([
@@ -236,6 +241,8 @@ class UsersController extends BaseController
             $this->redirect($this->baseUrl . "/admin/users/{$id}/edit");
         }
 
+        $this->denyIf(RoleGuard::userSaveError($id, array_values(array_filter($roleIds)), (string) $status));
+
         $data = ['name' => $name, 'email' => $email, 'status' => $status];
 
         if ($password) {
@@ -278,11 +285,24 @@ class UsersController extends BaseController
             $this->redirect($this->baseUrl . '/admin/users');
         }
 
+        $this->denyIf(RoleGuard::userRemoveError($id));
+
         $this->db('users')->where('id', $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
 
         Auth::audit('user.delete', 'users', $id);
         if ($this->isAjax()) { $this->json(['success' => true, 'message' => 'User deleted successfully.']); }
         $this->flash('success', 'User deleted successfully.');
+        $this->redirect($this->baseUrl . '/admin/users');
+    }
+
+    /** Stop with $error when RoleGuard refused the change */
+    private function denyIf(?string $error): void
+    {
+        if ($error === null) {
+            return;
+        }
+        if ($this->isAjax()) { $this->json(['success' => false, 'message' => $error], 403); }
+        $this->flash('error', $error);
         $this->redirect($this->baseUrl . '/admin/users');
     }
 

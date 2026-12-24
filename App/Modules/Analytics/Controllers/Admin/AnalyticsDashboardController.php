@@ -253,9 +253,9 @@ class AnalyticsDashboardController extends BaseController
         header('Pragma: no-cache');
 
         $out = fopen('php://output', 'w');
-        fputcsv($out, ['url_path', 'page_title', 'referrer_host', 'viewed_at']);
+        \App\CMS\Csv::put($out, ['url_path', 'page_title', 'referrer_host', 'viewed_at']);
         foreach ($rows as $row) {
-            fputcsv($out, [
+            \App\CMS\Csv::put($out, [
                 $row['url_path']      ?? '',
                 $row['page_title']    ?? '',
                 $row['referrer_host'] ?? '',

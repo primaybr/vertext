@@ -98,61 +98,88 @@ class Module implements ModuleInterface
         $router->get('/search', $front, 'index');
     }
 
+    /**
+     * Rebuild the index from scratch. Scheduled content is indexed ahead of its
+     * publish date; visibleSql() keeps it out of results until it is live.
+     */
     public function reindex(\Core\Database\Connection $db): void
     {
-        try {
-            // Index published pages
+        $db->query('DELETE FROM search_index');
+        $db->execute();
+
+        if (self::tableExists($db, 'pages')) {
             $pages = \Core\Model::on($db, 'pages')
-                ->select('id, title, content, slug, status')
+                ->select('id, title, content, slug')
+                ->whereRaw("status IN ('published', 'scheduled')", [])
+                ->whereNull('deleted_at')
                 ->get() ?: [];
             foreach ($pages as $page) {
-                if (!in_array($page['status'] ?? '', ['published', 'scheduled'])) {
-                    continue;
-                }
-                $db->query(
-                    "INSERT INTO search_index (content_type, content_id, title, body, url, indexed_at)
-                     VALUES ('page', :cid, :title, :body, :url, NOW())
-                     ON CONFLICT (content_type, content_id) DO UPDATE
-                     SET title = EXCLUDED.title, body = EXCLUDED.body, url = EXCLUDED.url, indexed_at = NOW()"
-                );
-                $db->arrayBind([
-                    ':cid'   => $page['id'],
-                    ':title' => $page['title'],
-                    ':body'  => strip_tags($page['content'] ?? ''),
-                    ':url'   => '/' . ltrim($page['slug'], '/'),
-                ]);
-                $db->execute();
+                $this->indexRow($db, 'page', $page, (string) ($page['content'] ?? ''), '/' . ltrim($page['slug'], '/'));
             }
+        }
 
-            // Index published posts (detect blog base path)
+        if (self::tableExists($db, 'posts')) {
             $pathRow = \Core\Model::on($db, 'settings')
                 ->select('value')->where('key', 'blog_base_path')->where('grp', 'blog')->get(1);
-            $blogBase = '/' . trim($pathRow['value'] ?? 'blog', '/');
+            $blogBase = rtrim('/' . trim($pathRow['value'] ?? 'blog', '/'), '/');
 
             $posts = \Core\Model::on($db, 'posts')
-                ->select('id, title, body, excerpt, slug, status, deleted_at')
+                ->select('id, title, body, excerpt, slug')
+                ->whereRaw("status IN ('published', 'scheduled')", [])
+                ->whereNull('deleted_at')
                 ->get() ?: [];
             foreach ($posts as $post) {
-                if (!in_array($post['status'] ?? '', ['published', 'scheduled'])) {
-                    continue;
-                }
-                if (!empty($post['deleted_at'])) {
-                    continue;
-                }
-                $db->query(
-                    "INSERT INTO search_index (content_type, content_id, title, body, url, indexed_at)
-                     VALUES ('post', :cid, :title, :body, :url, NOW())
-                     ON CONFLICT (content_type, content_id) DO UPDATE
-                     SET title = EXCLUDED.title, body = EXCLUDED.body, url = EXCLUDED.url, indexed_at = NOW()"
-                );
-                $db->arrayBind([
-                    ':cid'   => $post['id'],
-                    ':title' => $post['title'],
-                    ':body'  => strip_tags($post['body'] ?? '') . ' ' . ($post['excerpt'] ?? ''),
-                    ':url'   => $blogBase . '/' . ltrim($post['slug'], '/'),
-                ]);
-                $db->execute();
+                $body = ($post['body'] ?? '') . ' ' . ($post['excerpt'] ?? '');
+                $this->indexRow($db, 'post', $post, $body, $blogBase . '/' . ltrim($post['slug'], '/'));
             }
-        } catch (\Exception) {}
+        }
+    }
+
+    /**
+     * Condition limiting search_index rows to content that is public right now,
+     * so an item that was trashed, withdrawn, or expired after the last reindex
+     * is never found.
+     *
+     * @return array{0: string, 1: array<string, string>}
+     */
+    public static function visibleSql(\Core\Database\Connection $db): array
+    {
+        $parts = [];
+        $binds = [];
+        foreach (['page' => 'pages', 'post' => 'posts'] as $type => $table) {
+            if (!self::tableExists($db, $table)) {
+                continue;
+            }
+            [$live, $binds] = \App\CMS\Publication::live('src');
+            $parts[] = "(content_type = '{$type}' AND EXISTS (SELECT 1 FROM {$table} src WHERE src.id = search_index.content_id AND {$live}))";
+        }
+
+        return [$parts === [] ? '(1 = 0)' : '(' . implode(' OR ', $parts) . ')', $binds];
+    }
+
+    private static function tableExists(\Core\Database\Connection $db, string $table): bool
+    {
+        $db->query("SELECT 1 AS found FROM information_schema.tables WHERE table_schema = 'public' AND table_name = :name");
+        $db->arrayBind([':name' => $table]);
+
+        return (bool) $db->single();
+    }
+
+    private function indexRow(\Core\Database\Connection $db, string $type, array $row, string $body, string $url): void
+    {
+        $db->query(
+            'INSERT INTO search_index (content_type, content_id, title, body, url, indexed_at)
+             VALUES (:type, :cid, :title, :body, :url, :at)
+             ON CONFLICT (content_type, content_id) DO NOTHING'
+        );
+        $db->arrayBind([
+            ':type'  => $type,
+            ':cid'   => $row['id'],
+            ':title' => $row['title'],
+            ':body'  => trim(strip_tags($body)),
+            ':url'   => $url,
+            ':at'    => date('Y-m-d H:i:s'),
+        ]);
+        $db->execute();
     }
 }

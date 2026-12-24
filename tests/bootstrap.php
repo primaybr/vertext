@@ -18,44 +18,33 @@ if (!defined('TEST_DB_HOST')) {
     define('TEST_DB_PASS', getenv('TEST_DB_PASS') ?: 'postgres');
 }
 
-// Point Config\Database at the test database for the duration of this run, the
-// same way the setup wizard points it at a real database - by writing
-// Storage/db.php. If a real Storage/db.php already exists (a developer's local
-// install), back it up first and restore it on shutdown so running the test
-// suite locally never permanently overwrites a real site's DB config.
-$dbConfigFile = ROOT . 'Storage' . DS . 'db.php';
-$dbConfigBackup = null;
-
-// The shutdown function below does not run when the process is killed (Ctrl+C,
-// a CI timeout), so the original is also kept on disk for the length of the run
-// and picked up again by the next one.
-$dbConfigBackupFile = $dbConfigFile . '.test-backup';
-
-if (file_exists($dbConfigBackupFile)) {
-    $dbConfigBackup = file_get_contents($dbConfigBackupFile);
-} elseif (file_exists($dbConfigFile)) {
-    $dbConfigBackup = file_get_contents($dbConfigFile);
-    file_put_contents($dbConfigBackupFile, $dbConfigBackup);
+// Point Config\Database at the test database through DB_* environment values,
+// which it prefers over Storage/db.php. The real Storage/db.php is never read or
+// written, so an interrupted or overlapping run cannot leave a site pointing at
+// the test database, or a test truncating tables in the real one.
+foreach ([
+    'DB_HOST'     => TEST_DB_HOST,
+    'DB_PORT'     => (string) TEST_DB_PORT,
+    'DB_DATABASE' => TEST_DB_NAME,
+    'DB_USERNAME' => TEST_DB_USER,
+    'DB_PASSWORD' => TEST_DB_PASS,
+] as $dbKey => $dbValue) {
+    putenv("{$dbKey}={$dbValue}");
+    $_ENV[$dbKey] = $_SERVER[$dbKey] = $dbValue;
 }
 
-$testDbConfig = [
-    'driver'   => 'pgsql',
-    'host'     => TEST_DB_HOST,
-    'port'     => TEST_DB_PORT,
-    'database' => TEST_DB_NAME,
-    'username' => TEST_DB_USER,
-    'password' => TEST_DB_PASS,
-    'charset'  => 'utf8',
-    'prefix'   => '',
-];
-file_put_contents($dbConfigFile, "<?php\n// Written by tests/bootstrap.php for this test run\nreturn " . var_export($testDbConfig, true) . ";\n");
+// Runs from before this change backed the real config up to this file and
+// restored it on exit. Finding one means such a run was killed: put it back.
+$staleDbBackup = ROOT . 'Storage' . DS . 'db.php.test-backup';
+if (file_exists($staleDbBackup)) {
+    rename($staleDbBackup, ROOT . 'Storage' . DS . 'db.php');
+}
 
 // Core\Config requires Config/Config.php to exist - it's gitignored (may contain
 // a developer's local baseUrl/site settings), so a fresh CI checkout has no copy
 // of it at all and every test touching Core\Config/Controller/Router/Template
-// fails with "Configuration file not found". Same backup/write/restore pattern
-// as Storage/db.php above: never disturbs a real local install, always present
-// for a clean checkout.
+// fails with "Configuration file not found". An existing file is left alone;
+// a missing one is written for the run and removed afterwards.
 $appConfigFile = ROOT . 'Config' . DS . 'Config.php';
 $appConfigBackup = null;
 
@@ -90,14 +79,7 @@ PHP;
     file_put_contents($appConfigFile, $testAppConfig);
 }
 
-register_shutdown_function(static function () use ($dbConfigFile, $dbConfigBackup, $dbConfigBackupFile, $appConfigFile, $appConfigBackup): void {
-    if ($dbConfigBackup !== null) {
-        file_put_contents($dbConfigFile, $dbConfigBackup);
-        @unlink($dbConfigBackupFile);
-    } elseif (file_exists($dbConfigFile)) {
-        unlink($dbConfigFile);
-    }
-
+register_shutdown_function(static function () use ($appConfigFile, $appConfigBackup): void {
     if ($appConfigBackup !== null) {
         file_put_contents($appConfigFile, $appConfigBackup);
     } elseif (file_exists($appConfigFile)) {

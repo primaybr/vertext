@@ -395,7 +395,7 @@ class ModuleManager
             $conn->endTransaction();
             $inTransaction = false;
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             if ($inTransaction) {
                 $conn->cancelTransaction();
             }
@@ -447,7 +447,8 @@ class ModuleManager
         }
 
         // Block uninstall if other installed modules depend on this one
-        $dependents = self::checkDependents($slug);
+        // (disabled ones too: their tables may reference this module's tables)
+        $dependents = self::checkDependents($slug, true);
         if (!empty($dependents)) {
             $names = implode('", "', $dependents);
             return ['success' => false, 'message' => "Cannot uninstall: \"{$names}\" depends on this module. Uninstall it first."];
@@ -476,7 +477,7 @@ class ModuleManager
                         $conn->endTransaction();
                         $inTransaction = false;
                     }
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
                     if ($inTransaction) {
                         $conn->cancelTransaction();
                     }
@@ -597,7 +598,7 @@ class ModuleManager
             $conn->endTransaction();
             $inTransaction = false;
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             if ($inTransaction) {
                 $conn->cancelTransaction();
             }
@@ -661,7 +662,7 @@ class ModuleManager
                 ->whereNotNull('directory')
                 ->orderBy('name', 'ASC')
                 ->get() ?: [];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return;
         }
 
@@ -686,8 +687,9 @@ class ModuleManager
                 }
 
                 (new $className())->registerRoutes($router);
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 // Non-fatal: one broken module must not prevent others from loading
+                (new \Core\Log())->write("Module \"{$dirName}\" could not register its routes: " . $e->getMessage());
             }
         }
     }
@@ -772,16 +774,58 @@ class ModuleManager
     }
 
     /**
-     * Return the names of installed modules whose requires.modules list includes $slug.
-     * Used to block uninstalling a module that others depend on.
+     * Why an installed module cannot be switched to $newStatus, or null when it can:
+     * enabling needs its own requirements enabled, disabling needs nothing enabled
+     * that still relies on it.
      */
-    private static function checkDependents(string $slug): array
+    public static function statusChangeError(string $slug, string $newStatus): ?string
     {
-        $rows = (new \Core\Model('modules'))
+        if ($newStatus === 'enabled') {
+            $info = self::findBySlug($slug);
+            $deps = $info ? self::checkModuleDeps($info[0]) : ['ok' => true, 'missing' => []];
+
+            return $deps['ok']
+                ? null
+                : 'Cannot enable: required module(s) are not enabled: "' . implode('", "', $deps['missing']) . '".';
+        }
+
+        $dependents = self::checkDependents($slug, false);
+
+        return $dependents === []
+            ? null
+            : 'Cannot disable: "' . implode('", "', $dependents) . '" depends on this module. Disable it first.';
+    }
+
+    /**
+     * The settings a module declares in module.json "install_settings", by key
+     * (manifests spell that field either "name" or "key").
+     *
+     * @return list<string>
+     */
+    public static function installSettingKeys(string $slug): array
+    {
+        $info = self::findBySlug($slug);
+        $keys = array_map(
+            static fn ($field) => is_array($field) ? ($field['name'] ?? $field['key'] ?? null) : null,
+            (array) ($info[0]['install_settings'] ?? [])
+        );
+
+        return array_values(array_filter($keys, static fn ($key) => is_string($key) && preg_match('/^[a-z0-9_]+$/', $key) === 1));
+    }
+
+    /**
+     * Return the names of installed modules whose requires.modules list includes $slug.
+     * Used to block uninstalling or disabling a module that others depend on.
+     */
+    private static function checkDependents(string $slug, bool $includeDisabled): array
+    {
+        $query = (new \Core\Model('modules'))
             ->select('name, directory')
-            ->where('status', 'enabled')
-            ->whereQuery('is_core = FALSE')
-            ->get() ?: [];
+            ->whereQuery('is_core = FALSE');
+        if (!$includeDisabled) {
+            $query->where('status', 'enabled');
+        }
+        $rows = $query->get() ?: [];
 
         $dependents = [];
         foreach ($rows as $row) {

@@ -22,8 +22,11 @@ A `.zip` file containing:
 This is a **data-only** database backup: it does not attempt to reconstruct table structure (column
 types, constraints, indexes). Restoring assumes the target database already has the right schema -
 either a fresh install that has run `php vertext migrate up`, or the same Vertext version that made
-the backup. Restoring a backup into an empty, un-migrated database will fail (or restore nothing,
-since `restore` skips any table the target schema doesn't have).
+the backup, with the same modules installed. If the backup holds rows for a table the site does not
+have, `restore` stops before changing anything and lists the missing tables and modules.
+
+After restoring a backup from an older version, run `php vertext migrate up` again: the restored
+database also carries that version's record of applied migrations and its permissions.
 
 This keeps the backup mechanism entirely PHP/PDO-based - no dependency on the `pg_dump` binary being
 installed or on `PATH`, which can't be assumed on every self-hosted server. The trade-off: this is
@@ -43,7 +46,8 @@ without `--include-secrets` is safe to move off the server (e.g. to cloud storag
 plaintext credentials - but it also means `restore` will **not** overwrite your live
 `Storage/db.php`/`Storage/app.php` from a redacted archive (that would break the site's DB
 connection); it restores database data and uploads only, and prints a message saying your current
-config was left alone.
+config was left alone. Redacted settings such as `mail_password` keep the value the site already has.
+Where it has none, the setting is left empty and `restore` lists it so you can enter it again.
 
 Pass `--include-secrets` when you want a fully self-contained archive (e.g. for moving to a new
 server) - understand that the resulting `.zip` then contains plaintext credentials and should be
@@ -56,7 +60,7 @@ php vertext restore Storage/backups/vertext-backup-2026-07-07_120000.zip
 ```
 
 Restore **truncates every table the archive has data for** before reinserting rows - this is
-destructive to whatever is currently in those tables. You'll be prompted to confirm unless you pass
+destructive to whatever is currently in those tables, and in any table whose rows reference them. You'll be prompted to confirm unless you pass
 `--force` (for scripted/cron use). There is no automated rollback if you restore the wrong archive;
 take a fresh backup first if you're unsure.
 

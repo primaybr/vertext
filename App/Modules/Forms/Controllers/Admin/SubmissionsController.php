@@ -228,7 +228,7 @@ class SubmissionsController extends BaseController
         foreach ($fields as $field) {
             $headers[] = $field['label'] ?? $field['id'];
         }
-        fputcsv($out, $headers);
+        \App\CMS\Csv::put($out, $headers);
 
         // Data rows
         foreach ($subs as $sub) {
@@ -244,7 +244,7 @@ class SubmissionsController extends BaseController
                 }
                 $row[] = (string) $val;
             }
-            fputcsv($out, $row);
+            \App\CMS\Csv::put($out, $row);
         }
 
         fclose($out);

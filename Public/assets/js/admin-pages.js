@@ -512,7 +512,7 @@
         var inp = document.createElement('input');
         inp.className    = 'form-control form-control-sm';
         inp.type         = field.type || 'text';
-        inp.name         = 'install_config[' + mod.slug + '][' + field.name + ']';
+        inp.name         = 'install_config[' + mod.slug + '][' + (field.name || field.key) + ']';
         inp.placeholder  = field.placeholder || field.default || '';
         inp.value        = field.default || '';
         inp.required     = !!field.required;
@@ -695,7 +695,7 @@ function refreshPanels(onDone) {
       var inp = document.createElement('input');
       inp.className   = 'form-control form-control-sm';
       inp.type        = field.type || 'text';
-      inp.name        = 'install_config[' + field.name + ']';
+      inp.name        = 'install_config[' + (field.name || field.key) + ']';
       inp.placeholder = field.placeholder || field.default || '';
       inp.value       = field.default || '';
       inp.required    = !!field.required;

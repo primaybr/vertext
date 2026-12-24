@@ -207,9 +207,9 @@ class SubscribersController extends BaseController
 
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['Email', 'Name', 'Status', 'Source', 'Subscribed At']);
+        \App\CMS\Csv::put($out, ['Email', 'Name', 'Status', 'Source', 'Subscribed At']);
         foreach ($subs as $s) {
-            fputcsv($out, [$s['email'], $s['name'] ?? '', $s['status'], $s['source'] ?? '', $s['created_at']]);
+            \App\CMS\Csv::put($out, [$s['email'], $s['name'] ?? '', $s['status'], $s['source'] ?? '', $s['created_at']]);
         }
         fclose($out);
         exit;

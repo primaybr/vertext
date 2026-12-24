@@ -65,13 +65,8 @@ class Tracker
                 ? 'mobile'
                 : 'desktop';
 
-            $ip   = $_SERVER['HTTP_CF_CONNECTING_IP']
-                 ?? $_SERVER['HTTP_X_FORWARDED_FOR']
-                 ?? $_SERVER['REMOTE_ADDR']
-                 ?? '';
-            // Use only first IP if comma-separated (proxy chain)
-            $ip = explode(',', $ip)[0];
-            $ipHash = $ip ? hash('sha256', trim($ip) . date('Y-m-d')) : null;
+            $ip     = \App\CMS\ClientIp::get();
+            $ipHash = $ip ? hash('sha256', $ip . date('Y-m-d')) : null;
 
             (new \Core\Model('analytics_pageviews'))->withoutTimestamps()->save([
                 'url_path'      => substr($urlPath, 0, 500),
@@ -105,8 +100,8 @@ class Tracker
                 }
             }
 
-            $ip = explode(',', $_SERVER['REMOTE_ADDR'] ?? '')[0];
-            $ipHash = $ip ? hash('sha256', trim($ip) . date('Y-m-d')) : null;
+            $ip     = \App\CMS\ClientIp::get();
+            $ipHash = $ip ? hash('sha256', $ip . date('Y-m-d')) : null;
 
             (new \Core\Model('analytics_search_queries'))->withoutTimestamps()->save([
                 'query'        => substr(trim($query), 0, 500),

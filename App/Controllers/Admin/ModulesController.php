@@ -156,6 +156,12 @@ class ModulesController extends BaseController
         }
 
         $newStatus = $module['status'] === 'enabled' ? 'disabled' : 'enabled';
+
+        $error = ModuleManager::statusChangeError($slug, $newStatus);
+        if ($error !== null) {
+            $this->json(['success' => false, 'message' => $error], 409);
+        }
+
         $this->db('modules')->where('slug', $slug)->update(['status' => $newStatus]);
 
         Auth::audit("module.{$newStatus}", 'modules', (string) $module['id'], ['slug' => $slug]);
@@ -184,19 +190,7 @@ class ModulesController extends BaseController
             Auth::audit('module.install', 'modules', '', ['slug' => $slug]);
 
             // Store any install_config settings the user provided
-            $config = $this->input->post('install_config') ?? [];
-            if (is_array($config)) {
-                foreach ($config as $key => $value) {
-                    $key = preg_replace('/[^a-z0-9_]/', '', strtolower((string) $key));
-                    if (!$key) continue;
-                    $existing = $this->db('settings')->where('key', $key)->get(1);
-                    if ($existing) {
-                        $this->db('settings')->where('key', $key)->update(['value' => (string) $value]);
-                    } else {
-                        $this->db('settings')->save(['group' => $slug, 'key' => $key, 'value' => (string) $value]);
-                    }
-                }
-            }
+            $this->saveInstallSettings($slug, $this->input->post('install_config') ?: []);
 
             if ($this->isAjax()) {
                 $response = ['success' => true, 'message' => "Module \"{$name}\" installed and enabled successfully."];
@@ -525,19 +519,7 @@ class ModulesController extends BaseController
                 $anySuccess = true;
 
                 // Store per-module install_config if provided
-                $modConfig = $installConfig[$slug] ?? [];
-                if (is_array($modConfig)) {
-                    foreach ($modConfig as $key => $value) {
-                        $key = preg_replace('/[^a-z0-9_]/', '', strtolower((string) $key));
-                        if (!$key) continue;
-                        $existing = $this->db('settings')->where('key', $key)->get(1);
-                        if ($existing) {
-                            $this->db('settings')->where('key', $key)->update(['value' => (string) $value]);
-                        } else {
-                            $this->db('settings')->save(['group' => $slug, 'key' => $key, 'value' => (string) $value]);
-                        }
-                    }
-                }
+                $this->saveInstallSettings($slug, is_array($installConfig) ? ($installConfig[$slug] ?? []) : []);
             }
         }
 
@@ -808,6 +790,29 @@ class ModulesController extends BaseController
     }
 
     // -- Helpers ----------------------------------------------------------------
+
+    /**
+     * Store the values entered in a module's install form. Only keys the module
+     * declares are accepted, so an install request cannot overwrite site settings.
+     */
+    private function saveInstallSettings(string $slug, mixed $config): void
+    {
+        if (!is_array($config)) {
+            return;
+        }
+
+        foreach (ModuleManager::installSettingKeys($slug) as $key) {
+            if (!isset($config[$key]) || !is_scalar($config[$key])) {
+                continue;
+            }
+            $value = (string) $config[$key];
+            if ($this->db('settings')->where('key', $key)->get(1)) {
+                $this->db('settings')->where('key', $key)->update(['value' => $value]);
+            } else {
+                $this->db('settings')->save(['grp' => $slug, 'key' => $key, 'value' => $value, 'label' => $key]);
+            }
+        }
+    }
 
     private function validateCsrf(): void
     {

@@ -7,7 +7,7 @@ namespace Tests\App\Migrations;
 use Core\Model;
 use Tests\App\Support\DatabaseTestCase;
 
-/** Migrations 004-006 against a database that still has the pre-0.1.8 shape. */
+/** Migrations 004-007 against a database that still has the older shape. */
 final class UpgradeMigrationsTest extends DatabaseTestCase
 {
     private \PDO $pdo;
@@ -25,7 +25,7 @@ final class UpgradeMigrationsTest extends DatabaseTestCase
             [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
         );
 
-        foreach (['004_locale_settings_group', '005_soft_delete_aware_unique_indexes', '006_http_sessions'] as $file) {
+        foreach (['004_locale_settings_group', '005_soft_delete_aware_unique_indexes', '006_http_sessions', '007_patch_018a'] as $file) {
             require_once ROOT . 'Migrations' . DS . $file . '.php';
         }
     }
@@ -70,6 +70,24 @@ final class UpgradeMigrationsTest extends DatabaseTestCase
                 $this->assertSame('23505', $e->getCode());
             }
         }
+    }
+
+    public function testPatch018aAddsMissingColumnsAndTheAuditPermission(): void
+    {
+        $this->pdo->exec('DROP TABLE IF EXISTS contact_submissions, webhook_logs CASCADE');
+        $this->pdo->exec('CREATE TABLE contact_submissions (id UUID, status VARCHAR(20))');
+        $this->pdo->exec("DELETE FROM permissions WHERE slug = 'audit.view'");
+
+        $migration = new \Migration_007_Patch018a($this->pdo); // webhook_logs is not installed
+        $migration->up();
+        $migration->up(); // safe to repeat
+
+        $this->pdo->exec('UPDATE contact_submissions SET updated_at = NOW()');
+        $this->assertSame(['administrator'], $this->pdo->query(
+            "SELECT r.slug FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
+             JOIN permissions p ON p.id = rp.permission_id WHERE p.slug = 'audit.view'"
+        )->fetchAll(\PDO::FETCH_COLUMN));
+        $this->pdo->exec('DROP TABLE contact_submissions');
     }
 
     public function testDatabaseSessionStoreHasATableToWriteTo(): void

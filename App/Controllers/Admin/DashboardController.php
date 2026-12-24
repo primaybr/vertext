@@ -20,7 +20,7 @@ class DashboardController extends BaseController
     public function index(): void
     {
         $stats  = $this->getStats();
-        $recent = $this->getRecentActivity();
+        $recent = \App\CMS\Auth::can('audit.view') ? $this->getRecentActivity() : [];
 
         $this->adminRender('admin/dashboard/index', [
             'stats'  => $stats,

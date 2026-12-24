@@ -24,6 +24,7 @@ class GalleryController extends Controller
                       media_files.filename AS cover_filename, media_files.thumbnail_path AS cover_thumb')
             ->join('media_files', 'media_files.id = galleries.cover_image_id', 'LEFT')
             ->where('galleries.status', 'published')
+            ->whereNull('galleries.deleted_at')
             ->orderBy('galleries.created_at', 'DESC')
             ->get() ?: [];
 
@@ -32,7 +33,7 @@ class GalleryController extends Controller
             $src           = $g['cover_thumb'] ?: $g['cover_filename'];
             $g['cover_url'] = $src ? ($baseUrl . '/uploads/media/' . $src) : '';
             $g['item_count'] = (int) ((new \Core\Model('gallery_items'))
-                ->where('gallery_id', $g['id'])->totalRows() ?: 0);
+                ->where('gallery_id', $g['id'])->whereNull('deleted_at')->totalRows() ?: 0);
         }
         unset($g);
 
@@ -53,6 +54,7 @@ class GalleryController extends Controller
         $gallery = (new \Core\Model('galleries'))
             ->where('slug', $slug)
             ->where('status', 'published')
+            ->whereNull('deleted_at')
             ->get(1);
 
         if (!$gallery) {
@@ -68,6 +70,7 @@ class GalleryController extends Controller
                       media_files.width, media_files.height')
             ->join('media_files', 'media_files.id = gallery_items.media_file_id', 'INNER')
             ->where('gallery_items.gallery_id', $gallery['id'])
+            ->whereNull('gallery_items.deleted_at')
             ->orderBy('gallery_items.sort_order', 'ASC')
             ->get() ?: [];
 

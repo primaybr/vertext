@@ -106,7 +106,7 @@ abstract class ApiController extends Controller
     private function enforceRateLimit(): void
     {
         $limit  = $this->apiKey ? self::RATE_LIMIT_KEYED : self::RATE_LIMIT_ANON;
-        $ip     = trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? ''))[0]);
+        $ip     = \App\CMS\ClientIp::get();
         $bucket = $this->apiKey ? ('key:' . $this->apiKey['id']) : ('ip:' . hash('sha256', $ip));
         $window = date('Y-m-d H:i:00');
 

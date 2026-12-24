@@ -386,6 +386,16 @@ class AuthController extends Controller
             $this->redirect($this->baseUrl . '/admin/login/2fa');
         }
 
+        // Counted per account, not per IP: whoever is here already has the password,
+        // and a six-digit code must not be guessable by switching addresses.
+        $limiter = new LoginRateLimiter('2fa', (string) $pendingId);
+        if ($limiter->isBlocked()) {
+            $this->abandonPendingLogin();
+            $this->logDirectly('2fa.blocked', 'auth', $pendingId, ['user_id' => $pendingId]);
+            $this->session->set('flash', ['type' => 'error', 'message' => 'Too many incorrect codes. Please wait 15 minutes before signing in again.']);
+            $this->redirect($this->baseUrl . '/admin/login');
+        }
+
         $code   = trim($this->input->post('code', false) ?? '');
         $record = TotpHelper::getRecord($pendingId);
 
@@ -416,10 +426,13 @@ class AuthController extends Controller
         }
 
         if (!$verified) {
+            $limiter->recordFailure();
             $this->logDirectly('2fa.failed', 'auth', $pendingId, ['user_id' => $pendingId]);
             $this->session->set('flash', ['type' => 'error', 'message' => 'Invalid code. Please try again.']);
             $this->redirect($this->baseUrl . '/admin/login/2fa');
         }
+
+        $limiter->clearAttempts();
 
         if ($usedBackup) {
             $this->logDirectly('2fa.backup_used', 'auth', $pendingId, ['user_id' => $pendingId, 'index' => $backupIndex]);
@@ -442,15 +455,20 @@ class AuthController extends Controller
 
         // Clear pending state before calling Auth::login() so the
         // regenerated session doesn't inherit stale keys.
-        $this->session->set('auth_2fa_pending_id',    null);
-        $this->session->set('auth_2fa_pending_user',  null);
-        $this->session->set('auth_2fa_pending_roles', null);
-        $this->session->set('auth_2fa_pending_perms', null);
+        $this->abandonPendingLogin();
 
         Auth::login($user, $roles, $perms);
         Auth::audit('login', 'auth', (string) $user['id']);
 
         $this->redirect($this->baseUrl . '/admin/dashboard');
+    }
+
+    /** Drop the "password accepted, code pending" state */
+    private function abandonPendingLogin(): void
+    {
+        foreach (['id', 'user', 'roles', 'perms'] as $part) {
+            $this->session->set('auth_2fa_pending_' . $part, null);
+        }
     }
 
     /**
@@ -466,7 +484,7 @@ class AuthController extends Controller
                 'resource_type' => $type,
                 'resource_id'   => $resourceId,
                 'details'       => !empty($details) ? json_encode($details) : null,
-                'ip_address'    => $_SERVER['REMOTE_ADDR'] ?? null,
+                'ip_address'    => \App\CMS\ClientIp::get() ?: null,
                 'user_agent'    => $_SERVER['HTTP_USER_AGENT'] ?? null,
             ]);
         } catch (\Exception) {}

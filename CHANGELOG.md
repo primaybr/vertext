@@ -7,6 +7,42 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Upcoming]
 
+## [0.1.8a] - 2026-12-24
+
+A security and data-safety release. Run `php vertext migrate up` after updating, apply the pending module updates in Admin > Modules, and clear old PHP error logs (see `docs/upgrading.md`).
+
+### Security
+
+- **Deactivated, banned, or deleted users are signed out at once**, and role changes apply on the next click instead of the next login. The same goes for suspended members.
+- **Only an administrator can assign the Administrator role or change an administrator's account**, nobody can hand out permissions they do not have, and the last active administrator cannot be removed.
+- **The two-factor code step locks after repeated wrong codes**, like the password step.
+- **Visitors can no longer choose the IP address that rate limits and logs see.** Forwarded addresses count only when a trusted proxy sent them; see `TRUSTED_PROXIES` in `docs/security.md`.
+- **Saved values, including password hashes and the mail password, are no longer written to the PHP error log.**
+- **The audit log needs the new `audit.view` permission**, granted to administrators.
+- **Spreadsheet formulas in exported CSV files are neutralised.**
+- **Installing a module can only save the settings that module declares.**
+
+### Changed
+
+- **The sidebar and dashboard show only what the signed-in user may open**, and the profile menu shows their real role.
+- **A module cannot be disabled while another enabled module needs it**, or uninstalled while any installed module does.
+- **A newsletter segment cannot be deleted while an unsent campaign is addressed to it.**
+
+### Fixed
+
+- **Creating or editing a user crashed and left the account without a role**, and saving a role's permissions failed the same way.
+- **The Error Logs page was missing from the release.**
+- **Trashed pages, albums, and videos were still public**, and search listed scheduled, trashed, and withdrawn content.
+- **Scheduled posts, pages, and campaigns went live hours early or late** when the site's timezone is not UTC. The Contact form's 10-minute limit had the same problem.
+- **Campaigns could be sent twice**, failed emails counted as sent, and a campaign whose segment was deleted went to every subscriber.
+- **Restoring a backup overwrote the mail password and other secrets with a placeholder**, and failed on nested menus. A restore now stops before changing anything if the site lacks tables that the backup needs.
+- **Backups are one consistent snapshot**, and a backup that could not be written is reported instead of shown as complete.
+- **On fresh installs, contact messages could not be opened and webhook deliveries were never logged.**
+- **Checkbox answers in forms were always saved empty.**
+- **The RSS feed returned "not found".**
+- **The Search module could not be installed without the Pages and Blog modules, and settings entered while installing a module were lost.**
+- **An error in the middle of a save could leave the database connection stuck**, and some pages showed values up to an hour old.
+
 ## [0.1.8] - 2026-12-24
 
 Run `php vertext migrate up` after updating, then apply the pending module updates in Admin > Modules.

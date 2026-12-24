@@ -65,7 +65,8 @@ class NewsletterHelper
 
     /**
      * Resolve a segment's rules to the matching active subscribers.
-     * Null/unknown segment = all active subscribers.
+     * Null = all active subscribers. A segment that no longer exists throws, so
+     * a campaign can never reach more people than it was addressed to.
      * Rules JSON: {source?: string, subscribed_after?: Y-m-d, subscribed_before?: Y-m-d}
      */
     public static function resolveRecipients(?string $segmentId): array
@@ -76,24 +77,23 @@ class NewsletterHelper
             ->whereNull('deleted_at');
 
         if ($segmentId) {
-            try {
-                $segment = (new Model('newsletter_segments'))
-                    ->where('id', $segmentId)
-                    ->whereNull('deleted_at')
-                    ->get(1);
-                $rules = $segment ? (json_decode($segment['rules'] ?: '{}', true) ?: []) : [];
+            $segment = (new Model('newsletter_segments'))
+                ->where('id', $segmentId)
+                ->whereNull('deleted_at')
+                ->get(1);
+            if (!$segment) {
+                throw new \RuntimeException('The segment of this campaign no longer exists. Choose another audience.');
+            }
+            $rules = json_decode($segment['rules'] ?: '{}', true) ?: [];
 
-                if (!empty($rules['source'])) {
-                    $q->where('source', (string) $rules['source']);
-                }
-                if (!empty($rules['subscribed_after'])) {
-                    $q->whereRaw('created_at >= :after', [':after' => $rules['subscribed_after'] . ' 00:00:00']);
-                }
-                if (!empty($rules['subscribed_before'])) {
-                    $q->whereRaw('created_at <= :before', [':before' => $rules['subscribed_before'] . ' 23:59:59']);
-                }
-            } catch (\Throwable $e) {
-                // Broken segment -> fall back to all active
+            if (!empty($rules['source'])) {
+                $q->where('source', (string) $rules['source']);
+            }
+            if (!empty($rules['subscribed_after'])) {
+                $q->whereRaw('created_at >= :after', [':after' => $rules['subscribed_after'] . ' 00:00:00']);
+            }
+            if (!empty($rules['subscribed_before'])) {
+                $q->whereRaw('created_at <= :before', [':before' => $rules['subscribed_before'] . ' 23:59:59']);
             }
         }
 
@@ -101,19 +101,84 @@ class NewsletterHelper
     }
 
     /**
-     * Deliver a campaign to its recipients. Returns the sent count.
-     * Handles link-rewrite for click tracking + open pixel injection.
+     * Send a draft or scheduled campaign once: claim it, deliver it, record the
+     * result. Returns null when another request already claimed it. When nobody
+     * could be reached the campaign goes back to draft, so it can be sent again.
+     *
+     * @param (callable(MailMessage): bool)|null $send Delivers one message; the site mailer by default
+     * @return array{sent: int, failed: int, error: ?string}|null
      */
-    public static function deliverCampaign(array $campaign, string $siteUrl): int
+    public static function send(array $campaign, string $siteUrl, ?callable $send = null): ?array
     {
         self::ensureSchema();
+
+        $claimed = (new Model('newsletter_campaigns'))
+            ->where('id', $campaign['id'])
+            ->whereRaw("status IN ('draft', 'scheduled')", [])
+            ->update(['status' => 'sending']);
+        if (!$claimed) {
+            return null;
+        }
+
+        // A closed browser tab must not stop the send halfway through the list
+        ignore_user_abort(true);
+        set_time_limit(0);
+
+        $result = ['sent' => 0, 'failed' => 0, 'error' => null];
+        try {
+            $recipients = self::resolveRecipients($campaign['segment_id'] ?? null);
+            if ($recipients === []) {
+                $result['error'] = 'There are no active subscribers to send to.';
+            } else {
+                $result = self::deliverCampaign($campaign, $recipients, $siteUrl, $send) + $result;
+            }
+        } catch (\Throwable $e) {
+            $result['error'] = $e->getMessage();
+        }
+
+        if ($result['sent'] === 0) {
+            $result['error'] ??= 'No email could be sent. Check the mail settings and Logs/mailer/mailer.log.';
+            (new Model('newsletter_campaigns'))->where('id', $campaign['id'])->update(['status' => 'draft']);
+            return $result;
+        }
+
+        (new Model('newsletter_campaigns'))->where('id', $campaign['id'])->update([
+            'status'     => 'sent',
+            'sent_count' => $result['sent'],
+            'sent_at'    => date('Y-m-d H:i:s'),
+        ]);
+
+        if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
+            try {
+                \App\Modules\Webhooks\WebhookDispatcher::dispatch('campaign.sent', [
+                    'campaign_id' => (string) $campaign['id'],
+                    'subject'     => (string) $campaign['subject'],
+                    'sent_count'  => $result['sent'],
+                    'sent_at'     => date('c'),
+                    'scheduled'   => $campaign['status'] === 'scheduled',
+                ]);
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Handles link-rewrite for click tracking + open pixel injection.
+     *
+     * @return array{sent: int, failed: int}
+     */
+    private static function deliverCampaign(array $campaign, array $recipients, string $siteUrl, ?callable $send): array
+    {
+        $send ??= static fn(MailMessage $msg): bool => Mailer::make()->send($msg);
 
         $settings = [];
         foreach ((new Model('settings'))->where('grp', 'newsletter')->get() ?: [] as $r) {
             $settings[$r['key']] = $r['value'];
         }
-        $fromName  = $settings['newsletter_from_name'] ?: self::siteName();
-        $fromEmail = $settings['newsletter_from_email'] ?: '';
+        $fromName  = ($settings['newsletter_from_name'] ?? '') ?: self::siteName();
+        $fromEmail = $settings['newsletter_from_email'] ?? '';
 
         $subject  = (string) $campaign['subject'];
         $bodyText = (string) ($campaign['body_text'] ?? '');
@@ -121,9 +186,7 @@ class NewsletterHelper
         // Rewrite links once per campaign (per-subscriber token appended at send)
         $bodyHtml = self::rewriteLinks((string) ($campaign['body_html'] ?? ''), (string) $campaign['id'], $siteUrl);
 
-        $recipients = self::resolveRecipients($campaign['segment_id'] ?? null);
-
-        $sent = 0;
+        $sent = $failed = 0;
         foreach ($recipients as $sub) {
             $unsub  = $siteUrl . '/newsletter/unsubscribe?token=' . $sub['token'];
             $pixel  = '<img src="' . htmlspecialchars($siteUrl . '/newsletter/track/open/' . $campaign['id'] . '/' . $sub['token']) . '" width="1" height="1" alt="" style="display:block;border:0;">';
@@ -143,14 +206,13 @@ class NewsletterHelper
                     $msg->from($fromEmail, $fromName);
                 }
 
-                Mailer::make()->send($msg);
-                $sent++;
+                $send($msg) ? $sent++ : $failed++;
             } catch (\Throwable $e) {
-                // continue on per-recipient failure
+                $failed++; // continue on per-recipient failure
             }
         }
 
-        return $sent;
+        return ['sent' => $sent, 'failed' => $failed];
     }
 
     /**
@@ -194,14 +256,14 @@ class NewsletterHelper
      * newsletter page load (no cron - mirrors scheduled posts). Returns the
      * number of campaigns processed.
      */
-    public static function processScheduled(string $siteUrl): int
+    public static function processScheduled(string $siteUrl, ?callable $send = null): int
     {
         self::ensureSchema();
 
         try {
             $due = (new Model('newsletter_campaigns'))
                 ->where('status', 'scheduled')
-                ->whereRaw('scheduled_at <= NOW()', [])
+                ->whereRaw('scheduled_at <= :now', [':now' => date('Y-m-d H:i:s')])
                 ->whereNull('deleted_at')
                 ->get() ?: [];
         } catch (\Throwable $e) {
@@ -210,37 +272,15 @@ class NewsletterHelper
 
         $processed = 0;
         foreach ($due as $campaign) {
-            try {
-                // Claim first so a concurrent page load cannot double-send
-                (new Model('newsletter_campaigns'))->where('id', $campaign['id'])
-                    ->where('status', 'scheduled')
-                    ->update(['status' => 'sending', 'updated_at' => date('Y-m-d H:i:s')]);
-
-                $sent = self::deliverCampaign($campaign, $siteUrl);
-
-                (new Model('newsletter_campaigns'))->where('id', $campaign['id'])->update([
-                    'status'     => 'sent',
-                    'sent_count' => $sent,
-                    'sent_at'    => date('Y-m-d H:i:s'),
-                    'updated_at' => date('Y-m-d H:i:s'),
-                ]);
-
-                if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-                    try {
-                        \App\Modules\Webhooks\WebhookDispatcher::dispatch('campaign.sent', [
-                            'campaign_id' => (string) $campaign['id'],
-                            'subject'     => (string) $campaign['subject'],
-                            'sent_count'  => $sent,
-                            'sent_at'     => date('c'),
-                            'scheduled'   => true,
-                        ]);
-                    } catch (\Throwable $e) {
-                    }
-                }
-                $processed++;
-            } catch (\Throwable $e) {
-                // Leave campaign in 'sending' for manual inspection
+            $result = self::send($campaign, $siteUrl, $send);
+            if ($result === null) {
+                continue; // claimed by a concurrent page load
             }
+            if ($result['error'] !== null) {
+                error_log("Scheduled campaign {$campaign['id']} was not sent: {$result['error']}");
+                continue;
+            }
+            $processed++;
         }
 
         return $processed;

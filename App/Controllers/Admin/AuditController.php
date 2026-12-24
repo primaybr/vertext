@@ -12,7 +12,7 @@ class AuditController extends BaseController
 
     public function index(): void
     {
-        $this->requirePermission('dashboard.view');
+        $this->requirePermission('audit.view');
 
         $page    = max(1, (int) ($_GET['page'] ?? 1));
         $perPage = 50;

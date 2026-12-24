@@ -380,9 +380,9 @@ class EventsController extends BaseController
         header('Content-Disposition: attachment; filename="attendees-' . $event['slug'] . '-' . date('Ymd') . '.csv"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
-        fputcsv($out, ['Name', 'Email', 'Ticket', 'Status', 'Registered At']);
+        \App\CMS\Csv::put($out, ['Name', 'Email', 'Ticket', 'Status', 'Registered At']);
         foreach ($attendees as $a) {
-            fputcsv($out, [
+            \App\CMS\Csv::put($out, [
                 $a['name'], $a['email'], $a['ticket'] ?? '', $a['status'],
                 $a['registered_at'],
             ]);

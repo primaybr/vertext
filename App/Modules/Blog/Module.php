@@ -540,7 +540,7 @@ class Module implements ModuleInterface
         $rawBase = self::basePath();
         $base    = $rawBase === '' ? '' : '/' . $rawBase;
 
-        $router->get($base . '/feed.rst',                                 $front, 'feed');
+        $router->get($base . '/feed.rss',                                 $front, 'feed');
         if ($base !== '') {
             $router->get($base, $front, 'index');
         }

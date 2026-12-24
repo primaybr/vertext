@@ -19,6 +19,9 @@ class SiteAuth
 {
     private static ?Session $session = null;
 
+    /** Member id whose account was already confirmed active during this request */
+    private static ?string $confirmed = null;
+
     private static function session(): Session
     {
         if (!self::$session) {
@@ -27,10 +30,34 @@ class SiteAuth
         return self::$session;
     }
 
-    /** Is a site member currently logged in? */
+    /** Is a site member currently logged in, with an account that is still active? */
     public static function check(): bool
     {
-        return self::session()->check('site_user_id');
+        $id = self::id();
+        if ($id === null) {
+            return false;
+        }
+        if (self::$confirmed === $id) {
+            return true;
+        }
+
+        try {
+            $row = (new Model('site_users'))
+                ->select('status')
+                ->where('id', $id)
+                ->whereNull('deleted_at')
+                ->get(1);
+        } catch (\Throwable) {
+            return false; // Cannot be confirmed right now: deny, but keep the session
+        }
+
+        if (!$row || $row['status'] !== 'active') {
+            self::logout();
+            return false;
+        }
+        self::$confirmed = $id;
+
+        return true;
     }
 
     /** Logged-in member id */
@@ -50,6 +77,7 @@ class SiteAuth
     /** Start a member session */
     public static function login(array $user): void
     {
+        self::$confirmed = null;
         $session = self::session();
         $session->regenerateId(true);
         $session->set('site_user_id', (string) $user['id']);
@@ -63,6 +91,7 @@ class SiteAuth
     /** End the member session without touching other session data */
     public static function logout(): void
     {
+        self::$confirmed = null;
         $session = self::session();
         $session->set('site_user_id', null);
         $session->set('site_user', null);

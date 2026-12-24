@@ -16,6 +16,9 @@ class Auth
 {
     private static ?Session $session = null;
 
+    /** User id whose account was already confirmed active during this request */
+    private static ?string $confirmed = null;
+
     private static function session(): Session
     {
         if (!self::$session) {
@@ -24,10 +27,58 @@ class Auth
         return self::$session;
     }
 
-    /** Check if an admin user is currently logged in */
+    /** Check if an admin user is currently logged in, with an account that is still active */
     public static function check(): bool
     {
-        return self::session()->check('admin_user_id');
+        $id = self::id();
+        if ($id === null) {
+            return false;
+        }
+
+        return self::$confirmed === $id || self::reload($id);
+    }
+
+    /**
+     * Re-read the account from the database, once per request. The session only
+     * remembers who logged in: status, roles, and permissions can change at any
+     * time and must apply on the next click, not at the next login.
+     */
+    private static function reload(string $id): bool
+    {
+        try {
+            $user = (new Model('users'))
+                ->select('id, name, email, status')
+                ->where('id', $id)
+                ->whereNull('deleted_at')
+                ->get(1);
+        } catch (\Throwable) {
+            return false; // Cannot be confirmed right now: deny, but keep the session
+        }
+
+        if (!$user || $user['status'] !== 'active') {
+            self::logout();
+            return false;
+        }
+
+        $access  = self::loadUserPermissions($id);
+        $session = self::session();
+        $session->set('admin_user', [
+            'id'     => (string) $user['id'],
+            'name'   => (string) $user['name'],
+            'email'  => (string) $user['email'],
+            'status' => (string) $user['status'],
+        ]);
+        $session->set('admin_roles',       $access['roles']);
+        $session->set('admin_permissions', $access['permissions']);
+        self::$confirmed = $id;
+
+        return true;
+    }
+
+    /** Forget the per-request confirmation, so the next check() reads the database */
+    public static function forgetConfirmation(): void
+    {
+        self::$confirmed = null;
     }
 
     /** Get the currently logged-in user ID */
@@ -48,6 +99,7 @@ class Auth
     /** Log a user in - saves session data */
     public static function login(array $user, array $roles = [], array $permissions = []): void
     {
+        self::$confirmed = null;
         $session = self::session();
         $session->regenerateId(true);
         $session->set('admin_user_id', (string) $user['id']);
@@ -67,6 +119,7 @@ class Auth
     /** Log the current user out */
     public static function logout(): void
     {
+        self::$confirmed = null;
         SessionTracker::forget();
         self::session()->destroy();
     }
@@ -89,6 +142,14 @@ class Auth
     {
         $roles = self::session()->get('admin_roles') ?? [];
         return in_array($role, $roles, true);
+    }
+
+    /** The signed-in user's roles as shown in the sidebar, e.g. "Sales Manager" */
+    public static function roleLabel(): string
+    {
+        $roles = self::session()->get('admin_roles') ?? [];
+
+        return implode(', ', array_map(static fn ($slug) => ucwords(str_replace('-', ' ', (string) $slug)), $roles));
     }
 
     /** Attempt login from database - returns user array or null on failure. */
@@ -169,7 +230,7 @@ class Auth
                 'resource_type' => $resourceType ?: null,
                 'resource_id'   => $resourceId ?: null,
                 'details'       => !empty($details) ? json_encode($details) : null,
-                'ip_address'    => $_SERVER['REMOTE_ADDR'] ?? null,
+                'ip_address'    => ClientIp::get() ?: null,
                 'user_agent'    => $_SERVER['HTTP_USER_AGENT'] ?? null,
             ]);
         } catch (\Exception $e) {

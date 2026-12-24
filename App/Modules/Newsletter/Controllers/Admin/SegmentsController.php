@@ -134,16 +134,20 @@ class SegmentsController extends BaseController
             $this->json(['success' => false, 'message' => 'Segment not found.'], 404);
         }
 
+        $inUse = $this->db('newsletter_campaigns')
+            ->select('subject')
+            ->where('segment_id', $id)
+            ->whereRaw("status IN ('draft', 'scheduled', 'sending')", [])
+            ->whereNull('deleted_at')
+            ->get(1);
+        if ($inUse) {
+            $this->json(['success' => false, 'message' => "The campaign \"{$inUse['subject']}\" is addressed to this segment. Change its audience first."], 409);
+        }
+
         $this->db('newsletter_segments')->where('id', $id)->update([
             'deleted_at' => date('Y-m-d H:i:s'),
             'deleted_by' => $this->currentUser['id'] ?? null,
         ]);
-
-        // Campaigns pointing at this segment fall back to "all active"
-        try {
-            $this->db('newsletter_campaigns')->where('segment_id', $id)->update(['segment_id' => null]);
-        } catch (\Throwable) {
-        }
 
         Auth::audit('newsletter.segment_deleted', 'newsletter_segments', $id, ['name' => $segment['name']]);
         $this->json(['success' => true, 'message' => "Segment \"{$segment['name']}\" deleted."]);

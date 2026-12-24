@@ -62,14 +62,21 @@ if (Auth::hasRole('editor')) { ... }
 
 ### How Permissions Are Loaded
 
-On login, the user's effective permissions (union of all assigned roles) are loaded from the database into the session. `Auth::can()` reads from the session - no DB query per check.
+The first `Auth::check()` of a request reads the account's status, roles, and effective permissions (the union of all assigned roles) from the database. `Auth::can()` then answers from that result without further queries. Deactivating a user or changing a role therefore takes effect on that user's next click.
+
+### Who May Grant What
+
+`App\CMS\RoleGuard` applies on top of the permissions above:
+- Only an administrator can assign the Administrator role or change an administrator's account.
+- Nobody can assign a role, or grant a permission, that exceeds their own permissions.
+- The last active administrator cannot be deactivated, deleted, or stripped of the role.
 
 ## Authentication
 
 ### Login Security
 
 - Passwords are hashed with bcrypt (cost 12) via `password_hash()` / `password_verify()`.
-- `LoginRateLimiter` blocks accounts after repeated failures.
+- `LoginRateLimiter` blocks accounts after repeated failures, on the password step and on the two-factor step.
 - On successful login, `session_regenerate_id(true)` prevents session fixation.
 
 ### Session Security
@@ -147,7 +154,7 @@ $this->audit(
 );
 ```
 
-Audit logs are stored in the `audit_logs` table and visible in the Dashboard.
+Audit logs are stored in the `audit_logs` table. Viewing them, in Admin > Audit Log or on the Dashboard, requires `audit.view`.
 
 ## Security Headers
 
@@ -172,14 +179,15 @@ through `data-*` attributes.
 
 ## IP Address Detection
 
-By default, `Client::getIpAddress()` always returns `REMOTE_ADDR` (the direct TCP connection). Proxy forwarding headers (`X-Forwarded-For`, `CF-Connecting-IP`) are only trusted if you explicitly configure trusted proxies:
+Use `App\CMS\ClientIp::get()` for the visitor's address. Rate limits, sessions, analytics, and the audit log all do. It returns `REMOTE_ADDR` (the direct TCP connection) unless that address is a trusted proxy. In that case it reads `X-Forwarded-For` from the right and returns the first address that is not a trusted proxy, because anything further left can be forged. `CF-Connecting-IP` is not read.
 
-```php
-use Core\Http\Client;
-Client::setTrustedProxies(['10.0.0.10']); // your load balancer IP
+Loopback and private ranges are trusted by default, which covers a reverse proxy on the same host or network. If your proxy or CDN connects from public addresses, list all of its ranges, and any internal proxies, in the environment. The list replaces the default:
+
+```
+TRUSTED_PROXIES=10.0.0.0/8,198.51.100.0/24
 ```
 
-Never configure this unless you know your infrastructure setup.
+Without it, every visitor behind that CDN shares the CDN's address, so one visitor's failed logins can lock out others.
 
 ## Configuration Secrets
 

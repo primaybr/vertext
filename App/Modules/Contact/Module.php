@@ -20,7 +20,8 @@ class Module implements ModuleInterface
             ip_address   VARCHAR(45),
             submitted_at TIMESTAMP    DEFAULT NOW(),
             read_at      TIMESTAMP,
-            replied_at   TIMESTAMP
+            replied_at   TIMESTAMP,
+            updated_at   TIMESTAMP    DEFAULT NOW()
         )");
         $db->execute();
 

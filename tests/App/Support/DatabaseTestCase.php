@@ -12,9 +12,9 @@ use App\CMS\MigrationRunner;
 /**
  * Base class for App-level integration tests that need a real database.
  *
- * Connects via whatever Storage/db.php currently points at - tests/bootstrap.php
- * swaps that to a dedicated test database for the whole run (and restores the
- * original file on shutdown), so this never touches a real site's data. Unlike
+ * Connects to the database tests/bootstrap.php selects through DB_* environment
+ * values, never the one in Storage/db.php, so this never touches a real site's
+ * data. Unlike
  * tests/Core/'s markTestSkipped-on-failure pattern (appropriate for a framework
  * test that might run without any DB configured), a failure to connect here is
  * a hard failure - by this point in the test run a database is expected to exist.
@@ -91,7 +91,7 @@ abstract class DatabaseTestCase extends TestCase
 
         $roleId = (new Model('roles'))->where('slug', 'administrator')->get(1)['id'] ?? null;
         if ($roleId) {
-            (new Model('user_roles'))->withoutTimestamps()->save([
+            (new Model('user_roles'))->withoutTimestamps()->ignoreDuplicate()->save([
                 'user_id' => $userId,
                 'role_id' => $roleId,
             ]);

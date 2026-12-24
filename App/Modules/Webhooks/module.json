@@ -1,7 +1,7 @@
 {
     "name":        "Webhooks",
     "slug":        "webhooks",
-    "version":     "0.0.3",
+    "version":     "0.0.4",
     "description": "Outgoing webhooks with HMAC-SHA256 signed payloads for CMS events.",
     "author":      "Vertext",
     "category":    "Integration",

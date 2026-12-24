@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Blog\Controllers\Front;
 
 use Core\Controller;
+use App\CMS\Publication;
 use App\Theme\ThemeEngine;
 
 /**
@@ -65,18 +66,14 @@ class BlogController extends Controller
         $page   = max(1, (int) ($this->input->get('page') ?? 1));
         $offset = ($page - 1) * $this->perPage;
 
-        $visibleFilter = "(posts.status = 'published' OR (posts.status = 'scheduled' AND posts.published_at <= NOW())) AND (posts.expire_at IS NULL OR posts.expire_at > NOW())";
-        $totalFilter   = "(status = 'published' OR (status = 'scheduled' AND published_at <= NOW())) AND (expire_at IS NULL OR expire_at > NOW())";
-
         // i18n: filter the listing by the visitor's locale, but only when that
         // locale actually has posts - otherwise fall back to everything.
         $locale     = \App\CMS\I18n::getLocale();
         $langFilter = false;
         try {
             $langCount = (int) ((new \Core\Model('posts'))
-                ->whereRaw($totalFilter, [])
+                ->whereRaw(...Publication::live())
                 ->where('lang', $locale)
-                ->whereNull('deleted_at')
                 ->totalRows() ?: 0);
             $langFilter = $langCount > 0;
         } catch (\Throwable) {
@@ -87,8 +84,7 @@ class BlogController extends Controller
                       posts.reading_time, posts.featured_image_url,
                       users.name AS author_name')
             ->join('users', 'users.id = posts.created_by', 'LEFT')
-            ->whereRaw($visibleFilter, [])
-            ->whereNull('posts.deleted_at')
+            ->whereRaw(...Publication::live('posts'))
             ->orderBy('posts.published_at', 'DESC')
             ->limitOffset($this->perPage, $offset);
         if ($langFilter) {
@@ -97,8 +93,7 @@ class BlogController extends Controller
         $posts = $q->get() ?: [];
 
         $qc = (new \Core\Model('posts'))
-            ->whereRaw($totalFilter, [])
-            ->whereNull('deleted_at');
+            ->whereRaw(...Publication::live());
         if ($langFilter) {
             $qc->where('lang', $locale);
         }
@@ -133,8 +128,7 @@ class BlogController extends Controller
             ->select('posts.*, users.name AS author_name')
             ->join('users', 'users.id = posts.created_by', 'LEFT')
             ->where('posts.slug', $slug)
-            ->whereRaw("(posts.status = 'published' OR (posts.status = 'scheduled' AND posts.published_at <= NOW())) AND (posts.expire_at IS NULL OR posts.expire_at > NOW())", [])
-            ->whereNull('posts.deleted_at')
+            ->whereRaw(...Publication::live('posts'))
             ->get(1);
 
         if (!$post) {
@@ -218,16 +212,13 @@ class BlogController extends Controller
         $page   = max(1, (int) ($this->input->get('page') ?? 1));
         $offset = ($page - 1) * $this->perPage;
 
-        $catFilter = "(posts.status = 'published' OR (posts.status = 'scheduled' AND posts.published_at <= NOW())) AND (posts.expire_at IS NULL OR posts.expire_at > NOW())";
-
         $posts = (new \Core\Model('posts'))
             ->select('posts.id, posts.title, posts.slug, posts.excerpt, posts.published_at,
                       posts.reading_time, posts.featured_image_url, users.name AS author_name')
             ->join('users', 'users.id = posts.created_by', 'LEFT')
             ->join('post_category_pivot', 'post_category_pivot.post_id = posts.id', 'INNER')
             ->where('post_category_pivot.category_id', $category['id'])
-            ->whereRaw($catFilter, [])
-            ->whereNull('posts.deleted_at')
+            ->whereRaw(...Publication::live('posts'))
             ->orderBy('posts.published_at', 'DESC')
             ->limitOffset($this->perPage, $offset)
             ->get() ?: [];
@@ -235,8 +226,7 @@ class BlogController extends Controller
         $total = (int) ((new \Core\Model('posts'))
             ->join('post_category_pivot', 'post_category_pivot.post_id = posts.id', 'INNER')
             ->where('post_category_pivot.category_id', $category['id'])
-            ->whereRaw($catFilter, [])
-            ->whereNull('posts.deleted_at')
+            ->whereRaw(...Publication::live('posts'))
             ->totalRows() ?: 0);
 
         foreach ($posts as &$p) {
@@ -263,8 +253,7 @@ class BlogController extends Controller
 
         $post = (new \Core\Model('posts'))
             ->where('slug', $slug)
-            ->where('status', 'published')
-            ->whereNull('deleted_at')
+            ->whereRaw(...Publication::live())
             ->get(1);
 
         if (!$post) {
@@ -305,10 +294,7 @@ class BlogController extends Controller
         }
 
         $requireApproval = $this->settingBool('comments_require_approval', true);
-        $ip = $_SERVER['HTTP_CF_CONNECTING_IP']
-            ?? $_SERVER['HTTP_X_FORWARDED_FOR']
-            ?? $_SERVER['REMOTE_ADDR']
-            ?? '';
+        $ip = \App\CMS\ClientIp::get();
 
         (new \Core\Model('blog_comments'))->save([
             'post_id'           => (string) $post['id'],
@@ -353,8 +339,7 @@ class BlogController extends Controller
                       posts.published_at, posts.featured_image_url,
                       users.name AS author_name')
             ->join('users', 'users.id = posts.created_by', 'LEFT')
-            ->where('posts.status', 'published')
-            ->whereNull('posts.deleted_at')
+            ->whereRaw(...Publication::live('posts'))
             ->orderBy('posts.published_at', 'DESC')
             ->limitOffset(20, 0)
             ->get() ?: [];
@@ -487,8 +472,7 @@ class BlogController extends Controller
                 ->select('post_series_posts.post_id, post_series_posts.sort_order, posts.title, posts.slug')
                 ->join('posts', 'posts.id = post_series_posts.post_id', 'INNER')
                 ->where('post_series_posts.series_id', $row['series_id'])
-                ->whereNull('posts.deleted_at')
-                ->whereRaw("(posts.status = 'published' OR (posts.status = 'scheduled' AND posts.published_at <= NOW()))", [])
+                ->whereRaw(...Publication::live('posts'))
                 ->orderBy('post_series_posts.sort_order', 'ASC')
                 ->get() ?: [];
 
@@ -532,12 +516,13 @@ class BlogController extends Controller
             }
 
             $whereOr = implode(' OR ', $conditions);
-            $visible = "(p.status = 'published' OR (p.status = 'scheduled' AND p.published_at <= NOW())) AND (p.expire_at IS NULL OR p.expire_at > NOW())";
+            [$visible, $visibleBinds] = Publication::live('p');
+            $binds += $visibleBinds;
 
             $sql = "SELECT DISTINCT p.id, p.title, p.slug, p.excerpt, p.published_at, p.featured_image_url, u.name AS author_name
                     FROM posts p
                     LEFT JOIN users u ON u.id = p.created_by
-                    WHERE p.id != :postId AND p.deleted_at IS NULL AND {$visible} AND ({$whereOr})
+                    WHERE p.id != :postId AND {$visible} AND ({$whereOr})
                     LIMIT {$limit}";
 
             $db = (new \Core\Model('posts'))->db;

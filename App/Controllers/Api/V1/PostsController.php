@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api\V1;
 
+use App\CMS\Publication;
 use Core\Model;
 
 /**
@@ -12,9 +13,6 @@ use Core\Model;
  */
 class PostsController extends ApiController
 {
-    private const LIVE = "(posts.status = 'published' OR (posts.status = 'scheduled' AND posts.published_at <= NOW()))
-                          AND (posts.expire_at IS NULL OR posts.expire_at > NOW())";
-
     public function index(): void
     {
         if (!\App\CMS\ModuleLoader::isEnabled('blog')) {
@@ -26,13 +24,11 @@ class PostsController extends ApiController
         $q = (new Model('posts p'))
             ->select('p.id, p.title, p.slug, p.excerpt, p.featured_image_url, p.lang, p.published_at, p.created_at, u.name AS author')
             ->join('users u', 'u.id = p.created_by', 'LEFT')
-            ->whereRaw(str_replace('posts.', 'p.', self::LIVE), [])
-            ->whereNull('p.deleted_at')
+            ->whereRaw(...Publication::live('p'))
             ->orderBy('p.created_at', 'DESC');
 
         $qc = (new Model('posts'))
-            ->whereRaw(self::LIVE, [])
-            ->whereNull('posts.deleted_at');
+            ->whereRaw(...Publication::live('posts'));
 
         $lang = trim((string) ($this->input->get('lang') ?? ''));
         if ($lang !== '' && preg_match('/^[a-z]{2}(-[a-z0-9]+)?$/i', $lang)) {
@@ -73,8 +69,7 @@ class PostsController extends ApiController
                       p.meta_title, p.meta_description, p.published_at, p.created_at, p.updated_at, u.name AS author')
             ->join('users u', 'u.id = p.created_by', 'LEFT')
             ->where('p.slug', $slug)
-            ->whereRaw(str_replace('posts.', 'p.', self::LIVE), [])
-            ->whereNull('p.deleted_at')
+            ->whereRaw(...Publication::live('p'))
             ->get(1);
 
         if (!$post) {

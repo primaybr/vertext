@@ -27,6 +27,18 @@ final class FormSubmissionTest extends DatabaseTestCase
         $this->truncate(['form_submissions', 'form_definitions']);
     }
 
+    public function testCheckboxValuesAreKept(): void
+    {
+        $_POST = ['many' => ['Red', ' Blue ', '', ['x']], 'single' => '1'];
+        $input = new \Core\Http\Input();
+        $read  = static fn (string $id): array => FormFrontController::checkboxValues($input->post($id, false));
+
+        $this->assertSame(['Red', 'Blue'], $read('many'));
+        $this->assertSame(['1'], $read('single'));
+        $this->assertSame([], $read('unticked'));
+        $_POST = [];
+    }
+
     private function seedForm(array $fields = [], array $settings = []): array
     {
         $slug = 'test-form-' . bin2hex(random_bytes(4));

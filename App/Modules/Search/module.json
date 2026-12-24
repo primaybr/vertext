@@ -1,7 +1,7 @@
 {
     "name":        "Search",
     "slug":        "search",
-    "version":     "0.0.2",
+    "version":     "0.0.3",
     "description": "Full-text search across Pages and Blog posts with a public /search endpoint and admin reindex.",
     "author":      "Vertext",
     "category":    "Content",
