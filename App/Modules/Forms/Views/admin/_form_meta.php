@@ -30,7 +30,7 @@
   <?php if ($editing): ?>
   <div class="vtx-field mb-3">
     <label class="vtx-label" for="form_status">Status</label>
-    <select class="form-select" id="form_status" name="status">
+    <select class="form-select" id="form_status" name="status" data-vtx-select>
       <option value="active"   <?php echo ($form['status'] ?? '') === 'active'   ? 'selected' : ''; ?>>Active</option>
       <option value="inactive" <?php echo ($form['status'] ?? '') === 'inactive' ? 'selected' : ''; ?>>Inactive</option>
     </select>
@@ -45,4 +45,3 @@
     </button>
   </div>
 </form>
-<script>Vtx.load(['slug'], function () { if (window.vtxSlug) window.vtxSlug.init(); });</script>

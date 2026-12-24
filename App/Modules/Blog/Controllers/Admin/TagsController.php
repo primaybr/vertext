@@ -185,13 +185,13 @@ class TagsController extends BaseController
         $suffix = 2;
         $q      = $this->db($table)->select('id')->where('slug', $slug);
         if ($excludeId) {
-            $q->whereRaw('id != ?', [$excludeId]);
+            $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
         }
         while ($q->get(1)) {
             $slug = $base . '-' . $suffix++;
             $q    = $this->db($table)->select('id')->where('slug', $slug);
             if ($excludeId) {
-                $q->whereRaw('id != ?', [$excludeId]);
+                $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
             }
         }
         return $slug;

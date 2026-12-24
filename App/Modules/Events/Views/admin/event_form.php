@@ -222,7 +222,3 @@ $isModal = $isModal ?? false;
 
 </div>
 <?php endif; ?>
-
-<script>
-Vtx.load(['slug'], function () { if (window.vtxSlug) window.vtxSlug.init(); });
-</script>

@@ -100,7 +100,7 @@
           </td>
           <td style="font-size:.75rem;color:var(--ps-text-muted);"><?php echo htmlspecialchars($log['ip_address'] ?? ''); ?></td>
           <td style="font-size:.75rem;white-space:nowrap;color:var(--ps-text-secondary);">
-            <?php echo $log['created_at'] ? date('M j, Y H:i', strtotime($log['created_at'])) : ''; ?>
+            <?php echo $log['created_at'] ? \Core\Utilities\Text\Str::displayDateTime($log['created_at'], 'M j, Y H:i') : ''; ?>
           </td>
         </tr>
         <?php endforeach; ?>

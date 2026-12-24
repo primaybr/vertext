@@ -110,7 +110,7 @@
     <table style="width:100%;border-collapse:collapse;">
       <?php
       $endpoints = [
-          ['GET', '/api/v1/posts',          'Published blog posts (paginated; ?page, ?per_page, ?lang)'],
+          ['GET', '/api/v1/posts',          'Published blog posts (paginated; ?page, ?per_page, ?lang, ?category, ?tag)'],
           ['GET', '/api/v1/posts/{slug}',   'Single post with body'],
           ['GET', '/api/v1/pages',          'Published pages (paginated)'],
           ['GET', '/api/v1/pages/{slug}',   'Single page with content'],

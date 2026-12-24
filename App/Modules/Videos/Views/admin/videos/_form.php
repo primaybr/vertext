@@ -80,16 +80,3 @@
         </button>
     </div>
 </form>
-
-<script>
-Vtx.load(['slug'], function () { if (window.vtxSlug) window.vtxSlug.init(); });
-
-document.getElementById('vp-provider')?.addEventListener('change', function () {
-    const hints = {
-        youtube: 'Paste any YouTube URL (watch, share, or embed).',
-        vimeo:   'Paste any Vimeo URL.',
-        other:   'Paste the full iframe src URL.',
-    };
-    document.getElementById('vp-hint').textContent = hints[this.value] || '';
-});
-</script>

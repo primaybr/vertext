@@ -28,7 +28,7 @@ class Mailer
     public function send(MailMessage $message): bool
     {
         if (!$message->getTo() || !$message->getSubject()) {
-            $this->lastError = 'Recipient and subject are required.';
+            $this->fail('Recipient and subject are required.');
             return false;
         }
 
@@ -36,7 +36,7 @@ class Mailer
         $fromName  = $message->getFromName()  ?: $this->config->fromName;
 
         if (!$fromEmail) {
-            $this->lastError = 'Sender email is not configured.';
+            $this->fail('Sender email is not configured.');
             return false;
         }
 
@@ -48,8 +48,7 @@ class Mailer
             }
             return $this->sendViaMail($filled);
         } catch (\Throwable $e) {
-            $this->lastError = $e->getMessage();
-            $this->logger->write('mailer/mailer', 'error', 'Mailer exception: ' . $e->getMessage());
+            $this->fail('Mailer exception: ' . $e->getMessage());
             return false;
         }
     }
@@ -57,6 +56,15 @@ class Mailer
     public function getLastError(): string
     {
         return $this->lastError;
+    }
+
+    /** Records AND logs a failure - every failure branch in this class should
+     *  call this, not just set $lastError silently, so ops can see real
+     *  errors in Logs/mailer/mailer.log instead of total silence. */
+    private function fail(string $message): void
+    {
+        $this->lastError = $message;
+        $this->logger->setLogName('mailer/mailer')->write($message);
     }
 
     // -- PHP mail() driver -----------------------------------------------------
@@ -93,8 +101,7 @@ class Mailer
         $ok = @mail($toLabel, $subject, $body, $headers);
 
         if (!$ok) {
-            $this->lastError = 'mail() returned false - check server mail configuration.';
-            $this->logger->write('mailer/mailer', 'warning', $this->lastError);
+            $this->fail('mail() returned false - check server mail configuration.');
         }
 
         return $ok;
@@ -113,7 +120,7 @@ class Mailer
 
         $sock = @fsockopen($socketHost, $port, $errno, $errstr, $timeout);
         if (!$sock) {
-            $this->lastError = "SMTP connect failed ({$errno}): {$errstr}";
+            $this->fail("SMTP connect failed ({$errno}): {$errstr}");
             return false;
         }
 
@@ -121,7 +128,7 @@ class Mailer
 
         $read = $this->smtpRead($sock);
         if (!str_starts_with($read, '220')) {
-            $this->lastError = "SMTP greeting error: {$read}";
+            $this->fail("SMTP greeting error: {$read}");
             fclose($sock);
             return false;
         }
@@ -135,12 +142,12 @@ class Mailer
             $this->smtpWrite($sock, 'STARTTLS');
             $tls = $this->smtpRead($sock);
             if (!str_starts_with($tls, '220')) {
-                $this->lastError = "STARTTLS failed: {$tls}";
+                $this->fail("STARTTLS failed: {$tls}");
                 fclose($sock);
                 return false;
             }
             if (!stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                $this->lastError = 'TLS negotiation failed.';
+                $this->fail('TLS negotiation failed.');
                 fclose($sock);
                 return false;
             }
@@ -152,21 +159,21 @@ class Mailer
             $this->smtpWrite($sock, 'AUTH LOGIN');
             $auth = $this->smtpRead($sock);
             if (!str_starts_with($auth, '334')) {
-                $this->lastError = "AUTH LOGIN not accepted: {$auth}";
+                $this->fail("AUTH LOGIN not accepted: {$auth}");
                 fclose($sock);
                 return false;
             }
             $this->smtpWrite($sock, base64_encode($this->config->username));
             $userPrompt = $this->smtpRead($sock);
             if (!str_starts_with($userPrompt, '334')) {
-                $this->lastError = "Username not accepted: {$userPrompt}";
+                $this->fail("Username not accepted: {$userPrompt}");
                 fclose($sock);
                 return false;
             }
             $this->smtpWrite($sock, base64_encode($this->config->password));
             $passResp = $this->smtpRead($sock);
             if (!str_starts_with($passResp, '235')) {
-                $this->lastError = "Authentication failed: {$passResp}";
+                $this->fail("Authentication failed: {$passResp}");
                 fclose($sock);
                 return false;
             }
@@ -175,7 +182,7 @@ class Mailer
         $this->smtpWrite($sock, "MAIL FROM:<{$m->getFromEmail()}>");
         $from = $this->smtpRead($sock);
         if (!str_starts_with($from, '250')) {
-            $this->lastError = "MAIL FROM rejected: {$from}";
+            $this->fail("MAIL FROM rejected: {$from}");
             fclose($sock);
             return false;
         }
@@ -183,7 +190,7 @@ class Mailer
         $this->smtpWrite($sock, "RCPT TO:<{$m->getTo()}>");
         $rcpt = $this->smtpRead($sock);
         if (!str_starts_with($rcpt, '250')) {
-            $this->lastError = "RCPT TO rejected: {$rcpt}";
+            $this->fail("RCPT TO rejected: {$rcpt}");
             fclose($sock);
             return false;
         }
@@ -191,7 +198,7 @@ class Mailer
         $this->smtpWrite($sock, 'DATA');
         $data = $this->smtpRead($sock);
         if (!str_starts_with($data, '354')) {
-            $this->lastError = "DATA not accepted: {$data}";
+            $this->fail("DATA not accepted: {$data}");
             fclose($sock);
             return false;
         }
@@ -204,7 +211,7 @@ class Mailer
         fclose($sock);
 
         if (!str_starts_with($sent, '250')) {
-            $this->lastError = "Message rejected: {$sent}";
+            $this->fail("Message rejected: {$sent}");
             return false;
         }
 

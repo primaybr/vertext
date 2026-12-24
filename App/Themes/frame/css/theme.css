@@ -314,11 +314,11 @@ main {
   font-size: .6875rem;
   text-transform: uppercase;
   letter-spacing: .06em;
-  color: var(--clr-faint);
+  color: var(--clr-muted);
 }
 
 .site-footer a {
-  color: var(--clr-faint);
+  color: var(--clr-muted);
 }
 
 .site-footer a:hover {

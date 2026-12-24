@@ -20,6 +20,7 @@
     $__stylesV = @filemtime(ROOT . 'Public' . DS . 'assets' . DS . 'css' . DS . 'styles.css') ?: substr(hash('crc32b', \App\CMS\Version::APP), 0, 8);
     $__themeV  = @filemtime(ROOT . 'Public' . DS . 'themes' . DS . basename(__DIR__) . DS . 'css' . DS . 'theme.css') ?: substr(hash('crc32b', \App\CMS\Version::APP), 0, 8);
     $__themeJsV = @filemtime(ROOT . 'Public' . DS . 'themes' . DS . basename(__DIR__) . DS . 'js' . DS . 'theme.js') ?: substr(hash('crc32b', \App\CMS\Version::APP), 0, 8);
+    $__frontJsV = @filemtime(ROOT . 'Public' . DS . 'assets' . DS . 'js' . DS . 'front.js') ?: substr(hash('crc32b', \App\CMS\Version::APP), 0, 8);
   ?>
   <link rel="stylesheet" href="<?php echo htmlspecialchars($baseUrl . '/assets/css/styles.css'); ?>?v=<?php echo $__stylesV; ?>">
   <link rel="stylesheet" href="<?php echo htmlspecialchars($themeUrl . '/css/theme.css'); ?>?v=<?php echo $__themeV; ?>">
@@ -102,11 +103,12 @@
 </footer>
 
 <script src="<?php echo htmlspecialchars($themeUrl . '/js/theme.js'); ?>?v=<?php echo $__themeJsV; ?>"></script>
+<script src="<?php echo htmlspecialchars($baseUrl . '/assets/js/front.js'); ?>?v=<?php echo $__frontJsV; ?>"></script>
 <?php foreach (\App\CMS\ModuleLoader::frontAssets($currentModule ?? null)['js'] as $__mAsset): ?>
 <script src="<?php echo htmlspecialchars($baseUrl . '/assets/' . $__mAsset); ?>"></script>
 <?php endforeach; ?>
 <?php if (!empty($data['preview'])): ?>
-<script>document.addEventListener('click',function(e){var a=e.target.closest('a');if(a)e.preventDefault();},true);</script>
+<script src="<?php echo htmlspecialchars($baseUrl . '/assets/js/preview-mode.js'); ?>"></script>
 <?php endif; ?>
 </body>
 </html>

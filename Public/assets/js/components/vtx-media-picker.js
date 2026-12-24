@@ -57,51 +57,94 @@
             if (e.target === overlay) overlay.remove();
         });
 
-        // picker.php always ships its own upload dropzone + inline script that
-        // instantiates VtxUpload - Vtx.autoInit() only scans the DOM once at
-        // initial page load to decide which lazy component bundles to fetch,
-        // so it never sees this picker's [data-vtx-upload] element (injected
-        // later via AJAX) and vtx-upload.js never loads on its own. Must
-        // explicitly load it before running the fetched HTML's inline script.
-        function runScripts(container) {
-            var run = function () {
-                container.querySelectorAll('script').forEach(function (old) {
-                    var s = document.createElement('script');
-                    s.textContent = old.textContent;
-                    old.parentNode.replaceChild(s, old);
-                });
-            };
-            if (window.Vtx && window.Vtx.load) {
-                Vtx.load(['upload'], run);
-            } else {
-                run();
-            }
-        }
+        loadPanel(body, url);
+    }
 
+    // -- Panel content ---------------------------------------------------------
+    // Fetches picker.php into `body` and wires its upload dropzone. Everything
+    // else inside the panel is handled by the delegated listeners below, so it
+    // keeps working after search, paging and upload reloads.
+    function loadPanel(body, url) {
         VtxAjax.get(url, function (ok, html) {
             if (!ok) {
                 body.innerHTML = '<p class="vtx-picker-error">Failed to load media library.</p>';
                 return;
             }
             body.innerHTML = html;
-            runScripts(body);
-
-            body.addEventListener('click', function (e) {
-                var link = e.target.closest('a[data-picker-page]');
-                if (!link) return;
-                e.preventDefault();
-                body.innerHTML = '<div class="vtx-picker-loading">Loading…</div>';
-                VtxAjax.get(link.href, function (ok2, html2) {
-                    if (!ok2) return;
-                    body.innerHTML = html2;
-                    runScripts(body);
+            Vtx.load(['upload'], function () {
+                body.querySelectorAll('[data-vtx-upload]').forEach(function (el) {
+                    if (!el._vtxUpload) el._vtxUpload = new VtxUpload({ el: el });
                 });
             });
         });
     }
 
+    function panelFor(el) {
+        var wrap = el && el.closest ? el.closest('.vtx-media-picker-wrap') : null;
+        return wrap ? { wrap: wrap, body: wrap.parentNode } : null;
+    }
+
+    function reloadFiltered(panel) {
+        var search = panel.wrap.querySelector('#vtx-picker-search');
+        var folder = panel.wrap.querySelector('#vtx-picker-folder');
+        var qs = new URLSearchParams({
+            search:   search ? search.value : '',
+            folder:   folder ? folder.value : '',
+            selected: panel.wrap.dataset.selected || ''
+        });
+        loadPanel(panel.body, panel.wrap.dataset.pickerUrl + '?' + qs.toString());
+    }
+
+    function bindPanelEvents() {
+        var timer;
+
+        document.addEventListener('click', function (e) {
+            var panel = panelFor(e.target);
+            if (!panel) return;
+
+            var link = e.target.closest('.vtx-picker-page-link');
+            if (link) {
+                e.preventDefault();
+                loadPanel(panel.body, link.href);
+                return;
+            }
+
+            var item = e.target.closest('.vtx-picker-item');
+            if (item && typeof root.__vtxMediaPickerCallback === 'function') {
+                root.__vtxMediaPickerCallback(item.dataset.url, item.dataset.id, item.dataset.thumbnailUrl || item.dataset.url);
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            var item = e.target.closest ? e.target.closest('.vtx-picker-item') : null;
+            if (item) { e.preventDefault(); item.click(); }
+        });
+
+        document.addEventListener('input', function (e) {
+            if (e.target.id !== 'vtx-picker-search') return;
+            var panel = panelFor(e.target);
+            clearTimeout(timer);
+            timer = setTimeout(function () { if (panel) reloadFiltered(panel); }, 320);
+        });
+
+        document.addEventListener('change', function (e) {
+            if (e.target.id !== 'vtx-picker-folder') return;
+            var panel = panelFor(e.target);
+            if (panel) reloadFiltered(panel);
+        });
+
+        document.addEventListener('vtx:upload:done', function (e) {
+            var panel = panelFor(e.target);
+            if (panel) reloadFiltered(panel);
+        });
+    }
+
     // -- Instance (button-driven) ----------------------------------------------
     function VtxMediaPicker(opts) {
+        // admin.js and module scripts may both initialise the same modal button
+        if (opts.btn._vtxMediaPicker) return opts.btn._vtxMediaPicker;
+        opts.btn._vtxMediaPicker = this;
         this.btn = opts.btn;
         this._bind();
         if (window.Vtx) Vtx._register('media-picker', this);
@@ -116,8 +159,8 @@
 
             var pickerUrl = (window.VTX_BASE_URL || '') + '/admin/media/picker';
 
-            window.__vtxMediaPickerCallback = function (url, id) {
-                self._onSelect(url, id);
+            window.__vtxMediaPickerCallback = function (url, id, thumbnailUrl) {
+                self._onSelect(url, id, thumbnailUrl);
                 var pickerOverlay = document.getElementById('vtx-media-picker-overlay');
                 if (pickerOverlay) pickerOverlay.remove();
                 window.__vtxMediaPickerCallback = null;
@@ -127,7 +170,7 @@
         });
     };
 
-    VtxMediaPicker.prototype._onSelect = function (url, id) {
+    VtxMediaPicker.prototype._onSelect = function (url, id, thumbnailUrl) {
         var btn  = this.btn;
 
         var idInput     = document.getElementById(btn.dataset.targetIdInput     || '');
@@ -139,7 +182,7 @@
         if (urlInput) urlInput.value = url || '';
 
         if (previewImg && url) {
-            previewImg.src = url;
+            previewImg.src = thumbnailUrl || url;
             if (previewWrap) previewWrap.style.display = '';
         }
 
@@ -150,8 +193,8 @@
     VtxMediaPicker.open = function (onSelectFn) {
         var pickerUrl = (window.VTX_BASE_URL || '') + '/admin/media/picker';
 
-        window.__vtxMediaPickerCallback = function (url, id) {
-            onSelectFn(url, id);
+        window.__vtxMediaPickerCallback = function (url, id, thumbnailUrl) {
+            onSelectFn(url, id, thumbnailUrl);
             var overlay = document.getElementById('vtx-media-picker-overlay');
             if (overlay) overlay.remove();
             window.__vtxMediaPickerCallback = null;
@@ -160,6 +203,10 @@
         openPickerOverlay(pickerUrl);
     };
 
+    // -- Static: load the picker into a caller-owned panel (used by Gallery) ---
+    VtxMediaPicker.loadInto = loadPanel;
+
+    if (!root.VtxMediaPicker) bindPanelEvents();
     root.VtxMediaPicker = VtxMediaPicker;
 
     // Auto-init buttons already in the DOM

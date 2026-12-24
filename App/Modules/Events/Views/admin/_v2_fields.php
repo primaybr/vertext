@@ -19,7 +19,7 @@ $tickets = json_decode((string) ($event['tickets'] ?? '[]'), true) ?: [];
       </div>
       <div class="vtx-field">
         <label class="vtx-label" for="ev-rec-freq">Repeats</label>
-        <select class="form-select" id="ev-rec-freq" name="recurrence_freq">
+        <select class="form-select" id="ev-rec-freq" name="recurrence_freq" data-vtx-select>
           <option value="">Does not repeat</option>
           <?php foreach (['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly'] as $value => $label): ?>
           <option value="<?php echo $value; ?>" <?php echo ($rule['freq'] ?? '') === $value ? 'selected' : ''; ?>>

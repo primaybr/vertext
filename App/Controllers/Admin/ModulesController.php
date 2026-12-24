@@ -7,6 +7,7 @@ namespace App\Controllers\Admin;
 use App\CMS\Auth;
 use App\CMS\ModuleLoader;
 use App\CMS\ModuleManager;
+use App\CMS\PageCache;
 use App\CMS\Version;
 
 /**
@@ -72,6 +73,14 @@ class ModulesController extends BaseController
             // Override version with the one from module.json if present
             if (!empty($manifest['version'])) {
                 $mod['version'] = $manifest['version'];
+            }
+            // name/description are only written to the DB at install time - read
+            // them live too, or later module.json edits never show up here.
+            if (!empty($manifest['description'])) {
+                $mod['description'] = $manifest['description'];
+            }
+            if (!empty($manifest['name'])) {
+                $mod['name'] = $manifest['name'];
             }
         }
         unset($mod);
@@ -152,6 +161,10 @@ class ModulesController extends BaseController
         Auth::audit("module.{$newStatus}", 'modules', (string) $module['id'], ['slug' => $slug]);
 
         ModuleLoader::refresh();
+
+        // Module nav items are rendered into every cached front-end page
+        PageCache::flushPages();
+        PageCache::forgetFragment(null);
 
         $this->json(['success' => true, 'status' => $newStatus]);
     }

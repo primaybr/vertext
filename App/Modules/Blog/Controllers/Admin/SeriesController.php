@@ -182,7 +182,9 @@ class SeriesController extends BaseController
         foreach ($postIds as $i => $pid) {
             $pid = (string) $pid;
             if (!$pid) continue;
-            $this->db('post_series_posts')->withoutTimestamps()->ignoreDuplicate()->save([
+            // Composite PK, no 'id' column: save() appends RETURNING {primaryKey},
+            // so it has to be pointed at a column that exists.
+            $this->db('post_series_posts')->withoutTimestamps()->ignoreDuplicate()->setPrimaryKey('post_id')->save([
                 'series_id'  => $seriesId,
                 'post_id'    => $pid,
                 'sort_order' => (int) ($sortOrders[$i] ?? $i),

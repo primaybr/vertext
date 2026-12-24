@@ -250,7 +250,9 @@ class MediaController extends BaseController
         $uploader->setFileName($stored);
 
         if (!$uploader->upload($file)) {
-            $this->json(['success' => false, 'message' => $uploader->getError()], 422);
+            $error = $uploader->getError() ?: 'Upload failed. Please try again.';
+            (new \Core\Log())->setLogName('upload/upload')->write('Media upload failed: ' . $error . ' | file=' . ($file['name'] ?? 'unknown'));
+            $this->json(['success' => false, 'message' => $error], 422);
         }
 
         $fullPath   = $dir . $stored;
@@ -269,7 +271,6 @@ class MediaController extends BaseController
                     $fullPath  = $webpPath;
                     $ext       = 'webp';
                 }
-                imagedestroy($im);
             }
         }
 
@@ -490,11 +491,9 @@ class MediaController extends BaseController
             $webpPath   = $dir . $webpStored;
 
             if (!@imagewebp($im, $webpPath, 85)) {
-                imagedestroy($im);
                 $failedIds[] = $row['id'];
                 continue;
             }
-            imagedestroy($im);
 
             // Remove old PNG, update DB record
             @unlink($fullPath);
@@ -513,7 +512,6 @@ class MediaController extends BaseController
                                 @unlink($oldThumbPath);
                                 $newThumbnail = $year . '/' . $month . '/' . $newThumbName;
                             }
-                            imagedestroy($im);
                         }
                     }
                 }
@@ -720,7 +718,6 @@ class MediaController extends BaseController
                     // GD rotates counter-clockwise for positive angles
                     $rotated = imagerotate($img, -$deg, 0);
                     if ($rotated !== false) {
-                        imagedestroy($img);
                         $img = $rotated;
                         if ($ext === 'png') {
                             imagealphablending($img, true);
@@ -743,7 +740,6 @@ class MediaController extends BaseController
                     if ($cw < 10 || $ch < 10) break; // ignore degenerate selections
                     $cropped = imagecrop($img, ['x' => $cx, 'y' => $cy, 'width' => $cw, 'height' => $ch]);
                     if ($cropped !== false) {
-                        imagedestroy($img);
                         $img = $cropped;
                         if ($ext === 'png') {
                             imagealphablending($img, true);
@@ -772,12 +768,10 @@ class MediaController extends BaseController
         }
 
         if (!$this->saveGdImage($img, $destDir . $destStored, $ext)) {
-            imagedestroy($img);
             $this->json(['success' => false, 'message' => 'Could not save the edited image.']);
         }
         $newW = imagesx($img);
         $newH = imagesy($img);
-        imagedestroy($img);
 
         // Regenerate the thumbnail for the destination
         $this->processUploadedImage($destDir . $destStored, $destDir, $destStored, $newW, $newH);
@@ -835,7 +829,6 @@ class MediaController extends BaseController
             $newH = (int) round($h * (self::MAX_ORIG_WIDTH / $w));
             $dst  = imagecreatetruecolor(self::MAX_ORIG_WIDTH, $newH);
             imagecopyresampled($dst, $src, 0, 0, 0, 0, self::MAX_ORIG_WIDTH, $newH, $w, $h);
-            imagedestroy($src);
             $src     = $dst;
             $w       = self::MAX_ORIG_WIDTH;
             $h       = $newH;
@@ -857,7 +850,6 @@ class MediaController extends BaseController
             imagesavealpha($inter, true);
         }
         imagecopyresampled($inter, $src, 0, 0, 0, 0, $interW, $interH, $w, $h);
-        imagedestroy($src);
 
         $thumb = imagecreatetruecolor($sz, $sz);
         if ($ext === 'png') {
@@ -870,11 +862,9 @@ class MediaController extends BaseController
             imagefilledrectangle($thumb, 0, 0, $sz, $sz, $white);
         }
         imagecopy($thumb, $inter, 0, 0, $offX, $offY, $sz, $sz);
-        imagedestroy($inter);
 
         $thumbPath = $dir . 'thumb_' . $stored;
         $saved     = $this->saveGdImage($thumb, $thumbPath, $ext);
-        imagedestroy($thumb);
 
         return ($saved && file_exists($thumbPath))
             ? ['resized' => $resized, 'width' => $w, 'height' => $h]

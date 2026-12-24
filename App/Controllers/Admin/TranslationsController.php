@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 
 use App\CMS\Auth;
 use App\CMS\I18n;
+use App\CMS\PageCache;
 
 /**
  * Translation management UI (i18n v0.0.2).
@@ -156,6 +157,8 @@ class TranslationsController extends BaseController
         }
 
         Auth::audit('translations.saved', 'lang', '', ['locale' => $locale, 'group' => $group, 'keys' => count($data)]);
+        PageCache::flushPages();
+        PageCache::forgetFragment(null);
         $this->json(['success' => true, 'message' => ucfirst($group) . " translations for \"{$locale}\" saved."]);
     }
 
@@ -197,6 +200,8 @@ class TranslationsController extends BaseController
         }
 
         Auth::audit('translations.locale_added', 'lang', '', ['locale' => $code]);
+        PageCache::flushPages();
+        PageCache::forgetFragment(null);
         $this->json(['success' => true, 'message' => "Locale \"{$code}\" created. Fill in its translations below.", 'locale' => $code]);
     }
 

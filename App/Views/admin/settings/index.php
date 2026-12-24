@@ -204,10 +204,13 @@
             <div class="col-md-6">
               <div class="vtx-field">
                 <label class="vtx-label" for="timezone">Timezone</label>
-                <input class="form-control" type="text" id="timezone" name="timezone"
-                       value="<?php echo htmlspecialchars($settings['timezone'] ?? 'UTC'); ?>"
-                       placeholder="UTC">
-                <div class="vtx-help">e.g. Asia/Jakarta, America/New_York</div>
+                <select class="form-select" id="timezone" name="timezone" data-vtx-select data-searchable>
+                  <?php $currentTz = ($settings['timezone'] ?? '') ?: 'UTC'; ?>
+                  <?php foreach (($timezoneOptions ?? []) as $tz): ?>
+                  <option value="<?php echo htmlspecialchars($tz); ?>" <?php echo $currentTz === $tz ? 'selected' : ''; ?>><?php echo htmlspecialchars($tz); ?></option>
+                  <?php endforeach; ?>
+                </select>
+                <div class="vtx-help">Controls how dates and times display across the site.</div>
               </div>
             </div>
           </div>

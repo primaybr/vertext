@@ -11,7 +11,7 @@ function switchTab(tab, btn) {
   btn.classList.add('active');
   ['upcoming', 'past'].forEach(t => {
     var el = document.getElementById('ev-tab-' + t);
-    if (el) el.style.display = t === tab ? '' : 'none';
+    if (el) el.classList.toggle('ev-tab-panel-hidden', t !== tab);
   });
 }
 

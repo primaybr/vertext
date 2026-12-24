@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Base email HTML wrapper.
  * Usage: include this file; set $emailTitle, $emailContent, $siteName, $siteUrl before including.

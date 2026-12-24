@@ -39,6 +39,10 @@ final class BackupManager
             $pdo = self::connect($dbConfig);
 
             foreach (self::listTables($pdo) as $table) {
+                // Live login sessions are credentials, and useless after a restore
+                if ($table === 'http_sessions') {
+                    continue;
+                }
                 $tmp = tempnam(sys_get_temp_dir(), 'vtxbkp_');
                 $tmpFiles[] = $tmp;
                 self::dumpTable($pdo, $table, $tmp, $includeSecrets);

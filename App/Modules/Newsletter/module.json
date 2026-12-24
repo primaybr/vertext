@@ -1,7 +1,7 @@
 {
     "name": "Newsletter",
     "slug": "newsletter",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "description": "Subscriber list management, segments, scheduled campaigns, and open/click tracking",
     "author": "Vertext",
     "category": "Communication",

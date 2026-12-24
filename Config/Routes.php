@@ -142,6 +142,10 @@ $router->get('/api/v1/events/([a-z0-9\-]+)',     'Api\V1\EventsController', 'sho
 // -- Audit Log -----------------------------------------------------------------
 $router->get('/admin/audit-log',             'Admin\AuditController', 'index');
 
+// -- Error Logs ----------------------------------------------------------------
+$router->get('/admin/logs',                             'Admin\LogsController', 'index');
+$router->post('/admin/logs/clear',                      'Admin\LogsController', 'clear');
+
 // -- Settings ------------------------------------------------------------------
 $router->get('/admin/settings',              'Admin\SettingsController', 'index');
 $router->post('/admin/settings/save',        'Admin\SettingsController', 'save');
@@ -151,6 +155,7 @@ $router->post('/admin/settings/clear-cache',             'Admin\SettingsControll
 $router->post('/admin/settings/toggle-maintenance',     'Admin\SettingsController', 'toggleMaintenance');
 $router->post('/admin/settings/run-migration',          'Admin\SettingsController', 'runMigration');
 $router->post('/admin/settings/set-locale',             'Admin\SettingsController', 'setLocale');
+$router->get('/admin/settings/heartbeat',               'Admin\SettingsController', 'heartbeat');
 
 // -- Non-core module routes (loaded from DB, only when CMS is installed) --------
 \App\CMS\ModuleManager::loadRoutes($router);

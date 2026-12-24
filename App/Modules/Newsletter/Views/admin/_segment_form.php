@@ -14,7 +14,7 @@
 
   <div class="vtx-field mb-3">
     <label class="vtx-label" for="seg-source">Source</label>
-    <select class="form-select" id="seg-source" name="rule_source">
+    <select class="form-select" id="seg-source" name="rule_source" data-vtx-select>
       <option value="">Any source</option>
       <?php $currentSource = $segment['rules_decoded']['source'] ?? ''; ?>
       <?php foreach (($sources ?? []) as $src): ?>

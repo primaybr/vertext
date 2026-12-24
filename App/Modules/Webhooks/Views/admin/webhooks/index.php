@@ -79,7 +79,7 @@
               <?php if (\App\CMS\Auth::can('webhooks.manage')): ?>
                <button type="button" class="vtx-icon-btn"
                        title="Send test ping"
-                       data-action="test-webhook" data-webhook-id="<?php echo $ep['id']; ?>">
+                       id="test-btn-<?php echo $ep['id']; ?>" data-action="test-webhook" data-webhook-id="<?php echo $ep['id']; ?>">
                  <i class="pi pi-refresh"></i>
                </button>
               <button type="button" class="vtx-icon-btn" title="Edit"

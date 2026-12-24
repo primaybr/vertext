@@ -104,18 +104,16 @@ All bundled themes implement three CSS layers:
 ```
 
 **FOUC prevention** - a shared partial (`App/Views/_shared/theme-init.php`) is `<?php include ?>`'d
-at the top of every layout's `<head>` and applies the saved preference before CSS renders. It's
-kept as an inline `<script>` (not moved to an external file) so it runs before first paint with no
-extra network request:
+at the top of every layout's `<head>` and applies the saved preference before CSS renders. It loads
+`Public/assets/js/theme-init.js` as a normal blocking `<script src>` (no `defer`/`async`), so it
+runs before first paint without needing an inline script in the Content-Security-Policy:
 
 ```html
 <?php include ROOT . 'App' . DS . 'Views' . DS . '_shared' . DS . 'theme-init.php'; ?>
 ```
 
-```html
-<!-- theme-init.php contents -->
-<script>(function(){try{var t=localStorage.getItem('vtx-theme');if(!t){var l=localStorage.getItem('phuse-theme');if(l){localStorage.setItem('vtx-theme',l);localStorage.removeItem('phuse-theme');t=l;}}if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})()</script>
-```
+The admin panel uses `admin-theme-init.php` and its own `vtx-admin-theme` key instead, so switching
+the admin to dark mode does not change the public site in the same browser.
 
 **Toggle** - `theme.js` reads the current effective theme, flips it, saves to `localStorage` under key `vtx-theme`, and sets `data-theme` on `<html>`.
 
@@ -235,12 +233,16 @@ modules' front-end CSS/JS actually reach the page:
 <body>
   <?= $content ?>
   <script src="<?= htmlspecialchars($themeUrl . '/js/theme.js') ?>"></script>
+  <script src="<?= htmlspecialchars($baseUrl . '/assets/js/front.js') ?>"></script>
   <?php foreach (\App\CMS\ModuleLoader::frontAssets()['js'] as $__mAsset): ?>
   <script src="<?= htmlspecialchars($baseUrl . '/assets/' . $__mAsset) ?>"></script>
   <?php endforeach; ?>
 </body>
 </html>
 ```
+
+`front.js` applies `data-background-image` values (used by the landing page hero block), which cannot
+be inline styles under the front-end CSP.
 
 **3.** Add your CSS to `App/Themes/my-theme/css/theme.css` and JS to `App/Themes/my-theme/js/theme.js`.
 

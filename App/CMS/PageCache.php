@@ -44,6 +44,7 @@ class PageCache
     private static function cacheableRequest(): bool
     {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') return false;
+        if (\Core\Http\MarkdownNegotiation::isRequested($_SERVER)) return false;
 
         // Only cache clean URLs (a lang switch is fine - it redirects/sets session)
         $qs = $_SERVER['QUERY_STRING'] ?? '';
@@ -141,21 +142,48 @@ class PageCache
         $file = ROOT . 'Cache' . DS . 'fragments' . DS . preg_replace('/[^a-z0-9_\-]/', '', strtolower($name)) . '.json';
 
         if (is_file($file) && time() - (int) filemtime($file) <= $ttl) {
-            $raw = @file_get_contents($file);
-            if ($raw !== false) {
-                $decoded = json_decode($raw, true);
-                if ($decoded !== null) return $decoded;
+            $cached = self::readFragment($file);
+            if ($cached !== null) return $cached;
+        }
+
+        // Stampede guard: only one request rebuilds a given fragment. Others
+        // serve the stale copy if there is one, or wait for the rebuilder and
+        // read its result, instead of all running $produce() concurrently.
+        $dir  = dirname($file);
+        $lock = (is_dir($dir) || @mkdir($dir, 0755, true)) ? @fopen($file . '.lock', 'c') : false;
+
+        try {
+            if ($lock !== false && !flock($lock, LOCK_EX | LOCK_NB)) {
+                $stale = is_file($file) ? self::readFragment($file) : null;
+                if ($stale !== null) return $stale;
+
+                flock($lock, LOCK_EX);
+                clearstatcache(true, $file);
+                if (is_file($file) && time() - (int) filemtime($file) <= $ttl) {
+                    $fresh = self::readFragment($file);
+                    if ($fresh !== null) return $fresh;
+                }
+            }
+
+            $value = $produce();
+
+            if (is_dir($dir)) {
+                @file_put_contents($file, json_encode($value), LOCK_EX);
+            }
+
+            return $value;
+        } finally {
+            if ($lock !== false) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
             }
         }
+    }
 
-        $value = $produce();
-
-        $dir = dirname($file);
-        if (is_dir($dir) || @mkdir($dir, 0755, true)) {
-            @file_put_contents($file, json_encode($value), LOCK_EX);
-        }
-
-        return $value;
+    private static function readFragment(string $file): mixed
+    {
+        $raw = @file_get_contents($file);
+        return $raw === false ? null : json_decode($raw, true);
     }
 
     /** Drop one fragment (or all fragments when $name is null). */

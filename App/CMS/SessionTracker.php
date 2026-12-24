@@ -52,19 +52,24 @@ class SessionTracker
         }
     }
 
-    /** Hash of the current PHP session id */
+    /** Hash of the current PHP session id, or empty string if not active */
     public static function currentTokenHash(): string
     {
-        return hash('sha256', session_id() ?: '');
+        $sid = session_id();
+        return $sid !== '' ? hash('sha256', $sid) : '';
     }
 
     /** Record (or refresh) the current session for a user - called on login */
     public static function record(string $userId): void
     {
+        $hash = self::currentTokenHash();
+        if ($hash === '' || $userId === '') {
+            return;
+        }
+
         self::ensureTable();
 
         try {
-            $hash = self::currentTokenHash();
             $model = (new Model('user_sessions'))->withoutTimestamps();
 
             $existing = $model->where('token_hash', $hash)->get(1);
@@ -94,10 +99,14 @@ class SessionTracker
      */
     public static function validate(string $userId): bool
     {
+        $hash = self::currentTokenHash();
+        if ($hash === '' || $userId === '') {
+            return true; // Fail open if no active session id
+        }
+
         self::ensureTable();
 
         try {
-            $hash = self::currentTokenHash();
             $row = (new Model('user_sessions'))->withoutTimestamps()
                 ->where('token_hash', $hash)
                 ->get(1);
@@ -130,11 +139,16 @@ class SessionTracker
     /** Remove the current session's row - called on logout */
     public static function forget(): void
     {
+        $hash = self::currentTokenHash();
+        if ($hash === '') {
+            return;
+        }
+
         self::ensureTable();
 
         try {
             (new Model('user_sessions'))->withoutTimestamps()
-                ->where('token_hash', self::currentTokenHash())
+                ->where('token_hash', $hash)
                 ->delete();
         } catch (\Throwable $e) {
             // Non-fatal
@@ -223,8 +237,9 @@ class SessionTracker
             $model = (new Model('user_sessions'))->withoutTimestamps()
                 ->where('user_id', $userId)
                 ->whereNull('revoked_at');
-            if ($keepCurrent) {
-                $model->where('token_hash', self::currentTokenHash(), '!=');
+            $currentHash = self::currentTokenHash();
+            if ($keepCurrent && $currentHash !== '') {
+                $model->where('token_hash', $currentHash, '!=');
             }
             $rows = $model->get() ?: [];
             foreach ($rows as $row) {

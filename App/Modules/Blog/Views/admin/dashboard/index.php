@@ -134,5 +134,3 @@
   <?php endif; ?>
 
 </div>
-
-<script>Vtx.load(['chart']);</script>

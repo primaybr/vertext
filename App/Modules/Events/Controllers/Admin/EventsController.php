@@ -405,7 +405,7 @@ class EventsController extends BaseController
         $suffix = 2;
         while (true) {
             $q = $this->db('events')->select('id')->where('slug', $slug)->whereNull('deleted_at');
-            if ($excludeId) $q->whereRaw('id != ?', [$excludeId]);
+            if ($excludeId) $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
             if (!$q->get(1)) break;
             $slug = $base . '-' . $suffix++;
         }

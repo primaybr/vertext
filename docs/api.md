@@ -22,6 +22,8 @@ non-expired content is ever exposed.
 | ----- | ---------- | ----------- |
 | `page` | listings | Page number (default 1) |
 | `per_page` | listings | Items per page (default 10, max 50) |
+| `category` | posts | Filter by category slug, e.g. `?category=news` |
+| `tag` | posts | Filter by tag slug, e.g. `?tag=php` |
 | `lang` | posts, pages | Filter by content language, e.g. `?lang=id` |
 | `upcoming` | events | `1` = only events starting in the future |
 

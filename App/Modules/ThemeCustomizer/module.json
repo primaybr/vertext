@@ -1,7 +1,7 @@
 {
     "name":        "Theme Customizer",
     "slug":        "theme-customizer",
-    "version":     "0.0.4",
+    "version":     "0.0.5",
     "description": "Customize the public site appearance: accent color, font family, logo, custom CSS, and per-theme landing page blocks.",
     "author":      "Vertext",
     "category":    "Design",

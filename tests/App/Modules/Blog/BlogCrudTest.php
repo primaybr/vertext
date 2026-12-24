@@ -104,4 +104,32 @@ final class BlogCrudTest extends DatabaseTestCase
         $this->expectException(\Throwable::class);
         (new Model('posts'))->save(['title' => 'Second', 'slug' => $slug, 'body' => 'y', 'status' => 'draft']);
     }
+
+    /** The admin controllers exclude the edited row with a named bind; a positional one threw. */
+    public function testSlugUniquenessCheckCanExcludeTheEditedRow(): void
+    {
+        $slug = 'category-' . bin2hex(random_bytes(4));
+        (new Model('post_categories'))->save(['name' => 'Category', 'slug' => $slug]);
+        $id = (string) (new Model('post_categories'))->where('slug', $slug)->get(1)['id'];
+
+        $this->assertFalse((new Model('post_categories'))->where('slug', $slug)->whereRaw('id != :id', [':id' => $id])->get(1));
+    }
+
+    public function testEveryPostOfASeriesIsStored(): void
+    {
+        $this->truncate(['post_series_posts', 'post_series']);
+        (new Model('post_series'))->save(['title' => 'Series', 'slug' => 'series']);
+        $seriesId = (string) (new Model('post_series'))->where('slug', 'series')->get(1)['id'];
+
+        foreach (['one', 'two'] as $i => $slug) {
+            (new Model('posts'))->save(['title' => $slug, 'slug' => $slug, 'body' => 'x', 'status' => 'draft']);
+            (new Model('post_series_posts'))->withoutTimestamps()->setPrimaryKey('post_id')->save([
+                'series_id'  => $seriesId,
+                'post_id'    => (string) (new Model('posts'))->where('slug', $slug)->get(1)['id'],
+                'sort_order' => $i,
+            ]);
+        }
+
+        $this->assertCount(2, (new Model('post_series_posts'))->where('series_id', $seriesId)->get());
+    }
 }

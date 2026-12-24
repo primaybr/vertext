@@ -24,7 +24,14 @@ class MigrationRunner
     {
         $this->ensureTrackingTable();
 
+        $lockAcquired = false;
         try {
+            // Serialize migration execution across concurrent workers/containers
+            if ($this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+                $this->pdo->exec('SELECT pg_advisory_lock(719284301)');
+                $lockAcquired = true;
+            }
+
             $applied = $this->appliedMigrations();
 
             foreach ($this->discover() as $migration) {
@@ -38,6 +45,14 @@ class MigrationRunner
             return ['success' => true];
         } catch (\Throwable $e) {
             return ['success' => false, 'message' => $e->getMessage()];
+        } finally {
+            if ($lockAcquired) {
+                try {
+                    $this->pdo->exec('SELECT pg_advisory_unlock(719284301)');
+                } catch (\Throwable) {
+                    // Ignore unlock errors if connection was closed or broken
+                }
+            }
         }
     }
 

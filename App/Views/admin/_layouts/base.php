@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="">
+<html lang="en" data-theme="" data-vtx-assets="{{assetsUrl}}" data-vtx-base="{{baseUrl}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,8 +11,8 @@
   <?php foreach (\App\CMS\ModuleLoader::assets()['css'] as $__mAsset): ?>
   <link rel="stylesheet" href="<?php echo htmlspecialchars(($assetsUrl ?? '') . $__mAsset); ?>">
   <?php endforeach; ?>
-  <?php include ROOT . 'App' . DS . 'Views' . DS . '_shared' . DS . 'theme-init.php'; ?>
-  <script>window.VTX_ASSETS_URL = '{{assetsUrl}}'; window.VTX_BASE_URL = '{{baseUrl}}';</script>
+  <?php include ROOT . 'App' . DS . 'Views' . DS . '_shared' . DS . 'admin-theme-init.php'; ?>
+  <meta name="csrf-token" content="{{csrf_token}}">
   <script src="{{assetsUrl}}js/admin.js?v=<?php echo substr(hash('crc32b', \App\CMS\Version::APP), 0, 8); ?>"></script>
 </head>
 <body>
@@ -73,6 +73,13 @@
          class="vtx-nav-link {% if activeMenu == 'audit-log' %}active{% endif %}">
         <i class="pi pi-clock"></i> Audit Log
       </a>
+
+      <?php if (\App\CMS\Auth::can('settings.manage')): ?>
+      <a href="{{baseUrl}}/admin/logs"
+         class="vtx-nav-link {% if activeMenu == 'error-logs' %}active{% endif %}">
+        <i class="pi pi-file"></i> Error Logs
+      </a>
+      <?php endif; ?>
 
       <?php if (\App\CMS\Auth::can('api.manage')): ?>
       <a href="{{baseUrl}}/admin/api-keys"
@@ -152,6 +159,7 @@
         <a href="{{baseUrl}}/admin/logout"
            class="vtx-icon-btn"
            title="Logout"
+           data-confirm-url="{{baseUrl}}/admin/logout"
            data-confirm-title="Log out"
            data-confirm-message="You will be returned to the login page."
            data-confirm-label="Log out"
@@ -228,6 +236,7 @@
             </a>
             <div class="vtx-dropdown-divider"></div>
             <a href="{{baseUrl}}/admin/logout" class="vtx-dropdown-item danger"
+               data-confirm-url="{{baseUrl}}/admin/logout"
                data-confirm-title="Log out"
                data-confirm-message="You will be returned to the login page."
                data-confirm-label="Log out"

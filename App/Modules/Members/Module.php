@@ -13,7 +13,7 @@ class Module implements ModuleInterface
         $db->query("CREATE TABLE IF NOT EXISTS site_users (
             id           UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
             name         VARCHAR(120) NOT NULL,
-            email        VARCHAR(180) UNIQUE NOT NULL,
+            email        VARCHAR(180) NOT NULL,
             password     VARCHAR(255) NOT NULL,
             status       VARCHAR(20)  NOT NULL DEFAULT 'pending',
             verify_token UUID         DEFAULT gen_random_uuid(),
@@ -27,6 +27,10 @@ class Module implements ModuleInterface
             deleted_by   UUID
         )");
         $db->execute();
+
+        // Unique among live accounts only, so a deleted member can register again
+        $db->query("ALTER TABLE site_users DROP CONSTRAINT IF EXISTS site_users_email_key"); $db->execute();
+        $db->query("CREATE UNIQUE INDEX IF NOT EXISTS site_users_email_active_uidx ON site_users (email) WHERE deleted_at IS NULL"); $db->execute();
 
         // Default setting (may already exist via install_settings)
         $db->query("INSERT INTO settings (key, value, type, grp, label)

@@ -17,7 +17,18 @@ class HealthController extends Controller
     public function index(): void
     {
         try {
-            (new \Core\Model('settings'))->select('1 as ok')->get(1);
+            // Bypasses the pool and the query cache: a cached SELECT would keep
+            // reporting healthy after the database went away. Short timeout so a
+            // hung database fails the probe instead of stalling it.
+            $config = (new \Config\Database())->getConnectionConfig();
+            $pdo = new \PDO(
+                "pgsql:host={$config['host']};port={$config['port']};dbname={$config['database']}",
+                $config['username'],
+                $config['password'],
+                [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_TIMEOUT => 2]
+            );
+            $pdo->query('SELECT 1')->fetchColumn();
+
             $this->json(['ok' => true]);
         } catch (\Throwable) {
             $this->json(['ok' => false], 503);

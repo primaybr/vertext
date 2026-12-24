@@ -34,4 +34,3 @@
     </button>
   </div>
 </form>
-<script>Vtx.load(['slug'], function () { if (window.vtxSlug) window.vtxSlug.init(); });</script>

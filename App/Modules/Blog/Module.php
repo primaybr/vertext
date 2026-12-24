@@ -32,7 +32,7 @@ class Module implements ModuleInterface
         $db->query("CREATE TABLE IF NOT EXISTS posts (
             id                UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
             title             VARCHAR(255) NOT NULL,
-            slug              VARCHAR(255) UNIQUE NOT NULL,
+            slug              VARCHAR(255) NOT NULL,
             body              TEXT,
             excerpt           TEXT,
             status            VARCHAR(20)  DEFAULT 'draft',
@@ -51,6 +51,10 @@ class Module implements ModuleInterface
             deleted_by        {$userIdType}
         )");
         $db->execute();
+
+        // Unique among live posts only, so a trashed post does not hold its slug forever
+        $db->query("ALTER TABLE posts DROP CONSTRAINT IF EXISTS posts_slug_key"); $db->execute();
+        $db->query("CREATE UNIQUE INDEX IF NOT EXISTS posts_slug_active_uidx ON posts (slug) WHERE deleted_at IS NULL"); $db->execute();
 
         // FKs added separately - survives when users.id type doesn't match UUID yet.
         // SAVEPOINT/ROLLBACK TO clears the aborted-transaction state on failure.

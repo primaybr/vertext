@@ -219,12 +219,20 @@ Every state-changing admin action is logged automatically. Log entries include:
 
 Logs are stored in the `audit_logs` table. The Dashboard shows the most recent entries.
 
+## Error Logs
+
+`/admin/logs` - Requires `settings.manage`.
+
+Shows the files under `Logs/`, including one level of subfolders such as `mailer/mailer.log`, newest
+entries first. Filter lines by text, clear one file, or clear all of them. Clearing is recorded in
+the audit log.
+
 ## Security Headers
 
 Every response - admin, public front-end, and the REST API - includes the following HTTP headers:
 
-- `Content-Security-Policy` - restricts asset sources (admin allows inline scripts/styles it relies
-  on; the public site and API use a stricter policy with no exceptions)
+- `Content-Security-Policy` - restricts asset sources (no inline scripts on any surface;
+  admin pages allow `style=""` attributes, and the public site allows the Google Analytics hosts)
 - `X-Frame-Options: DENY` - prevents clickjacking
 - `X-Content-Type-Options: nosniff` - prevents MIME sniffing
 - `Referrer-Policy: strict-origin-when-cross-origin`

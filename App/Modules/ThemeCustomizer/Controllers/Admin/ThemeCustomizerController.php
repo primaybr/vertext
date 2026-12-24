@@ -6,6 +6,7 @@ namespace App\Modules\ThemeCustomizer\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\CMS\PageCache;
 use App\Modules\ThemeCustomizer\ThemeCustomizerHelper;
 use App\Modules\ThemeCustomizer\LandingBlocksHelper;
 use App\Theme\ThemeEngine;
@@ -98,6 +99,8 @@ class ThemeCustomizerController extends BaseController
         }
 
         ThemeCustomizerHelper::regenerateCustomCssFile();
+        PageCache::flushPages();
+        PageCache::forgetFragment(null);
 
         Auth::audit('theme-customizer.save', 'settings', '');
         $this->flash('success', 'Theme settings saved.');
@@ -120,20 +123,17 @@ class ThemeCustomizerController extends BaseController
         // headers block ANY framing, including the same-origin <iframe> on the Theme
         // Customizer page that embeds this exact URL. Re-emitted here with framing
         // relaxed to same-origin only - header() replaces the earlier same-named
-        // header, everything else (script-src's hashes, no unsafe-inline) stays as
+        // header, everything else (no unsafe-inline) stays as
         // strict as the front-end baseline, since this route renders the same
         // front-end theme templates that already work under that policy.
         //
-        // script-src allow-lists two static inline scripts by SHA-256 hash:
-        // theme-init.php's FOUC-prevention snippet (same hash the framework's own
-        // SecurityHeadersMiddleware allow-lists), and this action's link-click guard
-        // (App/Themes/*/layout.php, gated on $data['preview']) - clicking a real nav
+        // The layouts load preview-mode.js when $data['preview'] is set - clicking a real nav
         // link inside the preview iframe would otherwise navigate it to a normal
         // front-end page, which has no frame-ancestors override and would go blank
         // for the exact same reason this whole header block exists.
         if (!headers_sent()) {
             header('X-Frame-Options: SAMEORIGIN');
-            header("Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-oDYWwGoPMMLZnC4nXKXi7EA6Ad5mbokl8Ye1cMFUfJk=' 'sha256-Ev0dw5URHlj3OECNESdfASmS3fVb1qtfB0hhcZoJO+Q='; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'self'");
+            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'self'");
         }
 
         $overrides = [];
@@ -261,6 +261,8 @@ class ThemeCustomizerController extends BaseController
 
         $clean = LandingBlocksHelper::sanitizeBlocks($blocks);
         LandingBlocksHelper::saveBlocks($themeSlug, $clean);
+        PageCache::flushPages();
+        PageCache::forgetFragment(null);
 
         Auth::audit('theme-customizer.landing_blocks_saved', 'theme_landing_blocks', $themeSlug, ['block_count' => count($clean)]);
 

@@ -21,19 +21,6 @@ use Core\Config;
  * same-named header by default, so the later, more permissive value wins
  * only where it's explicitly set.
  *
- * script-src also allow-lists the exact SHA-256 hash of App/Views/_shared/
- * theme-init.php's inline script - a small, static, first-party FOUC-
- * prevention snippet included by every layout (admin and front-end alike)
- * that has no per-request variation, so its hash never changes. This is
- * the CSP-recommended way to allow one specific known-safe inline script
- * without weakening the policy generally: any actually-injected malicious
- * inline script has different content and therefore a different hash, so
- * it's still blocked. Recompute via:
- *   php -r '$c=file_get_contents("App/Views/_shared/theme-init.php");
- *   preg_match("/<script>(.*)<\/script>/s",$c,$m);
- *   echo base64_encode(hash("sha256",$m[1],true));'
- * if that file's script content ever changes.
- *
  * googletagmanager.com/google-analytics.com/analytics.google.com are
  * allow-listed for optional Google Analytics support (Admin > Settings >
  * Analytics, App/Views/_shared/theme-init.php + Public/assets/js/ga.js) -
@@ -46,7 +33,7 @@ use Core\Config;
  */
 class SecurityHeadersMiddleware implements MiddlewareInterface
 {
-    private const CSP = "default-src 'self'; script-src 'self' 'sha256-oDYWwGoPMMLZnC4nXKXi7EA6Ad5mbokl8Ye1cMFUfJk=' https://*.googletagmanager.com; style-src 'self'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none'";
+    private const CSP = "default-src 'self'; script-src 'self' https://*.googletagmanager.com; style-src 'self'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self' data:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none'";
 
     /**
      * @param callable $next The next middleware or the final application handler.

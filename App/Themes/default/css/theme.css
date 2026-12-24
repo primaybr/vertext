@@ -294,11 +294,11 @@ main {
 .site-footer p {
   margin: 0;
   font-size: .8125rem;
-  color: var(--clr-faint);
+  color: var(--clr-muted);
 }
 
 .site-footer a {
-  color: var(--clr-faint);
+  color: var(--clr-muted);
 }
 
 .site-footer a:hover {

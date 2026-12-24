@@ -213,7 +213,7 @@
           <?php if ($pagesEnabled && !empty($availablePages)): ?>
           <div id="page-select-field" class="mb-3" style="display:none;">
             <label class="form-label">Page <span class="text-danger">*</span></label>
-            <select class="form-select" name="page_slug" id="item-page-slug">
+            <select class="form-select" name="page_slug" id="item-page-slug" data-vtx-select>
               <option value="">- Select page -</option>
               <?php foreach ($availablePages as $pg): ?>
               <option value="<?php echo htmlspecialchars($pg['slug']); ?>"><?php echo htmlspecialchars($pg['title']); ?></option>

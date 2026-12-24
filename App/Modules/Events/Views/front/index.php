@@ -47,7 +47,7 @@
       </div>
 
       <!-- Past -->
-      <div id="ev-tab-past" class="ev-list" style="display:none;">
+      <div id="ev-tab-past" class="ev-list ev-tab-panel-hidden">
         <?php if (empty($past)): ?>
         <div class="ev-empty"><p>No past events.</p></div>
         <?php else: ?>

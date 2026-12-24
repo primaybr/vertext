@@ -236,3 +236,5 @@ canvas#evCal { width: 100%; display: block; }
     .ev-detail-layout { grid-template-columns: 1fr; }
     .ev-detail-aside  { order: -1; }
 }
+
+.ev-list.ev-tab-panel-hidden { display: none; }

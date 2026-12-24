@@ -150,10 +150,12 @@ in your web server/process manager, not `Config/Config.php`):
 | `SESSION_DRIVER` | `files` | `files`, `redis`, or `database`. Production refuses to start on `files` (non-durable) - use `redis` or `database` when running more than one app instance behind a load balancer. |
 | `SESSION_LIFETIME_SECONDS` | 1440 (24 min) | Clamped to a sane range internally. |
 | `DB_POOL_MAX_CONNECTIONS` | 50 | Overrides the database connection pool's max size (default range is 1-50). |
+| `DB_WEB_STATEMENT_TIMEOUT` | not set | Cancels a public web request's query after this long, e.g. `10s` or `2500ms` (a bare number is milliseconds). CLI and `/admin` requests are never limited. |
 
 `SESSION_DRIVER=database` uses a built-in Postgres-backed session store
 (`Core\Http\PostgresSessionStore`) - no external session backend needed for a
 multi-pod deployment, just the app's existing database connection.
+Its `http_sessions` table is created by `php vertext migrate up`, and is left out of backups.
 
 ## Cache
 

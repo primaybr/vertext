@@ -34,7 +34,7 @@ class AuthController extends Controller
         // Same override BaseController::adminRender() uses, applied once here
         // so every action in this controller inherits it.
         if (!headers_sent()) {
-            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'none'");
+            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'none'");
         }
     }
 
@@ -324,9 +324,19 @@ class AuthController extends Controller
                 ->subject('Reset your password - ' . ($settings['site_name'] ?? 'Vertext CMS'))
                 ->htmlBody($html);
 
-            Mailer::make()->send($message);
-        } catch (\Throwable) {
+            $mailer = Mailer::make();
+            if (!$mailer->send($message)) {
+                // The requester always sees the same response (anti-enumeration),
+                // so the log is the only place an admin can learn about this.
+                (new \Core\Log())->setLogName('mailer/mailer')->write(
+                    'Password reset email for user ' . $user['id'] . ' failed to send: ' . $mailer->getLastError()
+                );
+            }
+        } catch (\Throwable $e) {
             // Mail failure must not reveal anything to the requester
+            (new \Core\Log())->setLogName('mailer/mailer')->write(
+                'Password reset email for user ' . ($user['id'] ?? '?') . ' threw: ' . $e->getMessage()
+            );
         }
     }
 

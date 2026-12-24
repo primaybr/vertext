@@ -85,7 +85,6 @@ document.addEventListener('vtx:modal:loaded', function (e) {
         header.appendChild(title);
         header.appendChild(actions);
 
-        // id="vtx-picker-panel-body" required by picker.php's pickerBody()
         var pickerBody = document.createElement('div');
         pickerBody.id = 'vtx-picker-panel-body';
         pickerBody.innerHTML = '<div class="vtx-picker-loading">Loading…</div>';
@@ -122,18 +121,8 @@ document.addEventListener('vtx:modal:loaded', function (e) {
         });
 
         // Load picker HTML (renderPartial returns bare HTML, no layout)
-        VtxAjax.get(baseUrl + '/admin/media/picker', function (ok, html) {
-            if (!ok) {
-                pickerBody.innerHTML = '<p class="vtx-picker-error">Failed to load media library.</p>';
-                return;
-            }
-            pickerBody.innerHTML = html;
-            // Re-execute injected scripts for search/pagination/upload
-            pickerBody.querySelectorAll('script').forEach(function (old) {
-                var s = document.createElement('script');
-                s.textContent = old.textContent;
-                old.parentNode.replaceChild(s, old);
-            });
+        Vtx.load(['media-picker'], function () {
+            VtxMediaPicker.loadInto(pickerBody, baseUrl + '/admin/media/picker');
         });
 
         // Done: fire all POSTs in parallel, insert tiles into grid via AJAX (no reload)

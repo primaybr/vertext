@@ -318,7 +318,7 @@ class FormsController extends BaseController
         while (true) {
             $q = $this->db('form_definitions')->select('id')->where('slug', $slug)->whereNull('deleted_at');
             if ($excludeId) {
-                $q->whereRaw('id != ?', [$excludeId]);
+                $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
             }
             if (!$q->get(1)) break;
             $slug = $base . '-' . $suffix++;

@@ -11,7 +11,8 @@
     row.style.cssText = 'display:flex;gap:.5rem;margin-bottom:.5rem;';
     row.innerHTML = '<input class="form-control form-control-sm" type="text" name="ticket_name[]" maxlength="100" placeholder="Ticket name (e.g. General)" style="flex:2;">' +
       '<input class="form-control form-control-sm" type="number" name="ticket_price[]" min="0" step="0.01" placeholder="0.00" style="flex:1;">' +
-      '<button type="button" class="vtx-icon-btn danger" onclick="this.parentElement.remove()" title="Remove"><i class="pi pi-trash"></i></button>';
+      '<button type="button" class="vtx-icon-btn danger" title="Remove"><i class="pi pi-trash"></i></button>';
+    row.querySelector('button').addEventListener('click', function () { row.remove(); });
     var rows = document.getElementById('ev-ticket-rows');
     if (rows) rows.appendChild(row);
   });

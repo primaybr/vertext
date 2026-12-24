@@ -24,8 +24,22 @@ class Tracker
         'go-http-client', 'curl/', 'wget/', 'libwww',
     ];
 
+    /** Asset files and dotfile probes: these reach the tracker through the themed 404 page */
+    private const EXCLUDED_PATH_PATTERN = '#(\.(?:js|css|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|map|env|git|json)$|^/\.)#i';
+
+    /** Whether a response is a real page view rather than an error page, bot probe or asset miss. */
+    public static function isCountable(string $urlPath, int|false $status): bool
+    {
+        return ($status === false || ($status >= 200 && $status < 300))
+            && preg_match(self::EXCLUDED_PATH_PATTERN, $urlPath) !== 1;
+    }
+
     public static function record(string $urlPath, ?string $pageTitle, ?string $referrerHost): void
     {
+        if (!self::isCountable($urlPath, http_response_code())) {
+            return;
+        }
+
         try {
             // Check module setting
             $setting = (new \Core\Model('settings'))

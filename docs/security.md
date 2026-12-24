@@ -164,11 +164,11 @@ Referrer-Policy: strict-origin-when-cross-origin
 `Strict-Transport-Security: max-age=31536000; includeSubDomains` is added on top of this when
 `'https' => true` in config - the same flag that activates the `Secure` session cookie above.
 
-Admin views still rely on inline `<script>`/`<style>` blocks, so `BaseController::adminRender()`
-re-emits `Content-Security-Policy` with `'unsafe-inline'` allowed on `script-src`/`style-src`
-immediately before rendering - a later `header()` call for the same header name replaces the
-earlier one, so this override applies to admin responses only. The public front-end and API keep
-the stricter, no-`unsafe-inline'` policy.
+No surface allows inline scripts or `<style>` blocks. Admin, login, and setup pages get their own
+policy without the Google Analytics hosts the public site allows; it adds
+`style-src-attr 'unsafe-inline'` because their views still use `style=""` attributes. Put
+JavaScript in a file under `Public/assets/js/` or a module's `Assets/`, and pass values from PHP
+through `data-*` attributes.
 
 ## IP Address Detection
 

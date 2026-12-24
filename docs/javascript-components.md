@@ -119,7 +119,7 @@ Media library picker modal. Activated by `data-vtx-media-picker` (NOT `data-comp
 | `data-target-preview` | Element id of an `<img>` to update with the selected image (optional) |
 | `data-target-preview-wrap` | Element id of a wrapper to un-hide once an image is selected (optional) |
 
-Also exposes a static, buttonless API for programmatic use (e.g. building a custom multi-image grid): `VtxMediaPicker.open(function (url, id) { ... })` opens the same picker and invokes the callback with the selected image's URL/id on selection.
+Also exposes a static, buttonless API for programmatic use (e.g. building a custom multi-image grid): `VtxMediaPicker.open(function (url, id, thumbnailUrl) { ... })` opens the same picker and invokes the callback with the selected image's URL, id, and thumbnail URL on selection. `VtxMediaPicker.loadInto(element, pickerUrl)` renders the picker inside an element you own; set `window.__vtxMediaPickerCallback` to receive selections.
 
 **CSS classes** (in `media.css`):
 

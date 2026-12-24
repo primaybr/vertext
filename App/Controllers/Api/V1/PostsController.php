@@ -7,7 +7,7 @@ namespace App\Controllers\Api\V1;
 use Core\Model;
 
 /**
- * GET /api/v1/posts          - published posts (paginated)
+ * GET /api/v1/posts          - published posts (paginated; ?lang, ?category={slug}, ?tag={slug})
  * GET /api/v1/posts/{slug}   - single published post
  */
 class PostsController extends ApiController
@@ -38,6 +38,22 @@ class PostsController extends ApiController
         if ($lang !== '' && preg_match('/^[a-z]{2}(-[a-z0-9]+)?$/i', $lang)) {
             $q->where('p.lang', strtolower($lang));
             $qc->where('lang', strtolower($lang));
+        }
+
+        foreach ([
+            'category' => ['post_categories', 'post_category_pivot', 'category_id'],
+            'tag'      => ['post_tags',       'post_tag_pivot',      'tag_id'],
+        ] as $param => [$table, $pivot, $fk]) {
+            $slug = trim((string) ($this->input->get($param) ?? ''));
+            if ($slug === '') {
+                continue;
+            }
+            $term = (new Model($table))->select('id')->where('slug', $slug)->get(1);
+            if (!$term) {
+                $this->paginated([], $page, $perPage, 0);
+            }
+            $q->join($pivot, "{$pivot}.post_id = p.id", 'INNER')->where("{$pivot}.{$fk}", (string) $term['id']);
+            $qc->join($pivot, "{$pivot}.post_id = posts.id", 'INNER')->where("{$pivot}.{$fk}", (string) $term['id']);
         }
 
         $total = (int) ($qc->totalRows() ?: 0);

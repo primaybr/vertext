@@ -7,15 +7,23 @@ define('BASE_PATH', __DIR__);
 define('DS', DIRECTORY_SEPARATOR);
 define('ROOT', BASE_PATH . DS);
 
-require __DIR__ . '/App/CMS/Version.php';
-require __DIR__ . '/Config/Database.php';
-require __DIR__ . '/App/CMS/Cli/MakeModule.php';
-require __DIR__ . '/App/CMS/Cli/MakeBundle.php';
-require __DIR__ . '/App/CMS/MigrationRunner.php';
-require __DIR__ . '/App/CMS/Cli/Migrate.php';
-require __DIR__ . '/App/CMS/BackupManager.php';
-require __DIR__ . '/App/CMS/Cli/Backup.php';
-require __DIR__ . '/App/CMS/Cli/Restore.php';
+// Composer's PSR-4 map covers App, Core and Config, so migrations can reference
+// module and framework classes. Env loads DB_* overrides from .env, as Core/Boot.php does.
+if (is_file(__DIR__ . '/vendor/autoload.php')) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}
+require_once __DIR__ . '/Core/Env.php';
+\Core\Env::load();
+
+require_once __DIR__ . '/App/CMS/Version.php';
+require_once __DIR__ . '/Config/Database.php';
+require_once __DIR__ . '/App/CMS/Cli/MakeModule.php';
+require_once __DIR__ . '/App/CMS/Cli/MakeBundle.php';
+require_once __DIR__ . '/App/CMS/MigrationRunner.php';
+require_once __DIR__ . '/App/CMS/Cli/Migrate.php';
+require_once __DIR__ . '/App/CMS/BackupManager.php';
+require_once __DIR__ . '/App/CMS/Cli/Backup.php';
+require_once __DIR__ . '/App/CMS/Cli/Restore.php';
 
 $command = $argv[1] ?? null;
 $args    = array_slice($argv, 2);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Media\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
+use App\Modules\Media\Support\MediaPickerUrlResolver;
 
 /**
  * Returns a picker partial (HTML grid) for use inside the CRUD form modal
@@ -32,12 +33,12 @@ class MediaPickerController extends BaseController
         $search     = trim($this->input->get('search') ?? '');
         $folder     = trim($this->input->get('folder') ?? '');
         $page       = max(1, (int) ($this->input->get('page') ?? 1));
-        $selectedId = (int) ($this->input->get('selected') ?? 0);
+        $selectedId = trim($this->input->get('selected') ?? '');
         $perPage    = 20;
         $offset     = ($page - 1) * $perPage;
 
         $q  = $this->db('media_files')
-            ->select('id, filename, original_name, alt_text, width, height, created_at')
+            ->select('id, filename, thumbnail_path, original_name, alt_text, width, height, created_at')
             ->orderBy('created_at', 'DESC')
             ->limitOffset($perPage, $offset);
 
@@ -68,7 +69,7 @@ class MediaPickerController extends BaseController
         $files = $q->get() ?: [];
 
         foreach ($files as &$f) {
-            $f['url'] = $this->baseUrl . '/uploads/media/' . $f['filename'];
+            $f = array_merge($f, MediaPickerUrlResolver::resolve($this->baseUrl, $f['filename'], $f['thumbnail_path'] ?: null));
         }
         unset($f);
 

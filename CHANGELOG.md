@@ -7,6 +7,45 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Upcoming]
 
+## [0.1.8] - 2026-12-24
+
+Run `php vertext migrate up` after updating, then apply the pending module updates in Admin > Modules.
+
+### Added
+
+- **Error log viewer** (Admin > Error Logs) - read, filter, and clear the files under `Logs/` without server access. Requires `settings.manage`.
+- **`?category=` and `?tag=` filters on `GET /api/v1/posts`.**
+- **Admin sessions stay alive while a page is open** - long edits no longer end in a logout or an expired security token.
+- **Searchable timezone select** in Settings, with validation of the submitted value.
+- **`DB_WEB_STATEMENT_TIMEOUT`** - optional limit on how long a public page's query may run.
+- **`http_sessions` table** for `SESSION_DRIVER=database`, which previously had no table to write to. Its rows are left out of backups.
+
+### Changed
+
+- **Updated the framework to Phuse 1.3.5.**
+- **The admin has its own dark mode preference**, separate from the public site in the same browser.
+- **The media picker shows thumbnails** instead of loading full-size images, and keeps the folder and selection while paging.
+- **Module names and descriptions in the Module Manager come from the module's manifest**, so they are current after an update.
+- **Footer text in all four themes has higher contrast.**
+- **Theme and preview scripts are external files**, so the Content-Security-Policy no longer lists any inline script hash.
+- **Analytics counts only successful page views** - error pages, assets, and probes for files like `/.env` are ignored.
+
+### Fixed
+
+- **The admin panel could not be clicked at all in current browsers** - the Content-Security-Policy blocked `style=""` attributes, so the hidden dialog backdrop covered every page. Admin, login, and setup pages now allow style attributes; scripts remain restricted to files.
+- **Many admin features did nothing because the Content-Security-Policy blocked their inline scripts** - closing a notification, removing an event ticket row, selecting, searching, paging, and uploading in the media picker, automatic slugs in several forms, the Blog dashboard chart, and the video provider hint.
+- **Editing a blog category or tag, event, form, or gallery failed on the slug uniqueness check.**
+- **Only part of a blog series could be saved** when it contained several posts.
+- **A trashed post kept its slug reserved, and a deleted member could not register again with the same email.**
+- **The Locale panel never appeared in Settings, and saving the General tab blanked language, timezone, and date formats.** The upgrade restores blank values to their defaults.
+- **Settings stored as `false` could be read as true.**
+- **The Past tab on the public events page and hero block background images did not display.**
+- **Public pages stayed cached after toggling a module, editing translations, or saving the theme or landing page.**
+- **Several visitors hitting an expired cached fragment all rebuilt it at once** - one request rebuilds it now.
+- **Failed emails and media uploads left no useful log entry.**
+- **Two servers running migrations at the same time could apply the same one twice.**
+- **The health endpoint exposed database error details**, and could hang when the database was unreachable.
+
 ## [0.1.7] - 2026-09-16
 
 ### Changed

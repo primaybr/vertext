@@ -17,6 +17,7 @@ tests/coverage/
 
 # Runtime-generated credential files — never commit these
 Storage/db.php
+Storage/db.php.test-backup
 Storage/app.php
 Storage/installed.lock
 Storage/backups/

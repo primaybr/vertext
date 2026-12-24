@@ -61,11 +61,13 @@ abstract class BaseController extends Controller
     {
         // Core\Middleware\SecurityHeadersMiddleware already applied X-Frame-Options,
         // X-Content-Type-Options, Referrer-Policy, and a strict CSP to every request.
-        // Admin views now use external JS only, so only the CSP is
-        // re-emitted here without 'unsafe-inline' - header() replaces the
-        // earlier same-named header, the other three stay as the middleware set them.
+        // Only the CSP is re-emitted here - header() replaces the earlier same-named
+        // header, the other three stay as the middleware set them. Scripts and <style>
+        // blocks must be external files, but admin views still carry many style=""
+        // attributes (including the display:none on modals), so style-src-attr allows
+        // those; without it the hidden modal backdrop covers the page and eats clicks.
         if (!headers_sent()) {
-            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'none'");
+            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'none'");
         }
         $flash     = $this->session->flash('flash');
         $csrfToken = $this->csrf->getToken();

@@ -26,8 +26,16 @@ if (!defined('TEST_DB_HOST')) {
 $dbConfigFile = ROOT . 'Storage' . DS . 'db.php';
 $dbConfigBackup = null;
 
-if (file_exists($dbConfigFile)) {
+// The shutdown function below does not run when the process is killed (Ctrl+C,
+// a CI timeout), so the original is also kept on disk for the length of the run
+// and picked up again by the next one.
+$dbConfigBackupFile = $dbConfigFile . '.test-backup';
+
+if (file_exists($dbConfigBackupFile)) {
+    $dbConfigBackup = file_get_contents($dbConfigBackupFile);
+} elseif (file_exists($dbConfigFile)) {
     $dbConfigBackup = file_get_contents($dbConfigFile);
+    file_put_contents($dbConfigBackupFile, $dbConfigBackup);
 }
 
 $testDbConfig = [
@@ -82,9 +90,10 @@ PHP;
     file_put_contents($appConfigFile, $testAppConfig);
 }
 
-register_shutdown_function(static function () use ($dbConfigFile, $dbConfigBackup, $appConfigFile, $appConfigBackup): void {
+register_shutdown_function(static function () use ($dbConfigFile, $dbConfigBackup, $dbConfigBackupFile, $appConfigFile, $appConfigBackup): void {
     if ($dbConfigBackup !== null) {
         file_put_contents($dbConfigFile, $dbConfigBackup);
+        @unlink($dbConfigBackupFile);
     } elseif (file_exists($dbConfigFile)) {
         unlink($dbConfigFile);
     }
@@ -119,7 +128,7 @@ function resetTestDatabase(): void
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
     ")->fetchAll(\PDO::FETCH_COLUMN);
 
-    foreach ($tables as $table) {
-        $pdo->exec('TRUNCATE TABLE "' . $table . '" CASCADE');
+    if ($tables !== []) {
+        $pdo->exec('TRUNCATE TABLE "' . implode('", "', $tables) . '" CASCADE');
     }
 }

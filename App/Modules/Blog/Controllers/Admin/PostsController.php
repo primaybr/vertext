@@ -611,13 +611,13 @@ class PostsController extends BaseController
     {
         $slug   = $base;
         $suffix = 2;
-        $q      = $this->db($table)->select('id')->where('slug', $slug);
+        $q      = $this->db($table)->select('id')->where('slug', $slug)->whereNull('deleted_at');
         if ($excludeId) {
             $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
         }
         while ($q->get(1)) {
             $slug = $base . '-' . $suffix++;
-            $q    = $this->db($table)->select('id')->where('slug', $slug);
+            $q    = $this->db($table)->select('id')->where('slug', $slug)->whereNull('deleted_at');
             if ($excludeId) {
                 $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
             }

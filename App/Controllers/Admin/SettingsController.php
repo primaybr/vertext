@@ -59,6 +59,7 @@ class SettingsController extends BaseController
             'grouped'        => $grouped,
             'cacheFileCount' => $this->countCacheFiles(),
             'cacheStats'     => \App\CMS\PageCache::stats(),
+            'timezoneOptions' => \DateTimeZone::listIdentifiers(),
         ], 'Settings', 'settings');
     }
 
@@ -76,7 +77,19 @@ class SettingsController extends BaseController
         $allowed = ['site_name', 'site_url', 'site_description', 'admin_email', 'default_language', 'timezone', 'date_format', 'time_format', 'ga_measurement_id'];
 
         foreach ($allowed as $key) {
+            // A key absent from the POST body means its panel was not rendered -
+            // never blank an existing value the request did not carry.
+            if (!$this->input->has($key, 'POST')) {
+                continue;
+            }
+
             $value = $this->input->post($key, false) ?? '';
+
+            // Keep the saved timezone rather than storing one PHP would reject
+            if ($key === 'timezone' && !\Core\Bootstrap\TimezoneResolver::isValid((string) $value)) {
+                continue;
+            }
+
             $this->db('settings')->where('key', $key)->update(['value' => $value]);
         }
 
@@ -245,6 +258,20 @@ class SettingsController extends BaseController
         Auth::audit('settings.clear_cache', 'settings');
         $this->flash('success', "Cache cleared - {$deleted} file(s) removed.");
         $this->redirect($this->baseUrl . '/admin/settings');
+    }
+
+    /**
+     * GET /admin/settings/heartbeat - keep-alive ping from admin.js. Writing to
+     * the session resets its expiry, so a long editing session does not end in an
+     * involuntary logout; the token is returned so open forms stay submittable.
+     * GET, not POST: the CSRF middleware would reject a ping whose token expired
+     * while the laptop slept, which is exactly when a new one is needed.
+     */
+    public function heartbeat(): void
+    {
+        $this->session->set('heartbeat', time());
+
+        $this->json(['success' => true, 'csrf_token' => $this->csrf->getToken()]);
     }
 
     // -- Helpers ---------------------------------------------------------------

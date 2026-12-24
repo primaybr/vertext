@@ -72,6 +72,9 @@ abstract class DatabaseTestCase extends TestCase
             $db->query('TRUNCATE TABLE "' . $table . '" CASCADE');
             $db->execute();
         }
+
+        // TRUNCATE bypasses the ORM, so drop cached SELECTs from earlier tests
+        (new Model('settings'))->clearAllCache();
     }
 
     /** Seed a minimal active admin user with the Administrator role; returns the user id. */

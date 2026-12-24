@@ -2,19 +2,16 @@
 (function () {
     'use strict';
 
+    // Set from <html data-*>: the admin CSP blocks inline <script>
+    window.VTX_ASSETS_URL = document.documentElement.dataset.vtxAssets || '';
+    window.VTX_BASE_URL   = document.documentElement.dataset.vtxBase || '';
+
     /* -- Theme ------------------------------------------------- */
-    /* Unified storage key (0.0.9) - was 'phuse-theme'; migrate once so
-       existing admins keep their preference. Front-end uses the same
-       'vtx-theme' key, see scripts.js. */
+    /* The admin has its own storage key, separate from the front-end's
+       'vtx-theme', so toggling dark mode here never changes the public site in
+       the same browser. admin-theme-init.js migrates older keys before paint. */
     function readThemePreference() {
-        var t = localStorage.getItem('vtx-theme');
-        if (t) return t;
-        var legacy = localStorage.getItem('phuse-theme');
-        if (legacy) {
-            localStorage.setItem('vtx-theme', legacy);
-            localStorage.removeItem('phuse-theme');
-        }
-        return legacy;
+        return localStorage.getItem('vtx-admin-theme') || localStorage.getItem('vtx-theme');
     }
 
     function applyTheme() {
@@ -27,7 +24,7 @@
         var cur  = document.documentElement.getAttribute('data-theme') || 'light';
         var next = cur === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('vtx-theme', next);
+        localStorage.setItem('vtx-admin-theme', next);
         syncThemeIcon();
     }
 
@@ -126,7 +123,7 @@
     /* -- Vtx Component Loader ---------------------------------- */
     window.Vtx = (function () {
         var BASE     = (window.VTX_ASSETS_URL || '') + 'js/components/';
-        var VERSIONS = { search: 1, datatable: 2, select: 2, editor: 3, tags: 3, chart: 1, upload: 1, 'media-picker': 3, slug: 1, tooltip: 1 };
+        var VERSIONS = { search: 1, datatable: 2, select: 2, editor: 3, tags: 3, chart: 1, upload: 1, 'media-picker': 4, slug: 1, tooltip: 1 };
         var _loaded    = {};
         var _instances = {};
 
@@ -163,6 +160,7 @@
                 if (document.querySelector('canvas[data-vtx-chart]'))   needed.push('chart');
                 if (document.querySelector('[data-vtx-upload]'))        needed.push('upload');
                 if (document.querySelector('[data-vtx-media-picker]'))  needed.push('media-picker');
+                if (document.querySelector('[data-vtx-slug-target]'))   needed.push('slug');
                 if (document.querySelector('[data-vtx-tooltip]'))       needed.push('tooltip');
                 if (needed.length) this.load(needed);
             },
@@ -418,6 +416,18 @@
                         });
                     });
                 }
+                // Component scripts only scan the DOM once, when they load, so wire up
+                // whatever this modal introduced.
+                if (body.querySelector('[data-vtx-media-picker]')) {
+                    Vtx.load(['media-picker'], function () {
+                        body.querySelectorAll('[data-vtx-media-picker]').forEach(function (el) {
+                            if (!el._vtxMediaPicker) el._vtxMediaPicker = new VtxMediaPicker({ btn: el });
+                        });
+                    });
+                }
+                if (body.querySelector('[data-vtx-slug-target]')) {
+                    Vtx.load(['slug'], function () { window.vtxSlug.init(); });
+                }
                 // Tooltip listeners are delegated on document (see vtx-tooltip.js), so
                 // [data-vtx-tooltip] elements work as soon as the component script has
                 // loaded once - just make sure it's loaded if this modal introduced the
@@ -454,6 +464,18 @@
                         VtxAjax.get(window.location.href, function (ok2, html) {
                             if (!ok2) return;
                             var doc     = new DOMParser().parseFromString(html, 'text/html');
+
+                            // Pages with several tables opt panels in by id - "the first
+                            // table on the page" would refresh the wrong one there.
+                            var refreshable = document.querySelectorAll('[data-ajax-refreshable][id]');
+                            if (refreshable.length) {
+                                refreshable.forEach(function (el) {
+                                    var fresh = doc.getElementById(el.id);
+                                    if (fresh) el.innerHTML = fresh.innerHTML;
+                                });
+                                return;
+                            }
+
                             var newBody = doc.querySelector('table.vtx-table tbody');
                             var curBody = document.querySelector('table.vtx-table tbody');
                             if (newBody && curBody) {
@@ -630,6 +652,18 @@
         document.addEventListener('click', function (e) {
             var btn = e.target.closest('[data-action="close-modal"]');
             if (btn) { window.vtxFormModalClose(); return; }
+            btn = e.target.closest('[data-confirm-url]');
+            if (btn) {
+                e.preventDefault();
+                window.vtxConfirmModal({
+                    title:        btn.dataset.confirmTitle   || 'Confirm',
+                    message:      btn.dataset.confirmMessage || 'Are you sure?',
+                    confirmLabel: btn.dataset.confirmLabel   || 'Confirm',
+                    confirmClass: btn.dataset.confirmClass   || 'btn-danger',
+                    onConfirm:    function () { window.location.href = btn.dataset.confirmUrl; }
+                });
+                return;
+            }
             btn = e.target.closest('[data-action="go-back"]');
             if (btn) { e.preventDefault(); history.back(); return; }
             btn = e.target.closest('[data-action="test-webhook"]');
@@ -702,12 +736,39 @@
             e.preventDefault();
             window.vtxConfirmModal({
                 title:        form.dataset.confirmTitle   || 'Confirm',
-                message:      form.dataset.confirmMessage || 'Are you sure?',
+                message:      form.dataset.confirmMessage || form.dataset.confirm || 'Are you sure?',
                 confirmLabel: form.dataset.confirmLabel   || 'Confirm',
                 confirmClass: form.dataset.confirmClass   || 'btn-danger',
                 onConfirm:    function () { form.submit(); }
             });
         });
+    }
+
+    /* -- Session keep-alive ------------------------------------ */
+    // Resets the session expiry while an admin page is open and copies the
+    // current CSRF token into open forms, so long edits do not end in a logout
+    // or a rejected save. Hidden tabs skip the ping and catch up when shown.
+    function initHeartbeat() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        if (!meta) return;
+
+        function ping() {
+            if (document.hidden) return;
+            fetch(window.VTX_BASE_URL + '/admin/settings/heartbeat', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                cache: 'no-store'
+            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+                if (!res || !res.csrf_token || res.csrf_token === meta.content) return;
+                meta.content = res.csrf_token;
+                document.querySelectorAll('input[name="csrf_token"]').forEach(function (el) {
+                    el.value = res.csrf_token;
+                });
+            }).catch(function () { /* offline or logged out - the next real request reports it */ });
+        }
+
+        setInterval(ping, 90000);
+        document.addEventListener('visibilitychange', ping);
     }
 
     /* -- Init -------------------------------------------------- */
@@ -724,6 +785,7 @@
         initSetup();
         initPasswordToggle();
         initDataActions();
+        initHeartbeat();
         syncThemeIcon();
 
         var themeBtn = document.getElementById('theme-toggle');

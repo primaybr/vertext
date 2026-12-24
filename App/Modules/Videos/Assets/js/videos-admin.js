@@ -8,3 +8,15 @@
 document.addEventListener('vtx:crud:success', function () {
     if (document.getElementById('vtx-videos-index')) window.location.reload();
 });
+
+/* -- admin/videos/_form.php (modal): URL hint follows the provider -- */
+document.addEventListener('change', function (e) {
+    if (e.target.id !== 'vp-provider') return;
+    var hint = document.getElementById('vp-hint');
+    if (!hint) return;
+    hint.textContent = {
+        youtube: 'Paste any YouTube URL (watch, share, or embed).',
+        vimeo:   'Paste any Vimeo URL.',
+        other:   'Paste the full iframe src URL.'
+    }[e.target.value] || '';
+});

@@ -77,16 +77,13 @@ class AvatarHelper
         $white = imagecolorallocate($dst, 255, 255, 255);
         imagefill($dst, 0, 0, $white);
         imagecopyresampled($dst, $src, 0, 0, $srcX, $srcY, self::SIZE, self::SIZE, $side, $side);
-        imagedestroy($src);
 
         $dir = self::dir();
         if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
-            imagedestroy($dst);
             return 'Could not create the avatars directory.';
         }
 
         $ok = imagejpeg($dst, self::path($userId), 88);
-        imagedestroy($dst);
 
         return $ok ? null : 'Could not save the avatar.';
     }

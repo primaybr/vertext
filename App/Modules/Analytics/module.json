@@ -1,7 +1,7 @@
 {
     "name":        "Analytics",
     "slug":        "analytics",
-    "version":     "0.0.5",
+    "version":     "0.0.6",
     "description": "Privacy-friendly page view analytics for your front-end",
     "author":      "Vertext",
     "category":    "Analytics",

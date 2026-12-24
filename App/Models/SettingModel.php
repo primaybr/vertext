@@ -43,17 +43,43 @@ class SettingModel extends Model
         return $grouped;
     }
 
-    /** Set a setting value */
+    /** Get a setting value as a boolean, whatever type the row was stored with */
+    public function getBool(string $key, bool $default = false): bool
+    {
+        $row = $this->where('key', $key)->get(1);
+        if (!$row || $row['value'] === null) {
+            return $default;
+        }
+        return self::toBool($row['value']);
+    }
+
+    /**
+     * Set a setting value. Typed PHP values store their matching type; a plain
+     * string keeps the type an existing row already has.
+     */
     public function setValue(string $key, mixed $value): void
     {
         $existing = $this->where('key', $key)->get(1);
-        $strValue = is_array($value) ? json_encode($value) : (string) $value;
+
+        [$strValue, $type] = match (true) {
+            is_bool($value)  => [$value ? '1' : '0', 'bool'],
+            is_array($value) => [json_encode($value, JSON_UNESCAPED_SLASHES), 'json'],
+            is_int($value)   => [(string) $value, 'int'],
+            is_float($value) => [(string) $value, 'float'],
+            default          => [(string) $value, $existing['type'] ?? 'string'],
+        };
 
         if ($existing) {
-            $this->where('key', $key)->update(['value' => $strValue, 'updated_at' => date('Y-m-d H:i:s')]);
+            $this->where('key', $key)->update(['value' => $strValue, 'type' => $type, 'updated_at' => date('Y-m-d H:i:s')]);
         } else {
-            $this->save(['key' => $key, 'value' => $strValue]);
+            $this->save(['key' => $key, 'value' => $strValue, 'type' => $type]);
         }
+    }
+
+    /** (bool) 'false' is true in PHP, so stored strings need an explicit check */
+    private static function toBool(mixed $value): bool
+    {
+        return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on'], true);
     }
 
     /** Set multiple values */
@@ -68,7 +94,7 @@ class SettingModel extends Model
     {
         return match ($type) {
             'int'    => (int)    $value,
-            'bool'   => (bool)   $value,
+            'bool'   => self::toBool($value),
             'float'  => (float)  $value,
             'json'   => json_decode((string)$value, true),
             default  => (string) $value,
