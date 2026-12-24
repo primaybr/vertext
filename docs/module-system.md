@@ -106,6 +106,18 @@ public function upgrade(Connection $db, string $fromVersion): void
 }
 ```
 
+### canUninstall(Connection $db) - optional (0.1.9)
+
+Also duck-typed. Return a message to refuse the uninstall, for example while the module holds records
+that must be kept, or `null` to allow it.
+
+```php
+public function canUninstall(Connection $db): ?string
+{
+    return $this->hasPostedInvoices($db) ? 'Posted invoices exist and must be kept.' : null;
+}
+```
+
 ## module.json Manifest
 
 ```json
@@ -137,6 +149,7 @@ public function upgrade(Connection $db, string $fromVersion): void
 | `category` | Groups the module in the Module Manager UI (e.g. Content, Media, Communication, Analytics, Navigation). Defaults to "Other" if omitted. |
 | `nav.icon` | CSS class from the `pi-*` icon system. Always check existing icons in `styles.css` before choosing; add missing ones to grow the icon library. |
 | `nav.active` | String matched against the current URL to highlight the nav item |
+| `nav.section` | Sidebar heading the item appears under. Defaults to "Modules". |
 | `nav.permission` | If the user lacks this permission, the nav item is hidden |
 | `nav.subnav` | Array of sub-navigation items with the same structure |
 
@@ -225,6 +238,50 @@ The Module Manager UI shows a disabled Install button with a tooltip listing mis
 ### No circular dependency detection
 
 The system does not check for circular dependencies (A → B → A). Module authors are responsible for avoiding cycles.
+
+### Version and extension requirements (0.1.9)
+
+`requires.vertext` is checked when a module is installed, updated or enabled. It takes a version with
+an optional operator, or several separated by commas: `">=0.1.9"`, `">=0.1.9, <0.3.0"`. List PHP
+extensions the module cannot work without in `requires.extensions`:
+
+```json
+"requires": { "vertext": ">=0.1.9", "extensions": ["bcmath"] }
+```
+
+## Events, Jobs and Scheduled Tasks
+
+Since 0.1.9 modules can work together without naming each other in code. All of it is declared in
+`module.json`. Handlers are written as `Class::method`, relative to the module's own namespace
+(`App\Modules\MyModule`), and must be public static methods.
+
+```json
+"events":     { "item.sold": "Item Sold" },
+"listeners":  { "form.submitted": "Leads::fromForm" },
+"jobs":       { "import": "Importer::run" },
+"schedule":   [ { "name": "low-stock", "handler": "Stock::warn", "every_minutes": 60 } ],
+"api_scopes": { "items.write": "Create and change items" }
+```
+
+**Events.** `Hooks::dispatch('item.sold', $payload)` calls every listener with `(array $payload, string
+$event)`. The listener key `"*"` receives all events. Dispatch after the change is committed. A
+listener that throws is written to the PHP error log and does not affect the caller. Listeners run
+inside the request, so queue a job for anything slow.
+
+**Jobs.** `Jobs::push('my-module.import', ['file' => $path])` queues work for later; the type is the
+module slug, a dot, and the name from `"jobs"`. The handler receives the payload. If it throws, the
+job is tried again, up to five times by default. Write handlers so that running twice does no harm.
+Optional arguments: `delay` in seconds, `maxAttempts`, `uniqueKey` to skip work that is already
+queued, and `on` to queue within an open transaction. Keep a job under 15 minutes: after that it is
+considered lost and started again.
+
+**Scheduled tasks** run at the given interval, never twice at the same time.
+
+**API scopes** appear in the API key form. An API controller asks for one with
+`$this->requireScope('items.write')`.
+
+Both jobs and tasks need [cron](going-to-production.md#4-cron) to run on time. Jobs of a disabled
+module wait until it is enabled; uninstalling it removes them.
 
 ## Module Lifecycle
 

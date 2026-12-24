@@ -11,6 +11,7 @@ use App\Controllers\Api\V1\ApiController;
  * Admin CRUD for REST API keys.
  *
  * GET  /admin/api-keys              → index()
+ * GET  /admin/api-keys/form         -> createForm()
  * POST /admin/api-keys/store        → store()   (returns the plaintext key ONCE)
  * POST /admin/api-keys/{id}/revoke  → revoke()
  * POST /admin/api-keys/{id}/delete  → delete()
@@ -47,7 +48,7 @@ class ApiKeysController extends BaseController
         $this->requirePermission('api.manage');
 
         $keys = $this->db('api_keys')
-            ->select('id, name, last_used_at, revoked_at, created_at')
+            ->select('id, name, scopes, last_used_at, revoked_at, created_at')
             ->whereNull('deleted_at')
             ->orderBy('created_at', 'DESC')
             ->get() ?: [];
@@ -56,6 +57,17 @@ class ApiKeysController extends BaseController
             'keys'    => $keys,
             'siteUrl' => $this->siteUrl(),
         ], 'API Keys', 'api-keys');
+    }
+
+    /** GET /admin/api-keys/form - modal partial */
+    public function createForm(): void
+    {
+        $this->requirePermission('api.manage');
+
+        $this->renderPartial('admin/api_keys/_form', [
+            'action' => $this->baseUrl . '/admin/api-keys/store',
+            'scopes' => ApiController::availableScopes(),
+        ]);
     }
 
     /** POST /admin/api-keys/store - AJAX; plaintext key is shown exactly once */
@@ -69,16 +81,22 @@ class ApiKeysController extends BaseController
             $this->json(['success' => false, 'message' => 'A key name (max 150 characters) is required.']);
         }
 
+        $scopes = array_values(array_intersect(
+            (array) ($this->input->post('scopes', false) ?: []),
+            array_keys(ApiController::availableScopes())
+        ));
+
         $plaintext = 'vtx_' . bin2hex(random_bytes(24));
 
         $id = (string) $this->db('api_keys')->save([
             'name'       => $name,
             'key_hash'   => hash('sha256', $plaintext),
+            'scopes'     => json_encode($scopes),
             'user_id'    => $this->currentUser['id'] ?? null,
             'created_by' => $this->currentUser['id'] ?? null,
         ]);
 
-        Auth::audit('api.key_created', 'api_keys', $id, ['name' => $name]);
+        Auth::audit('api.key_created', 'api_keys', $id, ['name' => $name, 'scopes' => $scopes]);
 
         $this->json([
             'success' => true,

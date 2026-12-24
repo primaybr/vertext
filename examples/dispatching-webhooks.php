@@ -1,84 +1,65 @@
 <?php
 /**
- * Dispatching webhook events from a module
+ * Sending events to webhook endpoints from a module
  *
- * Call WebhookDispatcher::dispatch() after any state-changing action in your module.
- * The dispatcher finds all enabled endpoints subscribed to the event, signs the payload
- * with HMAC-SHA256, and delivers via cURL. Delivery failures are logged and silently
- * ignored so a broken webhook endpoint never breaks your module's response.
- *
- * Requires: Webhooks module installed and enabled.
+ * Dispatch an event with App\CMS\Hooks after a change is saved. If the Webhooks
+ * module is enabled, it queues one background job per subscribed endpoint, signs
+ * the payload with HMAC-SHA256, and repeats failed deliveries. Your module does not
+ * need to check whether Webhooks is installed.
  */
 
-use App\Modules\Webhooks\WebhookDispatcher;
-use App\CMS\ModuleLoader;
+use App\CMS\Hooks;
 
 // ------------------------------------------------------------------
-// 1. Check that Webhooks is enabled before dispatching (optional but good practice)
+// 1. Declare the events in App/Modules/Shop/module.json
+//    This is what puts them in the endpoint's subscription form.
 // ------------------------------------------------------------------
-if (ModuleLoader::isEnabled('webhooks')) {
-    WebhookDispatcher::dispatch('post.published', [
-        'id'     => $post['id'],
-        'title'  => $post['title'],
-        'slug'   => $post['slug'],
-        'status' => 'published',
-    ]);
-}
-
-// ------------------------------------------------------------------
-// 2. Dispatching from a controller method (typical usage)
-// ------------------------------------------------------------------
-class PostsController extends \App\Controllers\Admin\BaseController
-{
-    public function update(string $id): void
-    {
-        // ... validate, update DB, etc. ...
-
-        $post = $this->db->table('posts')->where('id', $id)->first();
-
-        if ($post['status'] === 'published' && ModuleLoader::isEnabled('webhooks')) {
-            WebhookDispatcher::dispatch('post.published', [
-                'id'     => $post['id'],
-                'title'  => $post['title'],
-                'slug'   => $post['slug'],
-                'status' => $post['status'],
-            ]);
-        }
-
-        $this->flash('success', 'Post updated.');
-        $this->redirect('/admin/blog/posts');
-    }
-
-    public function delete(string $id): void
-    {
-        $post = $this->db->table('posts')->where('id', $id)->first();
-
-        $this->db->table('posts')->where('id', $id)->delete()->run();
-
-        if (ModuleLoader::isEnabled('webhooks')) {
-            WebhookDispatcher::dispatch('post.deleted', [
-                'id'    => $post['id'],
-                'title' => $post['title'],
-                'slug'  => $post['slug'],
-            ]);
-        }
-
-        $this->json(['success' => true]);
-    }
-}
-
-// ------------------------------------------------------------------
-// 3. Available event slugs
-// ------------------------------------------------------------------
-// post.published    - blog post published
-// post.deleted      - blog post deleted
-// page.published    - page published
-// page.deleted      - page deleted
-// media.uploaded    - file uploaded to media library
-// media.deleted     - file deleted from media library
-// ping              - test event (sent via admin UI only)
 //
-// Custom events: pass any string slug - only endpoints subscribed to it will receive delivery.
+//    "events": {
+//        "order.placed":    "Order Placed",
+//        "order.cancelled": "Order Cancelled"
+//    }
+
+// ------------------------------------------------------------------
+// 2. Dispatch once the change is saved
+// ------------------------------------------------------------------
+class OrdersController extends \App\Controllers\Admin\BaseController
+{
+    protected string $module = 'shop';
+
+    public function cancel(string $id): void
+    {
+        $this->requirePermission('orders.cancel');
+        if (!$this->csrf->validateToken($this->input->post('csrf_token') ?? '')) {
+            $this->json(['success' => false, 'message' => 'Security token invalid.'], 403);
+        }
+
+        // The status check makes a double click dispatch only once
+        $changed = $this->db('orders')->where('id', $id)->where('status', 'open')
+            ->update(['status' => 'cancelled']);
+
+        if ($changed > 0) {
+            Hooks::dispatch('order.cancelled', ['id' => $id]);
+        }
+
+        $this->json(['success' => true, 'message' => 'Order cancelled.']);
+    }
+}
+
+// ------------------------------------------------------------------
+// 3. Reacting to an event in another module
+// ------------------------------------------------------------------
+//
+//    module.json:  "listeners": { "order.cancelled": "Stock::release" }
+
+final class Stock
+{
+    public static function release(array $payload, string $event): void
+    {
+        // $payload['id'] is the cancelled order. Queue a job for anything slow:
+        // \App\CMS\Jobs::push('my-module.release', $payload);
+    }
+}
 
 // ------------------------------------------------------------------
 // 4. Verifying the signature on your receiver
@@ -97,5 +78,5 @@ class PostsController extends \App\Controllers\Admin\BaseController
 //
 // $payload = json_decode($body, true);
 // // $payload['event']       - event slug
-// // $payload['delivery_id'] - unique UUID per delivery (use for idempotency)
+// // $payload['delivery_id'] - the same for every attempt; ignore one you already handled
 // // $payload['data']        - event-specific data

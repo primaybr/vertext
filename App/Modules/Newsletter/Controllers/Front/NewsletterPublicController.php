@@ -77,13 +77,9 @@ class NewsletterPublicController extends Controller
 
             \App\Modules\Newsletter\NewsletterHelper::sendWelcome($email, (string) $token, $this->baseUrl);
 
-            if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-                try {
-                    \App\Modules\Webhooks\WebhookDispatcher::dispatch('newsletter.subscribed', [
-                        'email' => $email, 'source' => 'widget',
-                    ]);
-                } catch (\Throwable) {}
-            }
+            \App\CMS\Hooks::dispatch('newsletter.subscribed', [
+                'email' => $email, 'source' => 'widget',
+            ]);
         }
 
         $this->jsonOrRedirect(['success' => true, 'message' => $msg]);
@@ -108,13 +104,9 @@ class NewsletterPublicController extends Controller
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
 
-        if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-            try {
-                \App\Modules\Webhooks\WebhookDispatcher::dispatch('newsletter.unsubscribed', [
-                    'email' => $sub['email'],
-                ]);
-            } catch (\Throwable) {}
-        }
+        \App\CMS\Hooks::dispatch('newsletter.unsubscribed', [
+            'email' => $sub['email'],
+        ]);
 
         $this->showMessage('You have been unsubscribed successfully.');
     }
@@ -144,13 +136,9 @@ class NewsletterPublicController extends Controller
 
         \App\Modules\Newsletter\NewsletterHelper::sendWelcome((string) $sub['email'], (string) $sub['token'], $this->baseUrl);
 
-        if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-            try {
-                \App\Modules\Webhooks\WebhookDispatcher::dispatch('newsletter.subscribed', [
-                    'email' => $sub['email'], 'source' => $sub['source'] ?? '',
-                ]);
-            } catch (\Throwable) {}
-        }
+        \App\CMS\Hooks::dispatch('newsletter.subscribed', [
+            'email' => $sub['email'], 'source' => $sub['source'] ?? '',
+        ]);
 
         $this->showMessage('Your subscription is confirmed. Thank you!', true);
     }

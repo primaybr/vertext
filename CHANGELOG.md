@@ -7,6 +7,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Upcoming]
 
+## [0.1.9] - in development
+
+Run `php vertext migrate up` after updating, apply the pending module updates in Admin > Modules, and add the cron line from `docs/going-to-production.md`.
+
+### Added
+
+- **Background jobs and a scheduler.** `php vertext schedule:run`, called by cron every minute, publishes scheduled content and delivers webhooks. Without cron the same work is done in small portions while someone uses the admin.
+- **Admin > Background Jobs** shows whether cron is running, when each scheduled task last ran, and which jobs failed, with buttons to try again or delete.
+- **Webhooks are retried.** A delivery that fails is sent up to five times over about two and a half hours, always with the same delivery ID, and visitors no longer wait for it.
+- **API keys can have scopes**, chosen when the key is created, for endpoints that go beyond published content. Existing keys stay read-only.
+- **For module authors:** modules can react to each other's events, declare their own webhook events, jobs, scheduled tasks and API scopes, require a Vertext version or PHP extension, choose a sidebar section, and refuse to be uninstalled while they hold records that must be kept.
+
+### Changed
+
+- **The webhook event list comes from the enabled modules** instead of a fixed list.
+- **A module that needs a newer Vertext or a missing PHP extension is refused with the reason.** The version requirement was ignored before.
+- **Backups leave out the job queue**, so a restore cannot send webhooks a second time.
+
+### Fixed
+
+- **Webhooks for posts, pages, and media were offered but never sent.**
+- **The API rate limit could be exceeded by sending requests at the same moment.**
+- **Revoking an API key replaced the page with raw text.**
+- **Bulk publishing, unpublishing, or deleting posts left cached pages unchanged.**
+- **Filter tabs in Events, Forms, and Newsletter had no styling when the Blog module was not installed.**
+
 ## [0.1.8a] - 2026-12-24
 
 A security and data-safety release. Run `php vertext migrate up` after updating, apply the pending module updates in Admin > Modules, and clear old PHP error logs (see `docs/upgrading.md`).

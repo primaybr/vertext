@@ -148,18 +148,13 @@ class NewsletterHelper
             'sent_at'    => date('Y-m-d H:i:s'),
         ]);
 
-        if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-            try {
-                \App\Modules\Webhooks\WebhookDispatcher::dispatch('campaign.sent', [
-                    'campaign_id' => (string) $campaign['id'],
-                    'subject'     => (string) $campaign['subject'],
-                    'sent_count'  => $result['sent'],
-                    'sent_at'     => date('c'),
-                    'scheduled'   => $campaign['status'] === 'scheduled',
-                ]);
-            } catch (\Throwable $e) {
-            }
-        }
+        \App\CMS\Hooks::dispatch('campaign.sent', [
+            'campaign_id' => (string) $campaign['id'],
+            'subject'     => (string) $campaign['subject'],
+            'sent_count'  => $result['sent'],
+            'sent_at'     => date('c'),
+            'scheduled'   => $campaign['status'] === 'scheduled',
+        ]);
 
         return $result;
     }

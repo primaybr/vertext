@@ -41,6 +41,7 @@ match ($command) {
     'migrate'     => App\CMS\Cli\Migrate::run($args[0]),
     'backup'      => App\CMS\Cli\Backup::run($args),
     'restore'     => App\CMS\Cli\Restore::run($args),
+    'schedule:run' => App\CMS\Cli\Schedule::run(),
     default       => (static function () use ($command): never {
         echo "\033[31mUnknown command:\033[0m {$command}\n\n";
         usage();
@@ -62,6 +63,7 @@ Commands:
   \033[36mmigrate\033[0m \033[33m<up|status>\033[0m               Run pending database migrations, or show their status
   \033[36mbackup\033[0m \033[33m[--include-secrets] [--output=path]\033[0m   Create a backup archive
   \033[36mrestore\033[0m \033[33m<archive-path> [--force]\033[0m  Restore a backup archive
+  \033[36mschedule:run\033[0m                    Run due tasks and background jobs (call every minute from cron)
 
 Examples:
   php vertext make:module Blog

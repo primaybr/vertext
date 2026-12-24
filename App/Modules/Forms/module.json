@@ -1,12 +1,13 @@
 {
     "name": "Forms Builder",
     "slug": "forms",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "description": "Drag-and-drop form builder with submission inbox and CSV export",
     "author": "Vertext",
     "category": "Communication",
-    "requires": { "vertext": ">=0.0.7" },
+    "requires": { "vertext": ">=0.1.9" },
     "nav_routes": [],
+    "events": { "form.submitted": "Form Submitted" },
     "nav": {
         "label":      "Forms",
         "icon":       "pi-clipboard",

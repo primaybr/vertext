@@ -12,7 +12,8 @@ use Core\Model;
  *
  * - Envelope: {"data": ..., "meta": {current_page, per_page, total, last_page}}
  * - Auth: optional Bearer key (api_keys table, SHA-256 of the plaintext key).
- *   GET endpoints are public; a valid key raises the rate limit.
+ *   GET endpoints for published content are public; a valid key raises the rate
+ *   limit. Everything else calls requireScope() first.
  * - Rate limit: fixed 60-second window per key (or per IP when anonymous),
  *   tracked in the self-creating api_rate_windows table. 429 + Retry-After.
  */
@@ -52,7 +53,8 @@ abstract class ApiController extends Controller
                     deleted_at   TIMESTAMP,
                     created_by   UUID,
                     updated_by   UUID,
-                    deleted_by   UUID
+                    deleted_by   UUID,
+                    scopes       TEXT         NOT NULL DEFAULT '[]'
                 )",
                 "CREATE TABLE IF NOT EXISTS api_rate_windows (
                     id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -111,26 +113,17 @@ abstract class ApiController extends Controller
         $window = date('Y-m-d H:i:00');
 
         try {
-            // DML must go through Model (raw Connection DML does not commit in
-            // this framework - Model wraps writes in begin/commit).
-            $bucket = substr($bucket, 0, 80);
-            $row = (new Model('api_rate_windows'))->withoutTimestamps()
-                ->where('bucket', $bucket)
-                ->where('window_start', $window)
-                ->get(1);
+            // One statement, so parallel requests cannot read the same count
+            $orm = new Model('api_rate_windows');
+            $orm->db->query(
+                'INSERT INTO api_rate_windows (bucket, window_start, count) VALUES (:bucket, :window, 1)
+                 ON CONFLICT (bucket, window_start) DO UPDATE SET count = api_rate_windows.count + 1
+                 RETURNING count'
+            );
+            $orm->db->arrayBind([':bucket' => substr($bucket, 0, 80), ':window' => $window]);
+            $count = (int) $orm->db->single()['count'];
 
-            if ($row) {
-                $count = (int) $row['count'] + 1;
-                (new Model('api_rate_windows'))->withoutTimestamps()
-                    ->where('id', (string) $row['id'])
-                    ->update(['count' => $count]);
-            } else {
-                $count = 1;
-                (new Model('api_rate_windows'))->withoutTimestamps()->ignoreDuplicate()->save([
-                    'bucket'       => $bucket,
-                    'window_start' => $window,
-                    'count'        => 1,
-                ]);
+            if ($count === 1) {
                 // Opportunistic prune of stale windows (older than 5 minutes)
                 (new Model('api_rate_windows'))->withoutTimestamps()
                     ->whereRaw('window_start < :cutoff', [':cutoff' => date('Y-m-d H:i:s', time() - 300)])
@@ -144,6 +137,41 @@ abstract class ApiController extends Controller
         } catch (\Throwable $e) {
             // Rate limiter must never take the API down
         }
+    }
+
+    /**
+     * Stop unless the request carries a key with this scope: 401 without a key,
+     * 403 when the key was not given the scope. Scopes are declared in module.json
+     * ("api_scopes") and chosen when a key is created; keys from before 0.1.9 have none.
+     */
+    protected function requireScope(string $scope): void
+    {
+        if ($this->apiKey === null) {
+            header('WWW-Authenticate: Bearer');
+            $this->fail(401, 'This endpoint needs an API key.');
+        }
+        if (!self::keyHasScope($this->apiKey, $scope)) {
+            $this->fail(403, "This API key does not have the \"{$scope}\" scope.");
+        }
+    }
+
+    /** @param array $key An api_keys row */
+    public static function keyHasScope(array $key, string $scope): bool
+    {
+        return in_array($scope, (array) json_decode((string) ($key['scopes'] ?? '[]'), true), true);
+    }
+
+    /** @return array<string, string> Scope => description, of every enabled module */
+    public static function availableScopes(): array
+    {
+        $scopes = [];
+        foreach (\App\CMS\ModuleLoader::manifests() as $manifest) {
+            foreach ((array) ($manifest['api_scopes'] ?? []) as $scope => $label) {
+                $scopes[(string) $scope] = (string) $label;
+            }
+        }
+
+        return $scopes;
     }
 
     // -- Response helpers -------------------------------------------------------

@@ -89,4 +89,26 @@ final class ApiControllerTest extends DatabaseTestCase
         $reflection->setAccessible(true);
         return $reflection->getValue($controller);
     }
+
+    public function testEveryRequestCountsTowardsTheSameWindow(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            new PostsController();
+        }
+
+        $rows = (new Model('api_rate_windows'))->get();
+        $this->assertSame(5, array_sum(array_column($rows, 'count')));
+        $this->assertLessThanOrEqual(2, count($rows), 'one row, or two when the minute changed');
+    }
+
+    public function testOldKeysHaveNoScopesAndNewOnesOnlyTheirOwn(): void
+    {
+        $this->seedApiKey('Old');
+        $old = (new Model('api_keys'))->where('name', 'Old')->get(1);
+
+        $this->assertFalse(PostsController::keyHasScope($old, 'contacts.write'));
+        $this->assertTrue(PostsController::keyHasScope(['scopes' => '["contacts.write"]'], 'contacts.write'));
+        $this->assertFalse(PostsController::keyHasScope(['scopes' => '["contacts.write"]'], 'contacts'));
+        $this->assertFalse(PostsController::keyHasScope(['scopes' => 'broken'], 'contacts.write'));
+    }
 }

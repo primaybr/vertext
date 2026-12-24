@@ -217,18 +217,13 @@ class FormFrontController extends Controller
             $this->sendNotification($form, $settings['notification_email'], $data, $fields);
         }
 
-        // Fire webhook if module enabled
-        if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-            try {
-                \App\Modules\Webhooks\WebhookDispatcher::dispatch('form.submitted', [
-                    'form_id'      => $form['id'],
-                    'form_slug'    => $form['slug'],
-                    'form_name'    => $form['name'],
-                    'submitted_at' => date('c'),
-                    'data'         => $data,
-                ]);
-            } catch (\Throwable) {}
-        }
+        \App\CMS\Hooks::dispatch('form.submitted', [
+            'form_id'      => $form['id'],
+            'form_slug'    => $form['slug'],
+            'form_name'    => $form['name'],
+            'submitted_at' => date('c'),
+            'data'         => $data,
+        ]);
 
         $successMsg = json_decode($form['settings'] ?: '{}', true)['success_message'] ?? 'Thank you! Your response has been submitted.';
         $this->setFlash($slug, 'success', $successMsg);

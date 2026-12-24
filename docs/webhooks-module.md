@@ -1,6 +1,6 @@
 # Webhooks Module
 
-The Webhooks module (`slug: webhooks`, version 0.0.1) delivers signed outgoing HTTP POST payloads to external URLs when CMS events occur, with an admin UI for managing endpoints and viewing delivery logs.
+The Webhooks module (`slug: webhooks`, version 0.0.5) delivers signed outgoing HTTP POST payloads to external URLs when CMS events occur, with an admin UI for managing endpoints and viewing delivery logs.
 
 ## Features
 
@@ -9,7 +9,7 @@ The Webhooks module (`slug: webhooks`, version 0.0.1) delivers signed outgoing H
 - Admin UI to create, edit, and delete endpoints; subscribe each to specific events
 - Delivery logs: last 50 deliveries per endpoint with HTTP status, duration, and response preview
 - Test ping button to verify an endpoint is reachable before real events fire
-- Fails silently on delivery error so a webhook failure never breaks a CMS request
+- Delivered by a background job after the request, with up to 5 attempts, so a slow or broken endpoint never holds up a visitor
 
 ## Installation
 
@@ -68,15 +68,37 @@ Both permissions are auto-granted to the Administrator role on install.
 
 ## Available Events
 
-| Event slug | When it fires |
-|------------|---------------|
-| `post.published` | A blog post status changes to `published` |
-| `post.deleted` | A blog post is deleted |
-| `page.published` | A page status changes to `published` |
-| `page.deleted` | A page is deleted |
-| `media.uploaded` | A file is uploaded to the media library |
-| `media.deleted` | A file is deleted from the media library |
-| `ping` | Test event sent from the admin UI |
+The list comes from the enabled modules, each of which declares its events in `module.json`:
+
+| Event slug | Module | When it fires |
+|------------|--------|---------------|
+| `post.published` | Blog | A post becomes published: directly, by bulk action, or when its scheduled time comes |
+| `post.deleted` | Blog | A post is moved to trash |
+| `page.published` | Pages | A page becomes published, directly or when its scheduled time comes |
+| `page.deleted` | Pages | A page is deleted |
+| `media.uploaded` | Media | A file is added to the library, including an edited copy of an image |
+| `media.deleted` | Media | A file is deleted from the library |
+| `form.submitted` | Forms | A visitor submits a form |
+| `newsletter.subscribed` | Newsletter | A subscription becomes active |
+| `newsletter.unsubscribed` | Newsletter | A subscriber unsubscribes |
+| `campaign.sent` | Newsletter | A campaign has been sent |
+| `event.rsvp` | Events | Someone registers for an event |
+| `user.registered` | Members | A site member registers |
+| `ping` | - | Test event sent from the admin UI |
+
+Saving a post or page that is already published fires nothing.
+
+## Delivery and Retries
+
+Each event becomes one background job per subscribed endpoint. With
+[cron](going-to-production.md#4-cron) running, jobs start within a minute; without it, right after
+the response to the request that caused the event.
+
+A delivery counts as successful when the endpoint answers with a 2xx status within 10 seconds.
+Otherwise it is tried again after 1 minute, 5 minutes, 30 minutes and 2 hours, then listed as failed
+under **Admin > Background Jobs**, where it can be started again. Every attempt carries the same
+`delivery_id`. An endpoint can receive the same delivery twice, for instance when it did the work but
+answered too late, so receivers should ignore an ID they have already handled.
 
 ## Payload Format
 
@@ -95,7 +117,7 @@ Every delivery sends a JSON body:
 }
 ```
 
-The `data` object shape depends on the event. The `delivery_id` is a UUID generated per delivery for idempotency.
+The `data` object shape depends on the event. The `delivery_id` is the same for every attempt of one delivery.
 
 ## Signature Verification
 
@@ -127,26 +149,25 @@ Always use `hash_equals()` to prevent timing attacks.
 
 ## Dispatching Events from Your Module
 
-Call `WebhookDispatcher::dispatch()` anywhere in your module code:
+Declare the event in your `module.json`, which also adds it to the subscription form:
 
-```php
-use App\Modules\Webhooks\WebhookDispatcher;
-
-// After publishing a post
-WebhookDispatcher::dispatch('post.published', [
-    'id'     => $post['id'],
-    'title'  => $post['title'],
-    'slug'   => $post['slug'],
-    'status' => 'published',
-]);
+```json
+"events": { "invoice.paid": "Invoice Paid" }
 ```
 
-The dispatcher finds all enabled endpoints subscribed to the event, delivers to each via cURL, and logs the result. Delivery happens synchronously within the request but is non-blocking on failure.
+Then dispatch it once the change is saved:
 
-See [examples/dispatching-webhooks.php](../examples/dispatching-webhooks.php) for a complete example.
+```php
+use App\CMS\Hooks;
+
+Hooks::dispatch('invoice.paid', ['id' => $invoice['id'], 'number' => $invoice['number']]);
+```
+
+Your module does not need to know whether Webhooks is installed. See
+[Events, Jobs and Scheduled Tasks](module-system.md#events-jobs-and-scheduled-tasks) and
+[examples/dispatching-webhooks.php](../examples/dispatching-webhooks.php).
 
 ## Notes
 
-- Delivery timeout is 10 seconds per endpoint. Slow endpoints will delay the response to your user. For high-traffic sites, consider dispatching via a queue.
-- The `ping` event is only sent via the admin test button and is never triggered by a real CMS event.
-- Logs are retained indefinitely. Old entries accumulate until manually cleared.
+- The `ping` event is only sent by the admin test button. It is sent at once and not retried.
+- Logs are retained indefinitely, one row per attempt. Old entries accumulate until manually cleared.

@@ -1,12 +1,17 @@
 {
     "name": "Newsletter",
     "slug": "newsletter",
-    "version": "0.0.5",
+    "version": "0.0.6",
     "description": "Subscriber list management, segments, scheduled campaigns, and open/click tracking",
     "author": "Vertext",
     "category": "Communication",
-    "requires": { "vertext": ">=0.0.7" },
+    "requires": { "vertext": ">=0.1.9" },
     "nav_routes": [],
+    "events": {
+        "newsletter.subscribed": "Newsletter Subscribed",
+        "newsletter.unsubscribed": "Newsletter Unsubscribed",
+        "campaign.sent": "Campaign Sent"
+    },
     "nav": {
         "label":      "Newsletter",
         "icon":       "pi-mail",

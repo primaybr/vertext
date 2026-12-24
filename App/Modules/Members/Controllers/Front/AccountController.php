@@ -355,15 +355,10 @@ class AccountController extends Controller
 
     private function dispatchRegisteredWebhook(array $user): void
     {
-        if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-            try {
-                \App\Modules\Webhooks\WebhookDispatcher::dispatch('user.registered', [
-                    'user_id' => (string) $user['id'],
-                    'name'    => (string) $user['name'],
-                    'email'   => (string) $user['email'],
-                ]);
-            } catch (\Throwable $e) {
-            }
-        }
+        \App\CMS\Hooks::dispatch('user.registered', [
+            'user_id' => (string) $user['id'],
+            'name'    => (string) $user['name'],
+            'email'   => (string) $user['email'],
+        ]);
     }
 }

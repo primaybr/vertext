@@ -4,83 +4,93 @@ declare(strict_types=1);
 
 namespace App\Modules\Webhooks;
 
+use App\CMS\Hooks;
+use App\CMS\Jobs;
 use Core\Model;
 
 /**
- * Dispatches outgoing webhooks to subscribed endpoints.
+ * Sends CMS events to the subscribed endpoints.
  *
- * Usage from any module:
- *   if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
- *       \App\Modules\Webhooks\WebhookDispatcher::dispatch('post.published', $payload);
- *   }
+ * Every event dispatched through App\CMS\Hooks arrives in onEvent(), which queues
+ * one background job per endpoint. A delivery that does not get a 2xx answer is
+ * tried again with growing pauses, always under the same delivery_id.
  */
 class WebhookDispatcher
 {
-    /** Events available for subscription. */
-    public const EVENTS = [
-        'post.published'   => 'Post Published',
-        'post.deleted'     => 'Post Deleted',
-        'page.published'   => 'Page Published',
-        'page.deleted'     => 'Page Deleted',
-        'media.uploaded'   => 'Media Uploaded',
-        'media.deleted'    => 'Media Deleted',
-        'form.submitted'          => 'Form Submitted',
-        'newsletter.subscribed'   => 'Newsletter Subscribed',
-        'newsletter.unsubscribed' => 'Newsletter Unsubscribed',
-        'campaign.sent'           => 'Campaign Sent',
-        'event.rsvp'              => 'Event RSVP',
-        'user.registered'         => 'Site Member Registered',
-        'ping'                    => 'Ping (test)',
-    ];
+    /** Not dispatched by the CMS; sent by the "Test" button only. */
+    private const PING = 'ping';
+
+    /** @return array<string, string> Events an endpoint can subscribe to: name => label */
+    public static function events(): array
+    {
+        return Hooks::events();
+    }
+
+    /** Listener for every event ("*" in module.json). */
+    public static function onEvent(array $payload, string $event): void
+    {
+        self::dispatch($event, $payload);
+    }
 
     /**
-     * Dispatch an event to all enabled endpoints subscribed to it.
+     * Queue an event for all enabled endpoints subscribed to it. Modules should
+     * call App\CMS\Hooks::dispatch() instead, which also reaches other listeners.
      */
     public static function dispatch(string $event, array $payload): void
     {
-        try {
-            $endpoints = (new Model('webhook_endpoints'))
-                ->where('enabled', 1)
-                ->get() ?: [];
-        } catch (\Throwable) {
-            return;
-        }
+        $endpoints = (new Model('webhook_endpoints'))->select('id, events')->where('enabled', 1)->get() ?: [];
 
-        foreach ($endpoints as $ep) {
-            $events = json_decode($ep['events'] ?? '[]', true) ?: [];
-            if (!in_array($event, $events, true) && $event !== 'ping') {
+        foreach ($endpoints as $endpoint) {
+            if (!in_array($event, json_decode($endpoint['events'] ?? '[]', true) ?: [], true)) {
                 continue;
             }
-            self::deliver($ep, $event, $payload);
+            Jobs::push('webhooks.deliver', [
+                'endpoint_id' => (string) $endpoint['id'],
+                'delivery_id' => self::newDeliveryId(),
+                'event'       => $event,
+                'data'        => $payload,
+            ]);
         }
     }
 
-    /**
-     * Dispatch to a specific endpoint regardless of subscription (used for test ping).
-     */
-    public static function dispatchToEndpoint(string $endpointId, string $event, array $payload): array
+    /** Job handler: one delivery attempt. Throws when it failed, so that it is retried. */
+    public static function deliverJob(array $job): void
     {
-        try {
-            $ep = (new Model('webhook_endpoints'))->where('id', $endpointId)->get(1);
-        } catch (\Throwable) {
-            return ['success' => false, 'message' => 'Endpoint not found.'];
+        $endpoint = (new Model('webhook_endpoints'))->where('id', $job['endpoint_id'])->where('enabled', 1)->get(1);
+        if (!$endpoint) {
+            return; // deleted or switched off since the event
         }
 
-        if (!$ep) {
-            return ['success' => false, 'message' => 'Endpoint not found.'];
+        $result = self::deliver($endpoint, $job['event'], $job['data'], $job['delivery_id']);
+        if (!$result['success']) {
+            throw new \RuntimeException(
+                "\"{$endpoint['name']}\": " . ($result['response_code'] > 0 ? "HTTP {$result['response_code']}" : 'no response')
+            );
         }
-
-        return self::deliver($ep, $event, $payload);
     }
 
-    private static function deliver(array $ep, string $event, array $payload): array
+    /** Send the test event to one endpoint and wait for the answer. */
+    public static function ping(string $endpointId, array $payload): array
     {
-        $deliveryId = bin2hex(random_bytes(8));
-        $body       = json_encode([
+        $endpoint = (new Model('webhook_endpoints'))->where('id', $endpointId)->get(1);
+
+        return $endpoint
+            ? self::deliver($endpoint, self::PING, $payload, self::newDeliveryId())
+            : ['success' => false, 'response_code' => 0, 'duration_ms' => 0];
+    }
+
+    private static function newDeliveryId(): string
+    {
+        return bin2hex(random_bytes(8));
+    }
+
+    private static function deliver(array $ep, string $event, array $payload, string $deliveryId): array
+    {
+        $body = json_encode([
             'event'       => $event,
             'delivery_id' => $deliveryId,
             'data'        => $payload,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 
         $sig = 'sha256=' . hash_hmac('sha256', $body, $ep['secret'] ?? '');
 

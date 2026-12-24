@@ -54,6 +54,8 @@ abstract class BaseController extends Controller
             $this->flash('error', 'The "' . $this->module . '" module is currently disabled.');
             $this->redirect($this->baseUrl . '/admin/dashboard');
         }
+
+        \App\CMS\Scheduler::runAfterResponse();
     }
 
     /** Render admin page: pre-render content into base layout */

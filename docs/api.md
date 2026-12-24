@@ -58,6 +58,12 @@ Note for Apache + FastCGI setups: `Public/.htaccess` forwards the
 `Authorization` header to PHP (`RewriteRule ... [E=HTTP_AUTHORIZATION:...]`).
 Keep that rule if you customize the rewrite rules.
 
+### Scopes
+
+A key can carry scopes, chosen when it is created. The endpoints listed above never need one. An
+endpoint that does answers `401` without a key and `403` when the key lacks the scope. Scopes come
+from the enabled modules; keys created before 0.1.9 have none and stay read-only.
+
 ## Rate limiting
 
 Fixed 60-second windows, tracked in the `api_rate_windows` table:

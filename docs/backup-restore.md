@@ -70,6 +70,8 @@ overwritten; nothing is deleted first).
 ## What's not backed up
 
 - `Cache/` - regenerable, not included
+- Login sessions, background jobs and scheduler state - a restored job would send its webhook a
+  second time. Jobs waiting at the time of the backup are not carried over.
 - Application source code - this backs up your data and config, not your Vertext install itself;
   that comes from your own git checkout/deployment
 

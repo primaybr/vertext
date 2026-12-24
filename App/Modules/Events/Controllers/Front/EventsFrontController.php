@@ -191,17 +191,13 @@ class EventsFrontController extends Controller
         EventHelper::syncRsvpCount((string) $event['id']);
         $this->sendRsvpEmail($event, $rsvp);
 
-        if (\App\CMS\ModuleLoader::isEnabled('webhooks')) {
-            try {
-                \App\Modules\Webhooks\WebhookDispatcher::dispatch('event.rsvp', [
-                    'event_id'    => (string) $event['id'],
-                    'event_slug'  => (string) $event['slug'],
-                    'event_title' => (string) $event['title'],
-                    'attendee'    => ['name' => $name, 'email' => $email, 'status' => $status, 'ticket' => $ticket],
-                    'rsvp_count'  => EventHelper::confirmedCount((string) $event['id']),
-                ]);
-            } catch (\Throwable) {}
-        }
+        \App\CMS\Hooks::dispatch('event.rsvp', [
+            'event_id'    => (string) $event['id'],
+            'event_slug'  => (string) $event['slug'],
+            'event_title' => (string) $event['title'],
+            'attendee'    => ['name' => $name, 'email' => $email, 'status' => $status, 'ticket' => $ticket],
+            'rsvp_count'  => EventHelper::confirmedCount((string) $event['id']),
+        ]);
 
         $message = $status === 'confirmed'
             ? 'You are registered! A confirmation email is on its way.'

@@ -25,7 +25,7 @@ class Database
         'lifetime'                   => 3600,
         'directory'                  => 'database',
         'ignore_on_calc_found_rows'  => true,
-        'exclude_tables'             => ['sessions', 'cache', 'migrations', 'audit_logs'],
+        'exclude_tables'             => ['sessions', 'cache', 'migrations', 'audit_logs', 'jobs', 'scheduler_tasks'],
         'cacheable_queries'          => ['SELECT', 'SHOW', 'DESCRIBE', 'EXPLAIN'],
     ];
 

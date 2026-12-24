@@ -1,17 +1,18 @@
 {
     "name":        "Media",
     "slug":        "media",
-    "version":     "0.0.7",
+    "version":     "0.0.8",
     "description": "General-purpose media library: image upload, management, and picker for use by other modules",
     "author":      "Vertext",
     "category":    "Media",
-    "requires":    { "vertext": ">=0.0.1" },
+    "requires":    { "vertext": ">=0.1.9" },
     "assets": {
         "admin": {
             "css": ["css/media.css"],
             "js":  ["js/media.js"]
         }
     },
+    "events": { "media.uploaded": "Media Uploaded", "media.deleted": "Media Deleted" },
     "nav": {
         "label":      "Media",
         "icon":       "pi-image",

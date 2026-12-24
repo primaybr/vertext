@@ -324,6 +324,8 @@
                                 if (action === 'delete') {
                                     var row = btn.closest('tr');
                                     if (row) row.remove();
+                                } else if (action === 'refresh') {
+                                    refreshPageData();
                                 }
                                 // data-gen-id (or any future button opting into this) lets a
                                 // page-specific listener re-sync just the affected row without
@@ -370,6 +372,43 @@
                 if (icon) icon.className = isText ? 'pi pi-eye' : 'pi pi-eye-off';
             });
         });
+    }
+
+    // Bring the lists on this page up to date after a change made over AJAX.
+    function refreshPageData() {
+        // Prefer VtxDataTable.reload() when a table is registered; else DOMParser fallback
+        var dt = Vtx.getInstance('table');
+        if (dt) {
+            dt.reload();
+        } else {
+            VtxAjax.get(window.location.href, function (ok2, html) {
+                if (!ok2) return;
+                var doc     = new DOMParser().parseFromString(html, 'text/html');
+
+                // Pages with several tables opt panels in by id - "the first
+                // table on the page" would refresh the wrong one there.
+                var refreshable = document.querySelectorAll('[data-ajax-refreshable][id]');
+                if (refreshable.length) {
+                    refreshable.forEach(function (el) {
+                        var fresh = doc.getElementById(el.id);
+                        if (fresh) el.innerHTML = fresh.innerHTML;
+                    });
+                    return;
+                }
+
+                var newBody = doc.querySelector('table.vtx-table tbody');
+                var curBody = document.querySelector('table.vtx-table tbody');
+                if (newBody && curBody) {
+                    curBody.innerHTML = newBody.innerHTML;
+                } else {
+                    // Empty state to first item: no table in DOM yet; swap identified panels
+                    document.querySelectorAll('[id].vtx-panel').forEach(function (panel) {
+                        var fresh = doc.getElementById(panel.id);
+                        if (fresh) panel.innerHTML = fresh.innerHTML;
+                    });
+                }
+            });
+        }
     }
 
     function initFormModal() {
@@ -454,41 +493,9 @@
                 if (ok && res && res.success) {
                     window.vtxFormModalClose();
                     Phuse.toast(msg, 'success');
-                    document.dispatchEvent(new CustomEvent('vtx:crud:success', { detail: { action: 'save' } }));
+                    document.dispatchEvent(new CustomEvent('vtx:crud:success', { detail: { action: 'save', response: res } }));
                     if (res.redirect) { window.location.href = res.redirect; return; }
-                    // Prefer VtxDataTable.reload() when a table is registered; else DOMParser fallback
-                    var dt = Vtx.getInstance('table');
-                    if (dt) {
-                        dt.reload();
-                    } else {
-                        VtxAjax.get(window.location.href, function (ok2, html) {
-                            if (!ok2) return;
-                            var doc     = new DOMParser().parseFromString(html, 'text/html');
-
-                            // Pages with several tables opt panels in by id - "the first
-                            // table on the page" would refresh the wrong one there.
-                            var refreshable = document.querySelectorAll('[data-ajax-refreshable][id]');
-                            if (refreshable.length) {
-                                refreshable.forEach(function (el) {
-                                    var fresh = doc.getElementById(el.id);
-                                    if (fresh) el.innerHTML = fresh.innerHTML;
-                                });
-                                return;
-                            }
-
-                            var newBody = doc.querySelector('table.vtx-table tbody');
-                            var curBody = document.querySelector('table.vtx-table tbody');
-                            if (newBody && curBody) {
-                                curBody.innerHTML = newBody.innerHTML;
-                            } else {
-                                // Empty state → first item: no table in DOM yet; swap identified panels
-                                document.querySelectorAll('[id].vtx-panel').forEach(function (panel) {
-                                    var fresh = doc.getElementById(panel.id);
-                                    if (fresh) panel.innerHTML = fresh.innerHTML;
-                                });
-                            }
-                        });
-                    }
+                    refreshPageData();
                 } else {
                     Phuse.toast(msg, 'error');
                 }

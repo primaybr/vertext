@@ -26,8 +26,13 @@ class ModuleLoader
      */
     private const ALWAYS_GLOBAL_FRONT_MODULES = ['theme-customizer', 'forms', 'newsletter'];
 
+    /** Sidebar heading for modules that do not set nav.section */
+    private const DEFAULT_SECTION = 'Modules';
+
     /** Per-request cache: null = not loaded yet */
     private static ?array $enabled            = null;
+    private static array  $manifests          = [];
+    private static array  $directories        = [];
     private static ?array $navItems           = null;
     private static ?array $assets             = null;
     private static ?array $frontAssetsByModule = null;
@@ -47,25 +52,26 @@ class ModuleLoader
 
             self::$enabled  = array_column($rows, 'slug');
             self::$navItems = [];
+            self::$manifests = self::$directories = [];
 
             $modulesDir = ROOT . 'App' . DS . 'Modules' . DS;
             foreach ($rows as $row) {
-                $dir = $row['directory'] ?? '';
-                if (!$dir || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $dir)) {
+                $slug = (string) ($row['slug'] ?? '');
+                $dir  = $row['directory'] ?? '';
+                if ($slug === '' || !$dir || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $dir)) {
                     continue;
                 }
 
                 $manifestFile = $modulesDir . $dir . DS . 'module.json';
-                if (!file_exists($manifestFile)) {
-                    continue;
+                $manifest     = file_exists($manifestFile) ? json_decode(file_get_contents($manifestFile), true) : null;
+                if (is_array($manifest)) {
+                    self::$manifests[$slug]   = $manifest;
+                    self::$directories[$slug] = $dir;
                 }
+            }
 
-                $manifest = json_decode(file_get_contents($manifestFile), true);
-                if (!is_array($manifest) || empty($manifest['nav'])) {
-                    continue;
-                }
-
-                $nav = $manifest['nav'];
+            foreach (self::$manifests as $slug => $manifest) {
+                $nav = $manifest['nav'] ?? [];
                 if (empty($nav['label']) || empty($nav['path'])) {
                     continue;
                 }
@@ -89,28 +95,17 @@ class ModuleLoader
                     'label'      => (string) $nav['label'],
                     'icon'       => (string) ($nav['icon'] ?? 'pi-circle'),
                     'path'       => (string) $nav['path'],
-                    'active'     => (string) ($nav['active'] ?? $row['slug']),
+                    'active'     => (string) ($nav['active'] ?? $slug),
                     'permission' => (string) ($nav['permission'] ?? ''),
+                    'section'    => (string) ($nav['section'] ?? '') ?: self::DEFAULT_SECTION,
                     'subnav'     => $subnav,
                 ];
             }
             // Build module asset URL paths (css/js relative to assetsUrl)
             self::$assets              = ['css' => [], 'js' => []];
             self::$frontAssetsByModule = [];
-            foreach ($rows as $assetRow) {
-                $assetDir  = $assetRow['directory'] ?? '';
-                $assetSlug = $assetRow['slug']      ?? '';
-                if (!$assetDir || !preg_match('/^[A-Za-z][A-Za-z0-9_]*$/', $assetDir) || !$assetSlug) {
-                    continue;
-                }
-
-                $assetManifestFile = $modulesDir . $assetDir . DS . 'module.json';
-                if (!file_exists($assetManifestFile)) {
-                    continue;
-                }
-
-                $assetManifest = json_decode(file_get_contents($assetManifestFile), true);
-                $ver           = rawurlencode($assetManifest['version'] ?? '1');
+            foreach (self::$manifests as $assetSlug => $assetManifest) {
+                $ver = rawurlencode($assetManifest['version'] ?? '1');
 
                 $adminAssets = $assetManifest['assets']['admin'] ?? [];
                 foreach ((array) ($adminAssets['css'] ?? []) as $p) {
@@ -143,6 +138,8 @@ class ModuleLoader
         } catch (\Exception) {
             // If DB is unavailable, allow everything (install/setup state)
             self::$enabled              = [];
+            self::$manifests            = [];
+            self::$directories          = [];
             self::$navItems             = [];
             self::$assets               = ['css' => [], 'js' => []];
             self::$frontAssetsByModule  = [];
@@ -170,9 +167,35 @@ class ModuleLoader
         return self::$enabled ?? [];
     }
 
+    /** @return array<string, array> module.json of every enabled module, by slug */
+    public static function manifests(): array
+    {
+        self::load();
+        return self::$manifests;
+    }
+
+    /**
+     * Turn a handler named in a manifest ("Class::method", relative to the module's
+     * own namespace) into a callable. A manifest can only name its module's own code.
+     *
+     * @throws \RuntimeException when the module is not enabled or has no such method
+     */
+    public static function handler(string $slug, string $spec): callable
+    {
+        self::load();
+        $dir      = self::$directories[$slug] ?? null;
+        $callable = "App\\Modules\\{$dir}\\{$spec}";
+
+        if ($dir === null || preg_match('/^\w+(\\\\\w+)*::\w+$/', $spec) !== 1 || !is_callable($callable)) {
+            throw new \RuntimeException("Module \"{$slug}\" has no handler \"{$spec}\".");
+        }
+
+        return $callable;
+    }
+
     /**
      * Return nav items declared in each enabled module's module.json.
-     * Each entry: ['label', 'icon', 'path', 'active', 'permission']
+     * Each entry: ['label', 'icon', 'path', 'active', 'permission', 'section', 'subnav']
      */
     public static function navItems(): array
     {
@@ -205,6 +228,21 @@ class ModuleLoader
         }
 
         return $visible;
+    }
+
+    /**
+     * navItemsFor() grouped by nav.section, the default section first.
+     *
+     * @return array<string, list<array>>
+     */
+    public static function navSectionsFor(callable $can): array
+    {
+        $sections = [self::DEFAULT_SECTION => []];
+        foreach (self::navItemsFor($can) as $item) {
+            $sections[$item['section']][] = $item;
+        }
+
+        return array_filter($sections);
     }
 
     /**

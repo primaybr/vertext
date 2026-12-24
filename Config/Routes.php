@@ -127,6 +127,7 @@ $router->post('/admin/translations/add-locale',  'Admin\TranslationsController',
 
 // -- API Keys ------------------------------------------------------------------
 $router->get('/admin/api-keys',                              'Admin\ApiKeysController', 'index');
+$router->get('/admin/api-keys/form',                         'Admin\ApiKeysController', 'createForm');
 $router->post('/admin/api-keys/store',                       'Admin\ApiKeysController', 'store');
 $router->post('/admin/api-keys/([a-zA-Z0-9\-]+)/revoke',     'Admin\ApiKeysController', 'revoke');
 $router->post('/admin/api-keys/([a-zA-Z0-9\-]+)/delete',     'Admin\ApiKeysController', 'delete');
@@ -145,6 +146,11 @@ $router->get('/admin/audit-log',             'Admin\AuditController', 'index');
 // -- Error Logs ----------------------------------------------------------------
 $router->get('/admin/logs',                             'Admin\LogsController', 'index');
 $router->post('/admin/logs/clear',                      'Admin\LogsController', 'clear');
+
+// -- Background Jobs -----------------------------------------------------------
+$router->get('/admin/jobs',                             'Admin\JobsController', 'index');
+$router->post('/admin/jobs/([a-zA-Z0-9\-]+)/retry',     'Admin\JobsController', 'retry');
+$router->post('/admin/jobs/([a-zA-Z0-9\-]+)/delete',    'Admin\JobsController', 'delete');
 
 // -- Settings ------------------------------------------------------------------
 $router->get('/admin/settings',              'Admin\SettingsController', 'index');

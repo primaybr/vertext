@@ -98,6 +98,13 @@
       </a>
       <?php endif; ?>
 
+      <?php if (\App\CMS\Auth::can('settings.manage')): ?>
+      <a href="{{baseUrl}}/admin/jobs"
+         class="vtx-nav-link {% if activeMenu == 'jobs' %}active{% endif %}">
+        <i class="pi pi-refresh"></i> Background Jobs
+      </a>
+      <?php endif; ?>
+
       <?php if (\App\CMS\Auth::can('api.manage')): ?>
       <a href="{{baseUrl}}/admin/api-keys"
          class="vtx-nav-link {% if activeMenu == 'api-keys' %}active{% endif %}">
@@ -112,9 +119,8 @@
       </a>
       <?php endif; ?>
 
-      <?php $__moduleNav = \App\CMS\ModuleLoader::navItemsFor([\App\CMS\Auth::class, 'can']); ?>
-      <?php if (!empty($__moduleNav)): ?>
-      <div class="vtx-nav-section">Modules</div>
+      <?php foreach (\App\CMS\ModuleLoader::navSectionsFor([\App\CMS\Auth::class, 'can']) as $__section => $__moduleNav): ?>
+      <div class="vtx-nav-section"><?php echo htmlspecialchars($__section); ?></div>
       <?php foreach ($__moduleNav as $__navItem):
             $__isGroupActive = str_starts_with(($activeMenu ?? ''), $__navItem['active']);
             $__hasSubnav     = !empty($__navItem['subnav']);
@@ -152,7 +158,7 @@
         </a>
         <?php endif; ?>
       <?php endforeach; ?>
-      <?php endif; ?>
+      <?php endforeach; ?>
 
       <div class="vtx-nav-divider"></div>
 

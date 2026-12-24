@@ -24,37 +24,17 @@
         }
     });
 
-    /* -- admin/api_keys/index.php: create-key prompt, copy-to-clipboard -- */
+    /* -- admin/api_keys/index.php: show the new key once, copy-to-clipboard -- */
     (function () {
-        var createBtn = document.getElementById('ak-create-btn');
-        if (createBtn) {
-            createBtn.addEventListener('click', function () {
-                window.vtxPromptModal({
-                    title: 'New API Key',
-                    message: 'Name for the new API key (e.g. "Mobile app", "Zapier"):',
-                    placeholder: 'Key name',
-                    confirmLabel: 'Create',
-                    onConfirm: function (name) {
-                        var fd = new FormData();
-                        fd.append('csrf_token', createBtn.dataset.csrf);
-                        fd.append('name', name);
-                        fetch(window.VTX_BASE_URL + '/admin/api-keys/store', {
-                            method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                        })
-                        .then(function (r) { return r.json(); })
-                        .then(function (res) {
-                            if (!res.success) { Phuse.toast(res.message || 'Failed.', 'error'); return; }
-                            document.getElementById('ak-reveal-key').textContent = res.key;
-                            document.getElementById('ak-reveal').style.display = '';
-                            Phuse.toast(res.message, 'success');
-                            // Show the new row without losing the revealed key: append to table lazily
-                            // (full list refresh happens on next navigation)
-                        })
-                        .catch(function () { Phuse.toast('Network error.', 'error'); });
-                    }
-                });
-            });
-        }
+        var reveal = document.getElementById('ak-reveal');
+        if (!reveal) return;
+
+        document.addEventListener('vtx:crud:success', function (e) {
+            var res = e.detail.response;
+            if (!res || !res.key) return;
+            document.getElementById('ak-reveal-key').textContent = res.key;
+            reveal.style.display = '';
+        });
 
         var copyBtn = document.getElementById('ak-copy-btn');
         if (copyBtn) {

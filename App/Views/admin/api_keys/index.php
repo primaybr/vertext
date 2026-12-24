@@ -4,10 +4,11 @@
     <h1 class="vtx-page-title"><i class="pi pi-key me-2 text-primary"></i>API Keys</h1>
     <p class="vtx-page-desc">
       Bearer tokens for the REST API at <code><?php echo htmlspecialchars($siteUrl); ?>/api/v1/</code>.
-      Public GET endpoints work without a key; a key raises your rate limit from 30 to 100 requests/minute.
+      Public GET endpoints work without a key; a key raises your rate limit from 30 to 100 requests/minute,
+      and its scopes decide which other endpoints it may use.
     </p>
   </div>
-  <button type="button" class="btn btn-primary" id="ak-create-btn" data-csrf="{{csrf_token}}">
+  <button type="button" class="btn btn-primary" data-form-url="{{baseUrl}}/admin/api-keys/form" data-form-title="New API Key">
     <i class="pi pi-plus me-1"></i> New Key
   </button>
 </div>
@@ -30,7 +31,7 @@
   </div>
 </div>
 
-<div class="vtx-panel">
+<div class="vtx-panel" id="ak-list" data-ajax-refreshable>
   <?php if (empty($keys)): ?>
   <div class="vtx-empty">
     <div class="vtx-empty-ico"><i class="pi pi-key"></i></div>
@@ -39,11 +40,12 @@
   </div>
   <?php else: ?>
   <div class="vtx-table-wrap">
-    <table class="vtx-table" data-vtx-table>
+    <table class="vtx-table">
       <thead>
         <tr>
           <th>Name</th>
           <th>Status</th>
+          <th>Scopes</th>
           <th>Last Used</th>
           <th>Created</th>
           <th style="width:110px;"></th>
@@ -60,6 +62,7 @@
             <span class="vtx-tag success">Active</span>
             <?php endif; ?>
           </td>
+          <td class="cell-muted"><?php echo htmlspecialchars(implode(', ', json_decode($key['scopes'] ?? '[]', true) ?: []) ?: 'Read only'); ?></td>
           <td class="cell-muted">
             <?php echo !empty($key['last_used_at']) ? date('M j, Y H:i', strtotime($key['last_used_at'])) : 'Never'; ?>
           </td>
@@ -76,7 +79,8 @@
                       data-confirm-title="Revoke Key"
                       data-confirm-message="Revoke &quot;<?php echo htmlspecialchars($key['name']); ?>&quot;? Requests using it will fail immediately."
                       data-confirm-label="Revoke"
-                      data-confirm-class="btn-danger">
+                      data-confirm-class="btn-danger"
+                      data-confirm-ajax="true" data-confirm-action="refresh">
                 <i class="pi pi-minus-circle"></i>
               </button>
               <?php endif; ?>

@@ -6,6 +6,7 @@ namespace App\Modules\Pages\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\Modules\Pages\PageEvents;
 
 /**
  * Static pages CRUD.
@@ -122,6 +123,9 @@ class PagesController extends BaseController
 
         Auth::audit('page.create', 'pages', $id, ['title' => $title]);
         \App\CMS\PageCache::flushPages();
+        if ($status === 'published') {
+            PageEvents::published(['id' => $id, 'title' => $title, 'slug' => $slug]);
+        }
         $this->json(['success' => true, 'message' => "Page \"{$title}\" created."]);
     }
 
@@ -157,6 +161,9 @@ class PagesController extends BaseController
         }
 
         $existing = $this->db('pages')->where('id', $id)->whereNull('deleted_at')->get(1);
+        if (!$existing) {
+            $this->json(['success' => false, 'message' => 'Page not found.'], 404);
+        }
         $rawSlug  = trim($this->input->post('slug', false) ?? '');
         $newSlug  = $rawSlug ? $this->makeSlug($rawSlug) : null;
         if ($newSlug && $newSlug !== ($existing['slug'] ?? '')) {
@@ -206,6 +213,9 @@ class PagesController extends BaseController
 
         Auth::audit('page.update', 'pages', $id, ['title' => $title]);
         \App\CMS\PageCache::flushPages();
+        if ($status === 'published' && $existing['status'] !== 'published') {
+            PageEvents::published($data + $existing);
+        }
         $response = ['success' => true, 'message' => 'Page updated.'];
         if ($revisionError) {
             $response['_revision_error'] = $revisionError;
@@ -218,13 +228,17 @@ class PagesController extends BaseController
         $this->requirePermission('pages.delete');
         $this->validateCsrf();
 
-        $this->db('pages')->where('id', $id)->whereNull('deleted_at')->update([
+        $page    = $this->db('pages')->select('id, title, slug')->where('id', $id)->get(1);
+        $deleted = $this->db('pages')->where('id', $id)->whereNull('deleted_at')->update([
             'deleted_at' => date('Y-m-d H:i:s'),
             'deleted_by' => $this->currentUser['id'],
         ]);
 
         Auth::audit('page.delete', 'pages', $id);
         \App\CMS\PageCache::flushPages();
+        if ($deleted > 0) {
+            PageEvents::deleted($page);
+        }
         $this->json(['success' => true, 'message' => 'Page deleted.']);
     }
 

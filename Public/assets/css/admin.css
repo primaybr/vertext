@@ -623,6 +623,51 @@
 .vtx-tag.gray::before                              { background: #64748B; }
 .vtx-tag.purple::before                            { background: #7C3AED; }
 
+/* -- Filter Tabs ------------------------------------------------ */
+.vtx-filter-tabs {
+    display: flex;
+    gap: .25rem;
+    padding: .625rem 1rem;
+    border-bottom: 1px solid var(--ps-border);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.vtx-filter-tabs::-webkit-scrollbar { display: none; }
+
+.vtx-filter-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .3125rem .75rem;
+    border-radius: 20px;
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--ps-text-secondary);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .12s, color .12s;
+}
+
+.vtx-filter-tab:hover {
+    background: var(--ps-bg-surface);
+    color: var(--ps-text-primary);
+    text-decoration: none;
+}
+
+.vtx-filter-tab.active {
+    background: rgba(var(--ps-primary-rgb, 30, 58, 95), .10);
+    color: var(--ps-primary);
+}
+
+.vtx-filter-tab .count {
+    background: var(--ps-bg-subtle);
+    border-radius: 20px;
+    padding: 0 .4rem;
+    font-size: .6875rem;
+    font-weight: 600;
+}
+
 /* -- Icon Buttons ---------------------------------------------- */
 .vtx-btn-icon {
     display: inline-flex;

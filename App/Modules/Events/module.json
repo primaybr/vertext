@@ -1,14 +1,15 @@
 {
     "name": "Events",
     "slug": "events",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "description": "Event listings with calendar view and RSVP counter",
     "author": "Vertext",
     "category": "Content",
-    "requires": { "vertext": ">=0.0.7" },
+    "requires": { "vertext": ">=0.1.9" },
     "nav_routes": [
         { "label": "Events", "path": "/events", "icon": "pi-calendar" }
     ],
+    "events": { "event.rsvp": "Event RSVP" },
     "nav": {
         "label":      "Events",
         "icon":       "pi-calendar",

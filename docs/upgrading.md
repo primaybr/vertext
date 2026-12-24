@@ -38,6 +38,16 @@ are git-pull-based, and always require running pending migrations.
 
 ## Version-specific notes
 
+### Upgrading to 0.1.9
+
+- Run `php vertext migrate up`. Webhooks are not sent until the `jobs` table it creates exists.
+- Apply the pending updates in Admin > Modules.
+- Add the cron line from [Going to Production](going-to-production.md#4-cron).
+- Webhook endpoints subscribed to post, page or media events start receiving them. Earlier versions
+  offered these events but never sent them.
+- If your own module calls `WebhookDispatcher::dispatch()`, it keeps working and is now retried, but
+  its events are only offered for subscription once declared under `"events"` in its `module.json`.
+
 ### Upgrading to 0.1.8a
 
 - Run `php vertext migrate up`. It adds missing columns and the `audit.view` permission, which is

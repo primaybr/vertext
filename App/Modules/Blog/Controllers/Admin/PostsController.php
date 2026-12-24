@@ -6,6 +6,7 @@ namespace App\Modules\Blog\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\Modules\Blog\PostEvents;
 use App\CMS\ModuleLoader;
 
 /**
@@ -172,6 +173,9 @@ class PostsController extends BaseController
 
         Auth::audit('post.create', 'posts', $postId, ['title' => $title, 'status' => $status]);
         \App\CMS\PageCache::flushPages();
+        if ($status === 'published') {
+            PostEvents::published(['id' => $postId, 'title' => $title, 'slug' => $slug]);
+        }
         $this->json(['success' => true, 'message' => "Post \"{$title}\" created."]);
     }
 
@@ -304,6 +308,9 @@ class PostsController extends BaseController
 
         Auth::audit('post.update', 'posts', $id, ['status' => $status]);
         \App\CMS\PageCache::flushPages();
+        if ($status === 'published' && $existing['status'] !== 'published') {
+            PostEvents::published($data + $existing);
+        }
         $response = ['success' => true, 'message' => 'Post updated successfully.'];
         if ($revisionError) {
             $response['_revision_error'] = $revisionError;
@@ -318,13 +325,17 @@ class PostsController extends BaseController
         $this->requirePermission('posts.delete');
         $this->validateCsrf();
 
-        $this->db('posts')->where('id', $id)->whereNull('deleted_at')->update([
+        $post    = $this->db('posts')->select('id, title, slug')->where('id', $id)->get(1);
+        $deleted = $this->db('posts')->where('id', $id)->whereNull('deleted_at')->update([
             'deleted_at' => date('Y-m-d H:i:s'),
             'deleted_by' => $this->currentUser['id'],
         ]);
 
         Auth::audit('post.delete', 'posts', $id);
         \App\CMS\PageCache::flushPages();
+        if ($deleted > 0) {
+            PostEvents::deleted($post);
+        }
         $this->json(['success' => true, 'message' => 'Post moved to trash.']);
     }
 
@@ -351,6 +362,9 @@ class PostsController extends BaseController
         }
         $inClause = implode(',', $namedPlaceholders);
 
+        $before = $this->db('posts')->select('id, title, slug, status')
+            ->whereRaw("id IN ({$inClause})", $namedBinds)->whereNull('deleted_at')->get() ?: [];
+
         match ($action) {
             'publish' => $this->db('posts')
                 ->whereRaw("id IN ({$inClause})", $namedBinds)
@@ -367,6 +381,14 @@ class PostsController extends BaseController
         };
 
         Auth::audit('posts.bulk', 'posts', '', ['action' => $action, 'count' => count($ids)]);
+        \App\CMS\PageCache::flushPages();
+        foreach ($before as $post) {
+            if ($action === 'publish' && $post['status'] !== 'published') {
+                PostEvents::published($post);
+            } elseif ($action === 'delete') {
+                PostEvents::deleted($post);
+            }
+        }
         $this->json(['success' => true, 'message' => 'Bulk action applied.']);
     }
 

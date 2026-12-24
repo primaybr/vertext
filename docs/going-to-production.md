@@ -50,12 +50,23 @@ real visitor's.
 
 ## 4. Cron
 
-Nothing in Vertext currently requires a cron job. Newsletter scheduled campaigns, content
-scheduled/expired publishing, and login-rate-limit pruning are all processed lazily - triggered by
-the next relevant page load or admin visit, not a background scheduler. On a very low-traffic
-site this can mean a small delay between a scheduled time and when it's actually processed (the
-delay is bounded by how often *anyone* loads the relevant page), which is an acceptable trade-off
-for this release rather than requiring self-hosters to configure a cron job.
+Add one line to the crontab of the user your web server runs as, with the real path:
+
+```
+* * * * * cd /path/to/vertext && php vertext schedule:run
+```
+
+It publishes scheduled posts and pages, delivers webhooks, and runs whatever tasks your modules
+declare. **Admin > Background Jobs** shows whether it is running. On Windows, use Task Scheduler to
+run the same command every minute.
+
+Without cron, Vertext does this work in small portions while someone uses the admin, and right after
+a request that queued something. Visitors still see scheduled content on time, but retries, webhooks
+for scheduled posts and other timed work wait for the next admin visit. Use cron on any site that
+depends on them.
+
+Scheduled newsletter campaigns do not use cron yet: they are sent when an admin opens the Campaigns
+page.
 
 ## 5. Backups
 

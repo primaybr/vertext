@@ -46,7 +46,7 @@ class WebhooksController extends BaseController
 
         $this->adminRender('modules/webhooks/admin/webhooks/index', [
             'endpoints'      => $endpoints,
-            'availableEvents' => WebhookDispatcher::EVENTS,
+            'availableEvents' => WebhookDispatcher::events(),
         ], 'Webhooks', 'webhooks');
     }
 
@@ -57,7 +57,7 @@ class WebhooksController extends BaseController
         $vars = [
             'endpoint'        => null,
             'action'          => '{{baseUrl}}/admin/webhooks/store',
-            'availableEvents' => WebhookDispatcher::EVENTS,
+            'availableEvents' => WebhookDispatcher::events(),
             'generatedSecret' => bin2hex(random_bytes(20)),
             'isModal'         => $this->input->isAjax(),
         ];
@@ -127,10 +127,12 @@ class WebhooksController extends BaseController
             return;
         }
 
+        $subscribed = array_map('strval', json_decode($endpoint['events'] ?? '[]', true) ?: []);
         $vars = [
             'endpoint'        => $endpoint,
             'action'          => '{{baseUrl}}/admin/webhooks/' . $id . '/update',
-            'availableEvents' => WebhookDispatcher::EVENTS,
+            // A subscription to an event of a disabled module must survive the save
+            'availableEvents' => WebhookDispatcher::events() + array_combine($subscribed, $subscribed),
             'generatedSecret' => null,
             'isModal'         => $this->input->isAjax(),
         ];
@@ -246,7 +248,7 @@ class WebhooksController extends BaseController
             return;
         }
 
-        $result = WebhookDispatcher::dispatchToEndpoint($id, 'ping', [
+        $result = WebhookDispatcher::ping($id, [
             'test'      => true,
             'message'   => 'Test delivery from Vertext Webhooks',
             'timestamp' => date('c'),

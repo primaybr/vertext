@@ -340,6 +340,11 @@ class ModuleManager
 
         [$manifest, $modDir, $dirName] = $info;
 
+        $error = self::requirementError($manifest);
+        if ($error !== null) {
+            return ['success' => false, 'message' => "Cannot install: {$error}"];
+        }
+
         // Check module dependencies before attempting install
         $depCheck = self::checkModuleDeps($manifest);
         if (!$depCheck['ok']) {
@@ -471,9 +476,18 @@ class ModuleManager
                     $className = "App\\Modules\\{$dirName}\\Module";
 
                     if (class_exists($className) && is_a($className, ModuleInterface::class, true)) {
+                        $instance = new $className();
+
+                        // Optional duck-typed hook: a message here refuses the uninstall,
+                        // e.g. while the module holds records that must be kept
+                        $refusal = method_exists($instance, 'canUninstall') ? $instance->canUninstall($conn) : null;
+                        if (is_string($refusal) && $refusal !== '') {
+                            return ['success' => false, 'message' => $refusal];
+                        }
+
                         $conn->beginTransaction();
                         $inTransaction = true;
-                        (new $className())->uninstall($conn);
+                        $instance->uninstall($conn);
                         $conn->endTransaction();
                         $inTransaction = false;
                     }
@@ -491,6 +505,8 @@ class ModuleManager
             ->where('slug', $slug)
             ->whereQuery('is_core = FALSE')
             ->delete();
+
+        Jobs::forgetModule($slug);
 
         if ($dirName) {
             self::removeViews($slug);
@@ -556,6 +572,11 @@ class ModuleManager
         $update = self::checkForUpdate($manifest, $row['version'] ?? '0.0.0');
         if (!$update) {
             return ['success' => false, 'message' => "\"{$slug}\" is already up to date."];
+        }
+
+        $error = self::requirementError($manifest);
+        if ($error !== null) {
+            return ['success' => false, 'message' => "Cannot update: {$error}"];
         }
 
         if (!self::validDirName($dirName)) {
@@ -754,6 +775,38 @@ class ModuleManager
     }
 
     /**
+     * Why this server cannot run a module, from its requires.vertext (">=0.1.9",
+     * several conditions separated by commas) and requires.extensions
+     * (["bcmath"]), or null when it can.
+     */
+    public static function requirementError(array $manifest): ?string
+    {
+        foreach (array_filter(array_map('trim', explode(',', (string) ($manifest['requires']['vertext'] ?? '')))) as $condition) {
+            if (preg_match('/^(>=|<=|>|<|=)?\s*(\d+(?:\.\d+)*[a-z]?)$/', $condition, $m) !== 1) {
+                return "its version requirement \"{$condition}\" is not valid.";
+            }
+            if (!version_compare(self::comparableVersion(Version::APP), self::comparableVersion($m[2]), $m[1] ?: '=')) {
+                return "it needs Vertext {$condition}, this site runs " . Version::APP . '.';
+            }
+        }
+
+        $missing = array_filter(
+            (array) ($manifest['requires']['extensions'] ?? []),
+            static fn ($extension) => !extension_loaded((string) $extension)
+        );
+
+        return $missing === []
+            ? null
+            : 'the PHP extension(s) "' . implode('", "', $missing) . '" are not enabled on this server.';
+    }
+
+    /** Patch letters rank above the release they patch: 0.1.8a becomes 0.1.8.1, which version_compare() orders right. */
+    private static function comparableVersion(string $version): string
+    {
+        return (string) preg_replace_callback('/(?<=\d)[a-z]$/', static fn ($m) => '.' . (ord($m[0]) - 96), $version);
+    }
+
+    /**
      * Verify all module slugs listed in requires.modules are installed and enabled.
      * Returns ['ok' => bool, 'missing' => [slugs...]].
      */
@@ -781,7 +834,11 @@ class ModuleManager
     public static function statusChangeError(string $slug, string $newStatus): ?string
     {
         if ($newStatus === 'enabled') {
-            $info = self::findBySlug($slug);
+            $info  = self::findBySlug($slug);
+            $error = $info ? self::requirementError($info[0]) : null;
+            if ($error !== null) {
+                return "Cannot enable: {$error}";
+            }
             $deps = $info ? self::checkModuleDeps($info[0]) : ['ok' => true, 'missing' => []];
 
             return $deps['ok']

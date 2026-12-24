@@ -327,6 +327,9 @@ class MediaController extends BaseController
         }
 
         Auth::audit('media.upload', 'media_files', $id, ['original_name' => $file['name']]);
+        $this->dispatchEvent('media.uploaded', [
+            'id' => $id, 'filename' => $storedFilename, 'original_name' => basename($file['name']),
+        ]);
 
         $url          = $this->fileUrl($storedFilename);
         $thumbnailUrl = $thumbnailPath ? $this->fileUrl($thumbnailPath) : $url;
@@ -616,7 +619,7 @@ class MediaController extends BaseController
 
             if ($action === 'delete') {
                 $files = $this->db('media_files')
-                    ->select('id, filename, thumbnail_path')
+                    ->select('id, filename, original_name, thumbnail_path')
                     ->whereRaw("id IN ({$inSql})", $inBinds)
                     ->get() ?: [];
 
@@ -637,6 +640,9 @@ class MediaController extends BaseController
                     ->delete();
 
                 Auth::audit('media.bulk_delete', 'media_files', '', ['count' => $count]);
+                foreach ($files as $file) {
+                    $this->dispatchEvent('media.deleted', $file);
+                }
                 $this->json(['success' => true, 'message' => "{$count} file(s) deleted."]);
             }
         } catch (\Throwable $e) {
@@ -653,7 +659,7 @@ class MediaController extends BaseController
         $this->requirePermission('media.delete');
         $this->validateCsrf();
 
-        $file = $this->db('media_files')->select('filename, thumbnail_path')->where('id', $id)->get(1);
+        $file = $this->db('media_files')->select('id, filename, original_name, thumbnail_path')->where('id', $id)->get(1);
         if ($file) {
             $base = ROOT . 'Public' . DS . 'uploads' . DS . 'media' . DS;
             foreach (['filename', 'thumbnail_path'] as $col) {
@@ -665,6 +671,7 @@ class MediaController extends BaseController
                 }
             }
             $this->db('media_files')->where('id', $id)->delete();
+            $this->dispatchEvent('media.deleted', $file);
         }
 
         Auth::audit('media.delete', 'media_files', $id);
@@ -803,6 +810,10 @@ class MediaController extends BaseController
         ]);
 
         Auth::audit('media.image_edited', 'media_files', $newId, ['mode' => 'copy', 'source' => $id]);
+        $this->dispatchEvent('media.uploaded', [
+            'id' => $newId, 'filename' => $destFilename,
+            'original_name' => pathinfo((string) $file['original_name'], PATHINFO_FILENAME) . '-edited.' . $ext,
+        ]);
         $this->json(['success' => true, 'message' => 'Edited copy saved to the library.', 'id' => $newId]);
     }
 
@@ -905,6 +916,16 @@ class MediaController extends BaseController
     }
 
     // -- Helpers ----------------------------------------------------------------
+
+    /** @param array $file Row with id, filename and original_name */
+    private function dispatchEvent(string $event, array $file): void
+    {
+        \App\CMS\Hooks::dispatch($event, [
+            'id'            => (string) $file['id'],
+            'original_name' => (string) $file['original_name'],
+            'url'           => $this->fileUrl((string) $file['filename']),
+        ]);
+    }
 
     private function fileUrl(string $filename): string
     {

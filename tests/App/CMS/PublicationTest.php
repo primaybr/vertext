@@ -128,4 +128,28 @@ final class PublicationTest extends DatabaseTestCase
         $this->db->query($sql);
         $this->db->execute();
     }
+
+    public function testScheduledPostsArePublishedOnceTheirTimeHasCome(): void
+    {
+        $this->truncate(['posts']);
+        $at = static fn (int $offset): string => date('Y-m-d H:i:s', time() + $offset);
+        foreach ([
+            'due'     => ['status' => 'scheduled', 'published_at' => $at(-60)],
+            'later'   => ['status' => 'scheduled', 'published_at' => $at(3600)],
+            'expired' => ['status' => 'scheduled', 'published_at' => $at(-60), 'expire_at' => $at(-30)],
+            'trashed' => ['status' => 'scheduled', 'published_at' => $at(-60), 'deleted_at' => $at(-30)],
+            'draft'   => ['status' => 'draft', 'published_at' => $at(-60)],
+        ] as $slug => $row) {
+            (new \Core\Model('posts'))->save($row + ['title' => $slug, 'slug' => $slug, 'body' => 'x']);
+        }
+
+        $heard = [];
+        \App\CMS\Hooks::listen('post.published', static function (array $post) use (&$heard): void { $heard[] = $post['slug']; });
+        \App\Modules\Blog\PostEvents::publishDue();
+        \App\Modules\Blog\PostEvents::publishDue();
+        \App\CMS\Hooks::reset();
+
+        $this->assertSame(['due'], $heard);
+        $this->assertSame(['due'], array_column((new \Core\Model('posts'))->select('slug')->where('status', 'published')->get(), 'slug'));
+    }
 }

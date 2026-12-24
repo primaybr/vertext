@@ -19,6 +19,12 @@ final class BackupManager
     /** Settings/config keys treated as secrets and redacted unless explicitly included. */
     private const SECRET_SUFFIXES = ['_password', '_secret', '_token'];
 
+    /**
+     * Never backed up: login sessions are credentials and useless after a restore,
+     * and restored jobs would send their emails and webhooks a second time.
+     */
+    private const EXCLUDED_TABLES = ['http_sessions', 'jobs', 'scheduler_tasks'];
+
     /** Stands in for a secret in a backup made without --include-secrets. */
     private const REDACTED = '__REDACTED__';
 
@@ -45,8 +51,7 @@ final class BackupManager
             $pdo->exec('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
 
             foreach (self::listTables($pdo) as $table) {
-                // Live login sessions are credentials, and useless after a restore
-                if ($table === 'http_sessions') {
+                if (in_array($table, self::EXCLUDED_TABLES, true)) {
                     continue;
                 }
                 $tmp = tempnam(sys_get_temp_dir(), 'vtxbkp_');

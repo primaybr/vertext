@@ -1,6 +1,6 @@
 # Vertext CMS
 
-![Version](https://img.shields.io/badge/version-0.1.8a-blue)
+![Version](https://img.shields.io/badge/version-0.1.9-blue)
 ![Status](https://img.shields.io/badge/status-public%20beta-orange)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -9,7 +9,7 @@
 
 Vertext is a lightweight, extensible content management system written in PHP 8.2+. It provides a professional admin panel, role-based access control, and a clean module system so you can ship exactly the features you need - nothing more.
 
-> Vertext 0.1.8a is a **public self-host beta** - good enough for real use, but not
+> Vertext 0.1.9 is a **public self-host beta** - good enough for real use, but not
 > enterprise-hardened. Read [Known Limitations](docs/known-limitations.md) before deploying, and
 > [Going to Production](docs/going-to-production.md) before inviting real users.
 
@@ -34,7 +34,8 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 - **Media module** - file upload with image resizing + thumbnail generation; grid browser; bulk delete; reusable picker modal
 - **Pages module** - static page CRUD with front-end rendering via ThemeEngine; scheduled/expired publishing; content revisions
 - **Sitemap module** - automatic `/sitemap.xml` from published pages and blog posts; extensible via `SitemapProvider` interface
-- **Webhooks module** - outgoing webhooks with HMAC-SHA256 signed payloads; admin UI for endpoint management and delivery logs
+- **Webhooks module** - outgoing webhooks with HMAC-SHA256 signed payloads and automatic retries; admin UI for endpoint management and delivery logs
+- **Background jobs and scheduler** - `php vertext schedule:run` from cron, with a status page in the admin
 - **Gallery module** - photo albums backed by Media library; drag-to-reorder; CSS lightbox
 - **Contact Form module** - public contact form, admin inbox, email notifications, auto-reply
 - **Videos module** - YouTube/Vimeo embed management; poster thumbnail caching; lazy iframe player
@@ -134,22 +135,22 @@ Install a module: **Admin → Module Manager → Install**
 
 | Module | Version | Category | Description |
 | ------ | ------- | -------- | ----------- |
-| Blog | 0.0.6 | Content | Posts, categories, tags, threaded comments, post series with prev/next nav, related posts, reading list (localStorage), dynamic URL routing, RSS feed, scheduled/expired publishing, content revisions |
-| Pages | 0.0.3 | Content | Static page CRUD, page templates (default/full-width/sidebar/landing), custom fields, scheduled/expired publishing, content revisions |
-| Media | 0.0.4 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails, bulk move/delete |
-| Gallery | 0.0.1 | Media | Photo albums with lightbox, backed by Media library |
-| Videos | 0.0.1 | Media | YouTube/Vimeo embed management with poster thumbnails |
-| Contact | 0.0.1 | Communication | Public contact form with admin inbox and email notifications |
-| Navigation | 0.0.2 | Navigation | Front-end menu builder; Module Route type; auto-registration of module nav routes on install |
-| Analytics | 0.0.4 | Analytics | Privacy-friendly page-view tracking; unique visitors; device breakdown; date range filter; search term tracking; CSV + JSON export |
-| Search | 0.0.1 | Content | Full-text search across pages and posts; `GET /search`; admin reindex button |
-| Theme Customizer | 0.0.1 | Design | Accent color, font, logo, and custom CSS overrides for the public theme |
-| Sitemap | 0.0.1 | SEO | Automatic `/sitemap.xml` from published pages and blog posts |
-| Webhooks | 0.0.1 | Integration | Outgoing webhooks with HMAC-SHA256 signing and delivery logs |
+| Blog | 0.1.4 | Content | Posts, categories, tags, threaded comments, post series with prev/next nav, related posts, reading list (localStorage), dynamic URL routing, RSS feed, scheduled/expired publishing, content revisions |
+| Pages | 0.0.7 | Content | Static page CRUD, page templates (default/full-width/sidebar/landing), custom fields, scheduled/expired publishing, content revisions |
+| Media | 0.0.8 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails, bulk move/delete |
+| Gallery | 0.0.5 | Media | Photo albums with lightbox, backed by Media library |
+| Videos | 0.0.6 | Media | YouTube/Vimeo embed management with poster thumbnails |
+| Contact | 0.0.5 | Communication | Public contact form with admin inbox and email notifications |
+| Navigation | 0.0.4 | Navigation | Front-end menu builder; Module Route type; auto-registration of module nav routes on install |
+| Analytics | 0.0.7 | Analytics | Privacy-friendly page-view tracking; unique visitors; device breakdown; date range filter; search term tracking; CSV + JSON export |
+| Search | 0.0.3 | Content | Full-text search across pages and posts; `GET /search`; admin reindex button |
+| Theme Customizer | 0.0.5 | Design | Accent color, font, logo, and custom CSS overrides for the public theme |
+| Sitemap | 0.0.4 | SEO | Automatic `/sitemap.xml` from published pages and blog posts |
+| Webhooks | 0.0.5 | Integration | Outgoing webhooks with HMAC-SHA256 signing and delivery logs |
 | Forms | 0.0.2 | Communication | Form builder with conditional logic, multi-step pages, file uploads, email notifications, anti-spam (honeypot/math/reCAPTCHA v3), shortcode embed, CSV export |
-| Newsletter | 0.0.2 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
-| Events | 0.0.2 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
-| Members | 0.0.1 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
+| Newsletter | 0.0.6 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
+| Events | 0.0.7 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
+| Members | 0.0.5 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
 | Two-Factor Auth | 0.0.1 | Security | TOTP authenticator app support; backup codes; trusted-device cookie |
 
 See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.md](docs/creating-a-module.md) for the full guide.

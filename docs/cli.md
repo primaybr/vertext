@@ -186,6 +186,21 @@ and restore semantics.
 
 ---
 
+## schedule:run
+
+Run every scheduled task that is due, then work through the job queue.
+
+```
+php vertext schedule:run
+```
+
+Meant to be called by cron once a minute (see [Going to Production](going-to-production.md#4-cron)).
+It stops by itself after about 50 seconds, and overlapping runs share the work instead of repeating
+it. It prints one line when there was something to do and nothing otherwise. Results are shown under
+**Admin > Background Jobs**.
+
+---
+
 ## Bundle status logic
 
 The Module Manager derives each bundle's status from the installed state of its listed modules:
