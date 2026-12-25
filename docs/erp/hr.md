@@ -42,6 +42,12 @@ the database backup, and copy it along when you move the site. A backup contains
 If the `Storage` folder does not survive an update, as in many containers, set the environment variable
 `ENCRYPTION_KEY` (at least 32 random characters) before you enter anything. It takes the place of the file.
 
+## Paid time
+
+When [ERP Payroll](payroll.md) books a month, the days it counted are locked: attendance, leave, contracts and last days
+in that time can no longer change. Cancelling leave that is partly paid keeps the paid days and cancels the rest.
+Correct small differences in the next payroll.
+
 ## Attendance
 
 **Attendance** shows one day. Enter times per employee, or press **Fill In the Rest** to enter the same for everybody

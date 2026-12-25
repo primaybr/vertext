@@ -13,3 +13,4 @@
 .erp-subtotal td { font-weight: 600; }
 .erp-section td { font-weight: 600; color: var(--ps-text-muted); }
 .erp-grow { flex: 1 1 12rem; width: auto; }
+.vtx-panel-head .cell-muted, .vtx-panel-body.cell-muted, .vtx-panel-body > .cell-muted { color: var(--ps-text-muted); font-size: .8125rem; }

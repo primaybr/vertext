@@ -44,6 +44,11 @@ final class Accounts
         'price_variance'   => ['Purchase price differences', 'expense'],
         'stock_difference' => ['Stock count differences', 'expense'],
         'rounding'         => ['Rounding differences', 'expense'],
+        'salaries'         => ['Salaries', 'expense'],
+        'social_costs'     => ['Social security paid by the company', 'expense'],
+        'net_pay'          => ['Salaries to be paid out', 'liability'],
+        'wage_tax'         => ['Income tax withheld from employees', 'liability'],
+        'social_payable'   => ['Social security to be paid', 'liability'],
     ];
 
     public static function type(string $category): string

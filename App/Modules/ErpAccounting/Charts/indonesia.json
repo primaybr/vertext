@@ -56,6 +56,11 @@
         "cogs": "5101",
         "price_variance": "5102",
         "stock_difference": "5103",
-        "rounding": "8103"
+        "rounding": "8103",
+        "salaries": "6101",
+        "social_costs": "6102",
+        "net_pay": "2105",
+        "wage_tax": "2104",
+        "social_payable": "2106"
     }
 }

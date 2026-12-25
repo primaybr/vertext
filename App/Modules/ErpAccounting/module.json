@@ -1,7 +1,7 @@
 {
     "name": "ERP Accounting",
     "slug": "erp-accounting",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "description": "Double-entry bookkeeping: chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, and balance sheet.",
     "author": "Vertext",
     "category": "ERP",

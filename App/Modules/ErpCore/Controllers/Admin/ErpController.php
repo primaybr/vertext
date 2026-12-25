@@ -132,7 +132,7 @@ abstract class ErpController extends BaseController
      * Answer with a form for a modal.
      *
      * @param string $action Admin path it is posted to
-     * @param array<string, array{label: string, type?: string, value?: mixed, col?: string, options?: array, ajax?: string, help?: string, attrs?: array<string, string|int|bool>}> $fields
+     * @param array<string, array{label: string, type?: string, value?: mixed, col?: string, options?: array, ajax?: string, rows?: int, help?: string, attrs?: array<string, string|int|bool>}> $fields
      *        "type" is that of an input, or textarea, select, check (one box, value 1) or checks (a list of boxes)
      */
     protected function ask(string $action, array $fields, string $submit = 'Save', string $intro = ''): never

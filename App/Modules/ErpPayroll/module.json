@@ -1,0 +1,30 @@
+{
+    "name": "ERP Payroll",
+    "slug": "erp-payroll",
+    "version": "0.0.1",
+    "description": "Monthly payroll from contracts, attendance and leave, with allowances, social security, income tax, approval, payslips and bookings. Preset for Indonesia with PPh 21 and BPJS.",
+    "author": "Vertext",
+    "category": "ERP",
+    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-accounting", "erp-hr"], "extensions": ["bcmath", "openssl"] },
+    "nav_routes": [],
+    "erp_cards": "Cards::all",
+    "approvals": { "payroll": { "label": "Payroll", "permission": "erp.payroll.approve", "decided": "Runs::approvalDecided", "always": true } },
+    "trash": [
+        { "table": "erp_pay_components", "label": "Pay components", "title": "name", "permission": "erp.payroll.settings", "unique": ["code"] },
+        { "table": "erp_pay_schemes", "label": "Social security schemes", "title": "name", "permission": "erp.payroll.settings", "unique": ["code"] }
+    ],
+    "nav": {
+        "label": "Payroll",
+        "icon": "pi-briefcase",
+        "path": "/admin/erp/payroll",
+        "active": "erp-payroll",
+        "permission": "erp.payroll.view",
+        "section": "ERP",
+        "subnav": [
+            { "label": "Payrolls", "path": "/admin/erp/payroll", "icon": "pi-briefcase", "permission": "erp.payroll.view" },
+            { "label": "Pay Data", "path": "/admin/erp/payroll/employees", "icon": "pi-users", "permission": "erp.payroll.view" },
+            { "label": "My Payslips", "path": "/admin/erp/payroll/me", "icon": "pi-user", "permission": "erp.payroll.self" },
+            { "label": "Payroll Setup", "path": "/admin/erp/payroll/setup", "icon": "pi-settings", "permission": "erp.payroll.settings" }
+        ]
+    }
+}

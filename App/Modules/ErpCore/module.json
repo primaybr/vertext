@@ -1,7 +1,7 @@
 {
     "name": "ERP Core",
     "slug": "erp-core",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "description": "Foundation of the ERP suite: company profile, base currency, taxes, units, document numbers, accounting periods, and approvals.",
     "author": "Vertext",
     "category": "ERP",

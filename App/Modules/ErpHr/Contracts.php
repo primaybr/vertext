@@ -31,6 +31,8 @@ final class Contracts
             throw new \DomainException("\"{$employee['name']}\" left on {$employee['left_on']}, so the contract needs an end.");
         }
 
+        self::assertUnpaid($db, $employee, $id, $data);
+
         $ended = false;
         foreach (Model::on($db, 'erp_contracts')->where('employee_id', $employeeId)->orderBy('starts_on', 'ASC')->get() ?: [] as $other) {
             $overlaps = $other['id'] !== $id && $other['starts_on'] <= ($data['ends_on'] ?? '9999-12-31') && ($other['ends_on'] ?? '9999-12-31') >= $data['starts_on'];
@@ -55,9 +57,35 @@ final class Contracts
 
     public static function delete(Connection $db, string $employeeId, string $id): void
     {
-        Employees::lock($db, $employeeId);
+        $employee = Employees::lock($db, $employeeId);
+        $contract = Model::on($db, 'erp_contracts')->where('id', $id)->where('employee_id', $employeeId)->get(1);
+        if ($contract) {
+            Employees::assertUnpaid($employee, 'paid_until', $contract['starts_on']);
+        }
         if (Model::on($db, 'erp_contracts')->where('id', $id)->where('employee_id', $employeeId)->delete() !== 1) {
             throw new \DomainException('This contract no longer exists.');
+        }
+    }
+
+    /** Of a contract that was already paid, only the note and an end after the paid time can change. */
+    private static function assertUnpaid(Connection $db, array $employee, ?string $id, array $data): void
+    {
+        $before = $id === null ? null : Model::on($db, 'erp_contracts')->where('id', $id)->where('employee_id', $employee['id'])->get(1);
+        if (!$before || $employee['paid_until'] === null || $before['starts_on'] > $employee['paid_until']) {
+            Employees::assertUnpaid($employee, 'paid_until', $data['starts_on']);
+            return;
+        }
+        $data += ['salary' => $before['salary'], 'salary_per' => $before['salary_per']];
+        $same  = $data['starts_on'] === $before['starts_on'] && $data['type'] === $before['type'] && $data['salary_per'] === $before['salary_per']
+            && ($data['salary'] === null) === ($before['salary'] === null) && Money::cmp($data['salary'] ?? '0', $before['salary'] ?? '0') === 0;
+        if (!$same) {
+            throw new \DomainException("This contract is already paid up to {$employee['paid_until']}. Add a new one from the day the change applies.");
+        }
+        if ($data['ends_on'] !== $before['ends_on']) {
+            Employees::assertUnpaid($employee, 'paid_until', (new \DateTimeImmutable($data['ends_on'] ?? '9999-12-30'))->modify('+1 day')->format('Y-m-d'));
+            if ($before['ends_on'] !== null && $before['ends_on'] <= $employee['paid_until']) {
+                throw new \DomainException("This contract is already paid up to its end. Add a new one instead.");
+            }
         }
     }
 

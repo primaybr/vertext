@@ -40,7 +40,7 @@ $e = static fn(mixed $value): string => htmlspecialchars((string) $value);
         <?php endforeach; ?>
       </select>
       <?php elseif ($type === 'textarea'): ?>
-      <textarea class="form-control" id="<?php echo $id; ?>" name="<?php echo $name; ?>" rows="3"<?php echo $extra; ?>><?php echo $e($value); ?></textarea>
+      <textarea class="form-control" id="<?php echo $id; ?>" name="<?php echo $name; ?>" rows="<?php echo $field['rows'] ?? 3; ?>"<?php echo $extra; ?>><?php echo $e($value); ?></textarea>
       <?php else: ?>
       <input class="form-control" type="<?php echo $type; ?>" id="<?php echo $id; ?>" name="<?php echo $name; ?>" value="<?php echo $e($value); ?>"<?php echo $extra; ?>>
       <?php endif; ?>

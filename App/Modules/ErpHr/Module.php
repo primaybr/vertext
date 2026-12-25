@@ -34,7 +34,7 @@ class Module implements ModuleInterface
                 birth_date DATE, address TEXT NOT NULL DEFAULT '', emergency_contact VARCHAR(255) NOT NULL DEFAULT '',
                 national_id TEXT NOT NULL DEFAULT '', tax_number TEXT NOT NULL DEFAULT '',
                 bank_name VARCHAR(100) NOT NULL DEFAULT '', bank_holder VARCHAR(200) NOT NULL DEFAULT '', bank_account TEXT NOT NULL DEFAULT '',
-                notes TEXT NOT NULL DEFAULT '', {$audit}, CHECK (left_on >= joined_on))",
+                notes TEXT NOT NULL DEFAULT '', paid_until DATE, closed_until DATE, {$audit}, CHECK (left_on >= joined_on))",
             'CREATE UNIQUE INDEX IF NOT EXISTS erp_employees_user_uidx ON erp_employees (user_id) WHERE deleted_at IS NULL AND user_id IS NOT NULL',
             'CREATE INDEX IF NOT EXISTS erp_employees_name_idx ON erp_employees (name) WHERE deleted_at IS NULL',
 
@@ -102,6 +102,12 @@ class Module implements ModuleInterface
             $db->execute();
         }
         Sequence::register($db, Employees::SEQUENCE, 'Employees', 'E{SEQ:4}', 'never');
+    }
+
+    public function upgrade(Connection $db, string $fromVersion): void
+    {
+        $db->query('ALTER TABLE erp_employees ADD COLUMN IF NOT EXISTS paid_until DATE, ADD COLUMN IF NOT EXISTS closed_until DATE');
+        $db->execute();
     }
 
     public function canUninstall(Connection $db): ?string

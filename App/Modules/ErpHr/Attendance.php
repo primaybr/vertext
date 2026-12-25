@@ -24,13 +24,15 @@ final class Attendance
      */
     public static function save(Connection $db, string $employeeId, string $date, array $data): void
     {
-        self::assertPossible($db, Employees::lock($db, $employeeId), $date);
+        $employee = Employees::lock($db, $employeeId);
+        Employees::assertUnpaid($employee, 'closed_until', $date);
+        self::assertPossible($db, $employee, $date);
         self::write($db, $employeeId, $date, self::record($date, $data));
     }
 
     public static function clear(Connection $db, string $employeeId, string $date): void
     {
-        Employees::lock($db, $employeeId);
+        Employees::assertUnpaid(Employees::lock($db, $employeeId), 'closed_until', $date);
         Model::on($db, 'erp_attendance')->where('employee_id', $employeeId)->where('work_date', $date)->delete();
     }
 
@@ -52,8 +54,8 @@ final class Attendance
             if (WorkDays::between($date, $date, $employee['work_days'] ?: $usual, $holidays) === []) {
                 continue;
             }
-            Employees::lock($db, $employee['id']);
-            if (!self::of($db, $employee['id'], $date) && !Leaves::on($db, $employee['id'], $date, $date)) {
+            $closed = Employees::lock($db, $employee['id'])['closed_until'];
+            if (($closed === null || $date > $closed) && !self::of($db, $employee['id'], $date) && !Leaves::on($db, $employee['id'], $date, $date)) {
                 self::write($db, $employee['id'], $date, $record);
                 $count++;
             }
@@ -74,6 +76,7 @@ final class Attendance
         $now      = new \DateTimeImmutable(date('Y-m-d H:i:00'));
         $open     = self::open($db, $employeeId);
         if ($open) {
+            Employees::assertUnpaid($employee, 'closed_until', $open['work_date']);
             if ($now <= new \DateTimeImmutable($open['clock_in'])) {
                 throw new \DomainException('You have only just clocked in.');
             }

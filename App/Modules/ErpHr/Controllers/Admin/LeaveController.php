@@ -49,9 +49,9 @@ class LeaveController extends HrController
     public function cancel(string $id): void
     {
         $this->act('erp.hr.leave', 'erp.leave.cancel', static function (Connection $db) use ($id): array {
-            Leaves::cancel($db, $id);
+            $end = Leaves::cancel($db, $id);
 
-            return ['message' => 'Leave cancelled.', 'id' => $id];
+            return ['message' => $end === null ? 'Leave cancelled.' : "The days up to {$end} are already paid, so the leave now ends then.", 'id' => $id];
         });
     }
 

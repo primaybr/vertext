@@ -1,7 +1,7 @@
 # Vertext 0.1.9 - working anchor
 
-**Milestone:** 0.1.9 "ERP". Done: CP0-CP7, CP8 ErpSales, CP9 ErpHr. Next: CP10 ErpPayroll.
-Order: CP10 Payroll, CP11 bundle and release. If scope must shrink, cut from the end.
+**Milestone:** 0.1.9 "ERP". Done: CP0-CP7, CP8 ErpSales, CP9 ErpHr, CP10 ErpPayroll. Next: CP11.
+CP11: bundle and release. Before release, a payroll practitioner reviews sample payslips.
 
 ## Invariants
 
@@ -15,10 +15,10 @@ Order: CP10 Payroll, CP11 bundle and release. If scope must shrink, cut from the
 
 ## Next actions
 
-- CP10: salary from `erp_contracts`, days from `Attendance::summary()`; keep paid months unchangeable (attendance, leave, contracts); forms with `ask()`.
+- CP11: bundle `erp-suite` (HR and Payroll optional), ready-made roles, API, docs, version and release.
 - Document forms: `vtx-lines` for items, `rows()` with `form_end`, `/admin/erp/contacts/search`, `/admin/erp/inventory/products/search`. Never name a line field like a header field: PHP merges `x` and `x[]`.
 - `DocumentLines` and `Money::parse()` read numbers as typed; pass database values through `Money::plain()`.
-- Check PPh 21 and BPJS figures against official sources before entering any (CP10).
+- Recheck before release: BPJS JP wage limit 2026 (press only) and Perpres 59/2024 (not read in full).
 
 ## Known traps
 

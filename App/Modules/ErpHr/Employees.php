@@ -44,6 +44,9 @@ final class Employees
         }
         Period::checkDate($data['joined_on']);
         if ($before !== null) {
+            if ($before['paid_until'] !== null && $data['joined_on'] !== $before['joined_on']) {
+                throw new \DomainException("\"{$before['name']}\" has already been paid, so the first day cannot change.");
+            }
             self::checkJoined($db, $before, $data['joined_on']);
         }
         if ($data['department_id'] !== null && !Model::on($db, 'erp_departments')->select('id')->where('id', $data['department_id'])->whereNull('deleted_at')->get(1)
@@ -123,6 +126,7 @@ final class Employees
         if ($lastDay < $employee['joined_on']) {
             throw new \DomainException('The last day cannot be before the first.');
         }
+        self::assertUnpaid($employee, 'paid_until', (new \DateTimeImmutable($lastDay))->modify('+1 day')->format('Y-m-d'));
         foreach ([
             ['erp_contracts', 'starts_on', 'There is a contract that starts later. Delete it first.', false],
             ['erp_attendance', 'work_date', 'There is attendance after this day. Correct it first.', false],
@@ -143,8 +147,12 @@ final class Employees
     /** Undo leave(). The contract keeps its end. */
     public static function stay(Connection $db, string $id): void
     {
-        if (self::lock($db, $id)['left_on'] === null) {
+        $employee = self::lock($db, $id);
+        if ($employee['left_on'] === null) {
             throw new \DomainException('This employee has not left.');
+        }
+        if ($employee['paid_until'] !== null && $employee['left_on'] <= $employee['paid_until']) {
+            throw new \DomainException("The last payroll of \"{$employee['name']}\" is done. Reverse it first, or add a new employee.");
         }
         Model::on($db, 'erp_employees')->where('id', $id)->update(['left_on' => null, 'leaving_reason' => '']);
     }
@@ -197,7 +205,7 @@ final class Employees
     /** Everybody who worked here at some time between two dates. @return list<array> */
     public static function during(Connection $db, string $from, string $to, string $department = ''): array
     {
-        $query = Model::on($db, 'erp_employees')->select('id, number, name, work_days, joined_on, left_on, department_id')->whereNull('deleted_at')
+        $query = Model::on($db, 'erp_employees')->select('id, number, name, job_title, work_days, joined_on, left_on, department_id, closed_until')->whereNull('deleted_at')
             ->where('joined_on', $to, '<=')->whereRaw('(left_on IS NULL OR left_on >= :from)', [':from' => $from]);
         if ($department !== '') {
             $query->where('department_id', $department);
@@ -214,6 +222,27 @@ final class Employees
         }
         if ($employee['left_on'] !== null && $to > $employee['left_on']) {
             throw new \DomainException("\"{$employee['name']}\" left on {$employee['left_on']}.");
+        }
+    }
+
+    /**
+     * Record that somebody was paid. From then on what the payment was based on cannot change:
+     * contracts up to $paidUntil, attendance and leave up to $closedUntil. Null opens everything again.
+     */
+    public static function close(Connection $db, string $id, ?string $paidUntil, ?string $closedUntil): void
+    {
+        Tx::require($db);
+        Model::on($db, 'erp_employees')->where('id', $id)->update(['paid_until' => $paidUntil, 'closed_until' => $closedUntil]);
+    }
+
+    /**
+     * @param  string $column paid_until for contracts, closed_until for attendance and leave
+     * @throws \DomainException When the day is part of a payroll
+     */
+    public static function assertUnpaid(array $employee, string $column, string $date): void
+    {
+        if ($employee[$column] !== null && $date <= $employee[$column]) {
+            throw new \DomainException("\"{$employee['name']}\" is already paid for the time up to {$employee[$column]}. Correct the difference in the next payroll, or reverse the last one first.");
         }
     }
 

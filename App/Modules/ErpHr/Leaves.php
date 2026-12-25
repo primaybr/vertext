@@ -39,6 +39,7 @@ final class Leaves
             throw new \DomainException('Enter at most one year at a time.');
         }
         Employees::assertEmployed($employee, $data['starts_on'], $data['ends_on']);
+        Employees::assertUnpaid($employee, 'closed_until', $data['starts_on']);
         if (self::on($db, $employeeId, $data['starts_on'], $data['ends_on'], ['pending', 'approved'])) {
             throw new \DomainException('There is already leave on these days.');
         }
@@ -83,31 +84,44 @@ final class Leaves
         $leave = Model::on($db, 'erp_leaves')->where('id', $approval['document_id'])->get(1) ?: throw new \DomainException('This leave no longer exists.');
         $employee = Employees::lock($db, $leave['employee_id']);
         if ($approved) {
+            Employees::assertUnpaid($employee, 'closed_until', $leave['starts_on']);
             self::assertNotPresent($db, $employee, $leave);
         }
         Tx::advance($db, 'erp_leaves', $leave['id'], 'pending', $approved ? 'approved' : 'rejected');
     }
 
     /**
-     * Take back a request, or leave that was approved.
+     * Take back a request, or leave that was approved. Days that are already paid stay.
      *
-     * @param ?string $ownerId Employee who does it for themselves: only their own, and only before it starts
+     * @param  ?string $ownerId Employee who does it for themselves: only their own, and only before it starts
+     * @return ?string The new last day, when a part of it was already paid
      */
-    public static function cancel(Connection $db, string $id, ?string $ownerId = null): void
+    public static function cancel(Connection $db, string $id, ?string $ownerId = null): ?string
     {
         $leave = Model::on($db, 'erp_leaves')->where('id', $id)->get(1);
         if (!$leave || ($ownerId !== null && $leave['employee_id'] !== $ownerId)) {
             throw new \DomainException('This leave no longer exists.');
         }
-        Employees::lock($db, $leave['employee_id']);
+        $employee = Employees::lock($db, $leave['employee_id']);
         if (!in_array($leave['status'], ['pending', 'approved'], true)) {
             throw new \DomainException('This leave is already ' . $leave['status'] . '.');
         }
         if ($ownerId !== null && $leave['status'] === 'approved' && $leave['starts_on'] <= date('Y-m-d')) {
             throw new \DomainException('This leave has already started. Ask HR to change it.');
         }
+        $closed = $employee['closed_until'];
+        if ($leave['status'] === 'approved' && $closed !== null && $leave['starts_on'] <= $closed) {
+            Employees::assertUnpaid($employee, 'closed_until', $leave['ends_on']);
+            $days = count(self::workDays($db, $employee, ['ends_on' => $closed] + $leave));
+            if ($days > 0) {
+                Model::on($db, 'erp_leaves')->where('id', $id)->update(['ends_on' => $closed, 'days' => (string) $days]);
+                return $closed;
+            }
+        }
         Approvals::withdraw($db, self::APPROVAL, $id);
         Tx::advance($db, 'erp_leaves', $id, $leave['status'], 'cancelled');
+
+        return null;
     }
 
     /** Give or take days of a year's quota, for example for days carried over. */
