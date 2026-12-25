@@ -80,6 +80,8 @@ $id      = Contacts::save($db, null, ['name' => 'PT Maju', 'is_customer' => 1]);
 $contact = Contacts::lock($db, $id); // throws when it is missing or in the trash
 ```
 
+- For a contact select, use `data-ajax-url="{{baseUrl}}/admin/erp/contacts/search"` with `data-searchable`. It
+  needs `erp.contacts.view`.
 - Refer to a contact with `REFERENCES erp_contacts(id) ON DELETE RESTRICT`. A contact that your records use
   then stays in the trash when somebody deletes it for good.
 - Copy names and addresses into a document when it is issued, so later changes do not alter it.

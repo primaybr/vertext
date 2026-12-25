@@ -1,0 +1,27 @@
+{
+    "name": "ERP Accounting",
+    "slug": "erp-accounting",
+    "version": "0.0.1",
+    "description": "Double-entry bookkeeping: chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, and balance sheet.",
+    "author": "Vertext",
+    "category": "ERP",
+    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts"], "extensions": ["bcmath"] },
+    "nav_routes": [],
+    "erp_cards": "Cards::all",
+    "nav": {
+        "label": "Accounting",
+        "icon": "pi-briefcase",
+        "path": "/admin/erp/accounting",
+        "active": "erp-accounting",
+        "permission": "erp.accounting.view",
+        "section": "ERP",
+        "subnav": [
+            { "label": "Journals", "path": "/admin/erp/accounting", "icon": "pi-list", "permission": "erp.accounting.view" },
+            { "label": "Cash and Bank", "path": "/admin/erp/accounting/cash", "icon": "pi-database", "permission": "erp.accounting.view" },
+            { "label": "Receivables", "path": "/admin/erp/accounting/receivables", "icon": "pi-log-in", "permission": "erp.accounting.view" },
+            { "label": "Payables", "path": "/admin/erp/accounting/payables", "icon": "pi-log-out", "permission": "erp.accounting.view" },
+            { "label": "Reports", "path": "/admin/erp/accounting/reports", "icon": "pi-chart-bar", "permission": "erp.accounting.view" },
+            { "label": "Accounts", "path": "/admin/erp/accounting/accounts", "icon": "pi-layers", "permission": "erp.accounting.view" }
+        ]
+    }
+}

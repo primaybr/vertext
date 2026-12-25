@@ -67,6 +67,9 @@ take a fresh backup first if you're unsure.
 `Public/uploads/` is copied on top of the existing directory (files with the same name are
 overwritten; nothing is deleted first).
 
+A module whose tables are protected by database triggers has to let a restore through: triggers fire
+during it as usual, and `current_setting('vertext.restoring', true) = 'on'` tells them that it is running.
+
 ## What's not backed up
 
 - `Cache/` - regenerable, not included

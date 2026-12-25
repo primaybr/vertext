@@ -241,6 +241,8 @@ final class BackupManager
 
         $pdo->beginTransaction();
         try {
+            // Modules may protect records with triggers, such as posted journals; those let a restore through
+            $pdo->exec("SET LOCAL vertext.restoring = 'on'");
             $foreignKeys = $pdo->query("
                 SELECT conrelid::regclass AS tbl, quote_ident(conname) AS name
                 FROM   pg_constraint

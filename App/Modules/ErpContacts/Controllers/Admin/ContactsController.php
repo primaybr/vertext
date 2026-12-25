@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\ErpContacts\Controllers\Admin;
 
 use App\CMS\Auth;
-use App\CMS\Csv;
 use App\CMS\ModuleLoader;
 use App\Models\SettingModel;
 use App\Modules\ErpContacts\Contacts;
@@ -28,10 +27,8 @@ class ContactsController extends ErpController
     public function index(): void
     {
         $this->requirePermission('erp.contacts.view');
-        $role   = $this->input->get('role');
-        $role   = is_string($role) && isset(Contacts::ROLES[$role]) ? $role : '';
-        $search = $this->input->get('search', false);
-        $search = is_string($search) ? trim(mb_scrub($search)) : '';
+        $role   = isset(Contacts::ROLES[$this->query('role')]) ? $this->query('role') : '';
+        $search = $this->query('search');
         $total  = (int) Contacts::query($role, $search)->totalRows();
         $pages  = max(1, (int) ceil($total / self::PER_PAGE));
         $page   = min($pages, max(1, (int) $this->input->get('page')));
@@ -46,6 +43,16 @@ class ContactsController extends ErpController
             'roles'    => ['' => 'All'] + Contacts::ROLES,
             'counts'   => $counts, 'role' => $role, 'search' => $search, 'total' => $total, 'page' => $page, 'pages' => $pages,
         ], 'Contacts', 'erp-contacts.dashboard');
+    }
+
+    /** Choices for a select with data-ajax-url. */
+    public function search(): void
+    {
+        $this->requirePermission('erp.contacts.view');
+        $search   = $this->query('q');
+        $contacts = Contacts::query('', $search)->select('id, code, name')->orderBy('name', 'ASC')->limitOffset(20)->get() ?: [];
+        $options  = array_map(static fn(array $c): array => ['value' => $c['id'], 'label' => "{$c['name']} ({$c['code']})"], $contacts);
+        $this->json($search === '' ? [['value' => '', 'label' => '- None -'], ...$options] : $options);
     }
 
     public function show(string $id): void
@@ -71,8 +78,7 @@ class ContactsController extends ErpController
     public function form(string $id = ''): void
     {
         $this->requirePermission('erp.contacts.manage');
-        $role = $this->input->get('role');
-        $role = is_string($role) && isset(Contacts::ROLES[$role]) ? $role : 'customer';
+        $role = isset(Contacts::ROLES[$this->query('role')]) ? $this->query('role') : 'customer';
         $this->renderPartial('modules/erp-contacts/admin/_form', [
             'contact' => $id !== '' ? $this->find('erp_contacts', $id) : [
                 'country' => Company::current()['country'], "is_{$role}" => 1,
@@ -160,13 +166,11 @@ class ContactsController extends ErpController
         $this->requirePermission('erp.contacts.export');
         Auth::audit('erp.contact.export', $this->module);
 
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="contacts-' . date('Ymd') . '.csv"');
-        header('Cache-Control: no-store');
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF");
-        Csv::put($out, ['code', ...Import::COLUMNS]);
+        $this->csv('contacts-' . date('Ymd'), ['code', ...Import::COLUMNS], $this->exportRows());
+    }
 
+    private function exportRows(): \Generator
+    {
         for ($offset = 0; ; $offset += self::EXPORT_STEP) {
             $contacts = $this->db('erp_contacts')
                 ->select('erp_contacts.*, a.address, a.city, a.postal_code')
@@ -175,14 +179,12 @@ class ContactsController extends ErpController
             foreach ($contacts as $contact) {
                 $contact['roles']        = implode(' ', array_filter(array_keys(Contacts::ROLES), static fn(string $role): bool => (bool) $contact["is_{$role}"]));
                 $contact['credit_limit'] = $contact['credit_limit'] === null ? '' : Money::plain($contact['credit_limit']);
-                Csv::put($out, array_map(static fn(string $column): string => (string) $contact[$column], ['code', ...Import::COLUMNS]));
+                yield array_map(static fn(string $column): string => (string) $contact[$column], ['code', ...Import::COLUMNS]);
             }
             if (count($contacts) < self::EXPORT_STEP) {
-                break;
+                return;
             }
         }
-        fclose($out);
-        exit;
     }
 
     public function sourcesForm(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpCore\Controllers\Admin;
 
 use App\CMS\Auth;
+use App\CMS\Csv;
 use App\CMS\DbError;
 use App\Controllers\Admin\BaseController;
 use App\Modules\ErpCore\Tx;
@@ -64,6 +65,30 @@ abstract class ErpController extends BaseController
         }
 
         return $value;
+    }
+
+    /** A trimmed text from the address, or '' when it is missing or not text. */
+    protected function query(string $name): string
+    {
+        $value = $this->input->get($name, false);
+
+        return is_string($value) ? trim(mb_scrub($value)) : '';
+    }
+
+    /** Send rows as a CSV file that is safe to open in a spreadsheet. */
+    protected function csv(string $name, array $header, iterable $rows): never
+    {
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $name . '.csv"');
+        header('Cache-Control: no-store');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        Csv::put($out, $header);
+        foreach ($rows as $row) {
+            Csv::put($out, $row);
+        }
+        fclose($out);
+        exit;
     }
 
     /** A record for a form, or a 404 answer when it does not exist or is in the trash. */

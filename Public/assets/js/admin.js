@@ -123,7 +123,7 @@
     /* -- Vtx Component Loader ---------------------------------- */
     window.Vtx = (function () {
         var BASE     = (window.VTX_ASSETS_URL || '') + 'js/components/';
-        var VERSIONS = { search: 1, datatable: 2, select: 2, editor: 3, tags: 3, chart: 1, upload: 1, 'media-picker': 4, slug: 1, tooltip: 1 };
+        var VERSIONS = { search: 1, datatable: 2, select: 2, editor: 3, tags: 3, chart: 1, upload: 1, 'media-picker': 4, slug: 1, tooltip: 1, lines: 1 };
         var _loaded    = {};
         var _instances = {};
 
@@ -162,6 +162,7 @@
                 if (document.querySelector('[data-vtx-media-picker]'))  needed.push('media-picker');
                 if (document.querySelector('[data-vtx-slug-target]'))   needed.push('slug');
                 if (document.querySelector('[data-vtx-tooltip]'))       needed.push('tooltip');
+                if (document.querySelector('[data-vtx-lines]'))         needed.push('lines');
                 if (needed.length) this.load(needed);
             },
 
@@ -335,6 +336,7 @@
                             var msg = (res && res.message) ? res.message : (ok ? 'Done.' : 'An error occurred.');
                             Phuse.toast(msg, ok && res && res.success ? 'success' : 'error');
                             if (ok && res && res.success) {
+                                if (res.redirect) { window.location.href = res.redirect; return; }
                                 if (action === 'delete') {
                                     var row = btn.closest('tr');
                                     if (row) row.remove();
@@ -467,6 +469,11 @@
                         body.querySelectorAll('[data-vtx-select]').forEach(function (el) {
                             if (!el._vtxSelect) new Vtx.Select({ el: el });
                         });
+                    });
+                }
+                if (body.querySelector('[data-vtx-lines]')) {
+                    Vtx.load(['lines'], function () {
+                        body.querySelectorAll('[data-vtx-lines]').forEach(function (el) { new Vtx.Lines({ el: el }); });
                     });
                 }
                 // Component scripts only scan the DOM once, when they load, so wire up

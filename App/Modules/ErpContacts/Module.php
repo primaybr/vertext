@@ -97,6 +97,7 @@ class Module implements ModuleInterface
         $router->get( "{$base}/export",            $contacts, 'export');
         $router->get( "{$base}/lead-sources",      $contacts, 'sourcesForm');
         $router->post("{$base}/lead-sources",      $contacts, 'saveSources');
+        $router->get( "{$base}/search",            $contacts, 'search');
         $router->get( "{$base}/activities",        $activities, 'index');
         $router->get( "{$base}/{$id}",             $contacts, 'show');
         $router->get( "{$base}/{$id}/form",        $contacts, 'form');

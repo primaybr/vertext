@@ -186,6 +186,39 @@ Imperative API (rarely needed - the declarative attributes above cover normal us
 
 ---
 
+## vtx-lines
+
+A table of input rows that can grow and shrink, with totals. Activated by `data-vtx-lines`, also inside modals.
+
+```html
+<div data-vtx-lines data-min="2" data-decimal="," data-thousands="." data-decimals="0">
+    <table>
+        <tbody data-lines-body><!-- existing rows, each <tr data-line> --></tbody>
+        <tfoot><tr><td data-line-total="debit"></td><td data-line-difference="debit,credit"></td></tr></tfoot>
+    </table>
+    <button type="button" data-line-add>Add line</button>
+    <template data-line-template>
+        <tr data-line>
+            <td><input name="debit[]" data-line-field="debit"></td>
+            <td><button type="button" data-line-remove aria-label="Remove line"></button></td>
+        </tr>
+    </template>
+</div>
+```
+
+| Attribute | Description |
+|-----------|-------------|
+| `data-min` | Rows that are always there (default 1) |
+| `data-decimal`, `data-thousands`, `data-decimals` | How numbers are read and written |
+| `data-line-field` | Name of the column an input counts towards |
+| `data-line-total` | Shows the sum of a column |
+| `data-line-difference` | Shows how far two columns are apart, and nothing when they are equal |
+
+Every row has to send the same fields, so that the lists `name[]` stay aligned. A `data-vtx-select` in the
+template is enhanced when its row is added. Totals are a help while typing; the server has to add up itself.
+
+---
+
 ## vtx-tags
 
 Tag input field with autocomplete.
