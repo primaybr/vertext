@@ -1,0 +1,32 @@
+{
+    "name": "ERP HR",
+    "slug": "erp-hr",
+    "version": "0.0.1",
+    "description": "Employees with contracts and encrypted personal data, attendance, and leave with yearly quotas and approval.",
+    "author": "Vertext",
+    "category": "ERP",
+    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core"], "extensions": ["bcmath", "openssl"] },
+    "nav_routes": [],
+    "erp_cards": "Cards::all",
+    "approvals": { "leave": { "label": "Leave", "permission": "erp.hr.leave_approve", "decided": "Leaves::approvalDecided", "always": true } },
+    "trash": [
+        { "table": "erp_employees", "label": "Employees", "title": "name", "permission": "erp.hr.manage", "unique": ["number"] },
+        { "table": "erp_departments", "label": "Departments", "title": "name", "permission": "erp.hr.settings", "unique": ["code"] },
+        { "table": "erp_leave_types", "label": "Leave types", "title": "name", "permission": "erp.hr.settings", "unique": ["code"] }
+    ],
+    "nav": {
+        "label": "HR",
+        "icon": "pi-users",
+        "path": "/admin/erp/hr",
+        "active": "erp-hr",
+        "permission": "erp.hr.view",
+        "section": "ERP",
+        "subnav": [
+            { "label": "Employees", "path": "/admin/erp/hr", "icon": "pi-users", "permission": "erp.hr.view" },
+            { "label": "Attendance", "path": "/admin/erp/hr/attendance", "icon": "pi-clock", "permission": "erp.hr.view" },
+            { "label": "Leave", "path": "/admin/erp/hr/leave", "icon": "pi-calendar", "permission": "erp.hr.view" },
+            { "label": "My Time", "path": "/admin/erp/hr/me", "icon": "pi-user", "permission": "erp.hr.self" },
+            { "label": "HR Setup", "path": "/admin/erp/hr/setup", "icon": "pi-settings", "permission": "erp.hr.settings" }
+        ]
+    }
+}

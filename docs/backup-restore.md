@@ -15,6 +15,7 @@ A `.zip` file containing:
 - `db/{table}.jsonl` - one file per database table, one JSON object per row
 - `uploads/` - a full copy of `Public/uploads/`
 - `storage/db.php`, `storage/app.php` - copies of your config files
+- `storage/encryption.key` - only with `--include-secrets`: the key for encrypted values, such as employees' bank accounts
 - `manifest.json` - Vertext version, PHP version, creation time, and whether secrets were included
 
 ## Data-only, not a schema clone
@@ -52,6 +53,9 @@ Where it has none, the setting is left empty and `restore` lists it so you can e
 Pass `--include-secrets` when you want a fully self-contained archive (e.g. for moving to a new
 server) - understand that the resulting `.zip` then contains plaintext credentials and should be
 treated with the same care as `Storage/db.php` itself.
+
+If the site has a `Storage/encryption.key`, keep a copy of it in a safe place of its own. The database holds the encrypted
+values, and a backup without `--include-secrets` leaves out the key that opens them.
 
 ## Restoring
 

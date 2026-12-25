@@ -60,6 +60,7 @@ class ApprovalsController extends ErpController
         }
         $this->renderPartial('modules/erp-core/admin/_rule_form', [
             'label'  => $declared['label'],
+            'always' => !empty($declared['always']),
             'rule'   => $this->db('erp_approval_rules')->where('type', $type)->get(1) ?: null,
             'action' => $this->baseUrl . "/admin/erp/approvals/rules/{$type}",
         ]);
@@ -68,7 +69,7 @@ class ApprovalsController extends ErpController
     public function saveRule(string $type): void
     {
         $this->act('erp.settings', 'erp.approval.rule', function (Connection $db) use ($type): array {
-            $minimum = $this->text('required') === '1' ? Money::parse($this->text('min_amount') ?: '0') : null;
+            $minimum = !empty(Approvals::types()[$type]['always']) ? '0' : ($this->text('required') === '1' ? Money::parse($this->text('min_amount') ?: '0') : null);
             Approvals::setRule($db, $type, $minimum, $this->text('allow_self') === '1');
 
             return ['message' => 'Approval rule saved.', 'details' => ['type' => $type, 'min_amount' => $minimum]];

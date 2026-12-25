@@ -191,9 +191,22 @@ TRUSTED_PROXIES=10.0.0.0/8,198.51.100.0/24
 
 Without it, every visitor behind that CDN shares the CDN's address, so one visitor's failed logins can lock out others.
 
+## Encrypting Values
+
+`App\CMS\Vault` encrypts single values, such as a bank account, with AES-256-GCM:
+
+```php
+$sealed = Vault::seal($number, 'employee.bank_account'); // store this in a TEXT column
+$number = Vault::open($sealed, 'employee.bank_account'); // null when the key does not fit
+```
+
+The key is the environment variable `ENCRYPTION_KEY` (at least 32 characters), or else `Storage/encryption.key`, made on
+first use. Losing it means losing the values, so back it up. Encrypted columns cannot be searched. There is no
+tool yet to change the key.
+
 ## Configuration Secrets
 
-`Storage/db.php` and `Storage/app.php` contain credentials and are gitignored. Never commit them. In production:
+`Storage/db.php`, `Storage/app.php` and `Storage/encryption.key` contain secrets and are gitignored. Never commit them. In production:
 - Use strong PostgreSQL passwords
 - Set `env => 'production'` in `Config/Config.php`
 - Ensure `Logs/` and `Cache/` are not web-accessible

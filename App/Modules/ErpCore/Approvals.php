@@ -17,6 +17,7 @@ use Core\Model;
  *     "label": "Purchase orders", "permission": "erp.purchasing.approve", "decided": "Orders::approvalDecided"
  *   } }
  *
+ * ("always": true when every document needs it, whatever its amount)
  * and calls isNeeded() and request() when the document is submitted. The handler
  * receives (Connection $db, array $approval, bool $approved) within the transaction
  * that records the decision: if it throws, the decision is undone too.

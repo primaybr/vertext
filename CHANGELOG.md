@@ -19,6 +19,7 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 - **ERP Inventory:** products and services, several warehouses, goods in and out, transfers, stock counts, average cost, and warnings when stock runs low. The value of the stock is booked automatically. See `docs/erp/inventory.md`.
 - **ERP Purchasing:** purchase orders with approval and a printable page, goods receipts and returns, supplier bills and credit notes, and payments for one or several bills. Stock and books follow each step. See `docs/erp/purchasing.md`.
 - **ERP Sales:** quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, and customer payments, all with printable pages. Stock and books follow each step. See `docs/erp/sales.md`.
+- **ERP HR:** employees with contracts and encrypted personal data, attendance with clocking in and out, and leave with yearly quotas and approval. Employees see their own time and ask for leave themselves. See `docs/erp/hr.md`.
 - **Background jobs and a scheduler.** `php vertext schedule:run`, called by cron every minute, publishes scheduled content and delivers webhooks. Without cron the same work is done in small portions while someone uses the admin.
 - **Admin > Background Jobs** shows whether cron is running, when each scheduled task last ran, and which jobs failed, with buttons to try again or delete.
 - **Webhooks are retried.** A delivery that fails is sent up to five times over about two and a half hours, always with the same delivery ID, and visitors no longer wait for it.
@@ -27,6 +28,7 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 - **A webhook event for contact page messages**, and form submission webhooks now name the fields next to the answers.
 - **Members can reset a forgotten password** from the sign-in page.
 - **Deleting media names the content that still uses the file.**
+- **Sensitive values can be encrypted in the database.** The key is `Storage/encryption.key` or the `ENCRYPTION_KEY` environment variable; back it up. See `docs/security.md`.
 - **For module authors:** modules can react to each other's events, declare a trash, declare their own webhook events, jobs, scheduled tasks and API scopes, require a Vertext version or PHP extension, choose a sidebar section, and refuse to be uninstalled while they hold records that must be kept.
 
 ### Changed

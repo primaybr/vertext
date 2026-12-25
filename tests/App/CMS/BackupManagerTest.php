@@ -76,6 +76,26 @@ final class BackupManagerTest extends DatabaseTestCase
             'foreign keys are immediate again');
     }
 
+    public function testEncryptionKeyIsOnlyInABackupWithSecrets(): void
+    {
+        $file = \App\CMS\Vault::keyFile();
+        if (is_file($file)) {
+            $this->markTestSkipped('This folder has a real key, which is left alone.');
+        }
+        file_put_contents($file, 'test key');
+        try {
+            foreach ([false, true] as $withSecrets) {
+                $this->assertTrue(BackupManager::backup(self::DB, $withSecrets, $this->archive)['success']);
+                $zip = new \ZipArchive();
+                $zip->open($this->archive);
+                $this->assertSame($withSecrets ? 'test key' : false, $zip->getFromName('storage/encryption.key'));
+                $zip->close();
+            }
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function testRestoreChangesNothingWhenATableIsMissing(): void
     {
         $pdo = $this->pdo();

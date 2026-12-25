@@ -60,6 +60,7 @@ reopened. Add the next fiscal year before it starts; the overview warns when tod
 Modules declare which documents can need approval. Under **Approvals > Rules**, someone with
 `erp.settings` switches it on for each type, from any amount or a minimum. The person who asked cannot
 approve their own document unless the rule allows it. A rejection needs a reason.
+Some types, such as leave, always need approval; for those the rule only decides about people's own requests.
 
 ## Permissions
 
@@ -116,6 +117,7 @@ $number = Tx::run(function (\Core\Database\Connection $db) use ($id, $date, $pri
   amount per tax, and the total. Lines need `quantity`, `unit_price`, `discount` and `tax_id`.
 - **`pager($total, $perPage)`** with the view `erp-core/admin/_pager.php` gives a list its page numbers.
 - **`askReversal($text, $minDate, $action)`** shows the form that asks for the date and reason of a reversal.
+- **`ask($action, $fields)`** answers with a form for a modal: each field has a label, a type, a value and a width.
 - **`printDocument([...])`** shows a document on a page made for printing, with the company as its sender. `footer` is text
   for the end of the page, such as `Company::current()['payment_details']`.
 - **Shared views** in `erp-core/admin/`: `_search.php` (search box above a list), `_step.php` (button for the next

@@ -128,6 +128,19 @@ abstract class ErpController extends BaseController
         return $row;
     }
 
+    /**
+     * Answer with a form for a modal.
+     *
+     * @param string $action Admin path it is posted to
+     * @param array<string, array{label: string, type?: string, value?: mixed, col?: string, options?: array, ajax?: string, help?: string, attrs?: array<string, string|int|bool>}> $fields
+     *        "type" is that of an input, or textarea, select, check (one box, value 1) or checks (a list of boxes)
+     */
+    protected function ask(string $action, array $fields, string $submit = 'Save', string $intro = ''): never
+    {
+        $this->renderPartial('modules/erp-core/admin/_form', ['action' => $this->baseUrl . $action, 'fields' => $fields, 'submit' => $submit, 'intro' => $intro]);
+        exit;
+    }
+
     /** The form that asks for the date and reason of a reversal. $min is the date of the document. */
     protected function askReversal(string $text, string $min, string $action): void
     {

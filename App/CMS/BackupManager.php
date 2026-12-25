@@ -66,6 +66,10 @@ final class BackupManager
             $zip->addFromString('storage/db.php', self::exportConfigPhp(self::loadConfigFile('db.php'), $includeSecrets));
             $zip->addFromString('storage/app.php', self::exportConfigPhp(self::loadConfigFile('app.php'), $includeSecrets));
 
+            if ($includeSecrets && is_file(Vault::keyFile())) {
+                $zip->addFile(Vault::keyFile(), 'storage/encryption.key');
+            }
+
             $zip->addFromString('manifest.json', json_encode([
                 'vertext_version'  => Version::APP,
                 'php_version'      => PHP_VERSION,
@@ -140,7 +144,7 @@ final class BackupManager
             if (empty($manifest['secrets_included'])) {
                 $message .= ' Config was redacted in this backup; your current Storage/db.php and Storage/app.php were left unchanged.';
             } else {
-                foreach (['db.php', 'app.php'] as $configFile) {
+                foreach (['db.php', 'app.php', 'encryption.key'] as $configFile) {
                     $src = $tmpDir . DS . 'storage' . DS . $configFile;
                     if (file_exists($src)) {
                         copy($src, ROOT . 'Storage' . DS . $configFile);

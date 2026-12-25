@@ -43,7 +43,7 @@
     <table class="vtx-table">
       <thead><tr><th>Document</th><th>Approval</th><th>Own documents</th><th></th></tr></thead>
       <tbody>
-        <?php foreach ($types as $type => $declared): $minimum = $rules[$type]['min_amount'] ?? null; ?>
+        <?php foreach ($types as $type => $declared): $minimum = $rules[$type]['min_amount'] ?? (empty($declared['always']) ? null : '0'); ?>
         <tr>
           <td class="cell-primary"><?php echo htmlspecialchars($declared['label']); ?></td>
           <td><?php echo $minimum === null ? 'Not needed' : (\App\Modules\ErpCore\Money::isZero($minimum) ? 'Always' : 'From ' . htmlspecialchars(\App\Modules\ErpCore\Money::withSymbol($minimum))); ?></td>
