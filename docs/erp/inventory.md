@@ -102,5 +102,7 @@ $values = Stock::move($db, [
 - Call `Stock::lock($db, $productIds)` before you read quantities that a decision depends on.
 - `DocumentLines::resolve($db, 'purchase' or 'sales', $rows)` checks the typed lines of an order or bill and fills
   in the price and tax of the product. Pass the result to `Totals::calculate()` of ERP Core.
+- `Controllers\Admin\TradeController` and the view `erp-inventory/admin/_lines.php` are the line table that
+  purchasing and sales share.
 - For a product select, use `data-ajax-url="{{baseUrl}}/admin/erp/inventory/products/search"` with
   `data-searchable`, and `?type=stock` for goods only or `?type=service` for services only. It needs `erp.inventory.view`.

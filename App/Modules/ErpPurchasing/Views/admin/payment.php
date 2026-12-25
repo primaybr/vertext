@@ -13,7 +13,7 @@
       <?php endif; ?>
     </div>
   </div>
-  <?php $document = $payment; require __DIR__ . '/_reversed.php'; ?>
+  <?php $document = $payment; require dirname(__DIR__, 2) . '/erp-core/admin/_reversed.php'; ?>
   <div class="vtx-panel">
     <div class="vtx-panel-head"><span><?php echo date('M j, Y', (int) strtotime($payment['payment_date'])); ?>, from <?php echo htmlspecialchars("{$payment['account_code']} {$payment['account']}" . ($payment['reference'] === '' ? '' : ", {$payment['reference']}")); ?></span></div>
     <div class="vtx-table-wrap">

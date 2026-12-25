@@ -116,7 +116,10 @@ $number = Tx::run(function (\Core\Database\Connection $db) use ($id, $date, $pri
   amount per tax, and the total. Lines need `quantity`, `unit_price`, `discount` and `tax_id`.
 - **`pager($total, $perPage)`** with the view `erp-core/admin/_pager.php` gives a list its page numbers.
 - **`askReversal($text, $minDate, $action)`** shows the form that asks for the date and reason of a reversal.
-- **`printDocument([...])`** shows a document on a page made for printing, with the company as its sender.
+- **`printDocument([...])`** shows a document on a page made for printing, with the company as its sender. `footer` is text
+  for the end of the page, such as `Company::current()['payment_details']`.
+- **Shared views** in `erp-core/admin/`: `_search.php` (search box above a list), `_step.php` (button for the next
+  step), `_totals.php` (net, taxes and total) and `_reversed.php` (when and why it was reversed).
 - **Refuse with `\DomainException`.** The message is shown to the user and the transaction is undone.
 
 Figures for the ERP overview are declared as `"erp_cards": "Orders::cards"` in `module.json`. The handler

@@ -49,6 +49,11 @@ $field   = static fn(string $name): string => htmlspecialchars((string) ($compan
           <label class="vtx-label" for="co-email">Email</label>
           <input class="form-control" type="email" id="co-email" name="email" maxlength="180" value="<?php echo $field('email'); ?>">
         </div>
+        <div class="vtx-field col-12">
+          <label class="vtx-label" for="co-payment">How customers pay</label>
+          <textarea class="form-control" id="co-payment" name="payment_details" rows="2" maxlength="500"><?php echo $field('payment_details'); ?></textarea>
+          <div class="vtx-help">Printed on invoices. For example, the bank, account number, and account holder.</div>
+        </div>
       </div>
     </div>
   </div>

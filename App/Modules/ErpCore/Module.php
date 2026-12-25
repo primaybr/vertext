@@ -23,7 +23,7 @@ class Module implements ModuleInterface
                 singleton BOOLEAN NOT NULL DEFAULT TRUE UNIQUE CHECK (singleton),
                 legal_name VARCHAR(200) NOT NULL DEFAULT '', tax_number VARCHAR(40) NOT NULL DEFAULT '',
                 address TEXT NOT NULL DEFAULT '', city VARCHAR(100) NOT NULL DEFAULT '', postal_code VARCHAR(20) NOT NULL DEFAULT '',
-                country VARCHAR(2) NOT NULL DEFAULT '', phone VARCHAR(50) NOT NULL DEFAULT '', email VARCHAR(180) NOT NULL DEFAULT '',
+                country VARCHAR(2) NOT NULL DEFAULT '', phone VARCHAR(50) NOT NULL DEFAULT '', email VARCHAR(180) NOT NULL DEFAULT '', payment_details VARCHAR(500) NOT NULL DEFAULT '',
                 currency_code VARCHAR(3) NOT NULL DEFAULT 'USD', currency_symbol VARCHAR(8) NOT NULL DEFAULT '$',
                 currency_decimals SMALLINT NOT NULL DEFAULT 2 CHECK (currency_decimals BETWEEN 0 AND 4),
                 decimal_separator VARCHAR(1) NOT NULL DEFAULT '.', thousands_separator VARCHAR(1) NOT NULL DEFAULT ',',
@@ -88,6 +88,12 @@ class Module implements ModuleInterface
     }
 
     /** Books have to be kept, so the module stays once documents were numbered, amounts posted, or a period closed. */
+    public function upgrade(Connection $db, string $fromVersion): void
+    {
+        $db->query("ALTER TABLE erp_company ADD COLUMN IF NOT EXISTS payment_details VARCHAR(500) NOT NULL DEFAULT ''");
+        $db->execute();
+    }
+
     public function canUninstall(Connection $db): ?string
     {
         $db->query("SELECT EXISTS (SELECT 1 FROM erp_sequence_counters) OR EXISTS (SELECT 1 FROM erp_company WHERE currency_locked_at IS NOT NULL)

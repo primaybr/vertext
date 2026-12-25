@@ -6,7 +6,7 @@
   </div>
 </div>
 
-<?php $path = '/payments'; $panel = 'erp-purchase-payments'; $placeholder = 'Number, supplier, or reference'; $keep = []; require __DIR__ . '/_search.php'; ?>
+<?php $path = '/admin/erp/purchasing/payments'; $panel = 'erp-purchase-payments'; $placeholder = 'Number, supplier, or reference'; $keep = []; require dirname(__DIR__, 2) . '/erp-core/admin/_search.php'; ?>
 
 <div class="vtx-panel" id="erp-purchase-payments" data-ajax-refreshable>
   <?php if (empty($payments)): ?>

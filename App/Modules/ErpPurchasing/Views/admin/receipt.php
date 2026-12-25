@@ -13,7 +13,7 @@
       <?php endif; ?>
     </div>
   </div>
-  <?php $document = $receipt; require __DIR__ . '/_reversed.php'; ?>
+  <?php $document = $receipt; require dirname(__DIR__, 2) . '/erp-core/admin/_reversed.php'; ?>
   <div class="vtx-panel">
     <div class="vtx-panel-head"><span><?php echo date('M j, Y', (int) strtotime($receipt['receipt_date'])); ?>, <?php echo htmlspecialchars($receipt['warehouse'] . ", order {$receipt['order_number']}" . ($receipt['reference'] === '' ? '' : ", delivery note {$receipt['reference']}")); ?></span></div>
     <div class="vtx-table-wrap">

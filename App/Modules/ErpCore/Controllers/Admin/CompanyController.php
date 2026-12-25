@@ -10,7 +10,7 @@ class CompanyController extends ErpController
 {
     /** Field => maximum length */
     private const FIELDS = [
-        'legal_name' => 200, 'tax_number' => 40, 'address' => 1000, 'city' => 100, 'postal_code' => 20, 'phone' => 50, 'email' => 180, 'currency_symbol' => 8,
+        'legal_name' => 200, 'tax_number' => 40, 'address' => 1000, 'city' => 100, 'postal_code' => 20, 'phone' => 50, 'email' => 180, 'currency_symbol' => 8, 'payment_details' => 500,
     ];
 
     public function index(): void

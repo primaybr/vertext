@@ -13,7 +13,7 @@ $tones = ['draft' => 'warning', 'pending' => 'warning', 'confirmed' => 'success'
   <?php endif; ?>
 </div>
 
-<?php $path = ''; $panel = 'erp-purchase-orders'; $placeholder = 'Number, supplier, or reference'; $keep = ['status' => $status]; require __DIR__ . '/_search.php'; ?>
+<?php $path = '/admin/erp/purchasing'; $panel = 'erp-purchase-orders'; $placeholder = 'Number, supplier, or reference'; $keep = ['status' => $status]; require dirname(__DIR__, 2) . '/erp-core/admin/_search.php'; ?>
 
 <div class="vtx-panel" id="erp-purchase-orders" data-ajax-refreshable>
   <div class="vtx-filter-tabs">

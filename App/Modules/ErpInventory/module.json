@@ -1,7 +1,7 @@
 {
     "name": "ERP Inventory",
     "slug": "erp-inventory",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "description": "Products and services, warehouses, stock received, issued, transferred and counted, moving-average cost, and low-stock warnings, booked straight into ERP Accounting.",
     "author": "Vertext",
     "category": "ERP",

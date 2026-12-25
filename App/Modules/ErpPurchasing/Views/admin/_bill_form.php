@@ -34,7 +34,7 @@
       <div class="vtx-help">Added to the total if theirs differs slightly. Can be negative.</div>
     </div>
   </div>
-  <?php $isBill = true; require __DIR__ . '/_lines.php'; ?>
+  <?php $isLinkable = true; $accountHint = 'Account'; require dirname(__DIR__, 2) . '/erp-inventory/admin/_lines.php'; ?>
   <div class="vtx-field">
     <label class="vtx-label" for="bl-note">Note</label>
     <textarea class="form-control" id="bl-note" name="note" rows="2" maxlength="1000"><?php echo htmlspecialchars($bill['note'] ?? ''); ?></textarea>

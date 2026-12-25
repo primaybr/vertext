@@ -6,6 +6,7 @@ namespace App\Modules\ErpPurchasing;
 
 use App\CMS\Hooks;
 use App\Modules\ErpAccounting\Accounts;
+use App\Modules\ErpAccounting\Booking;
 use App\Modules\ErpContacts\Contacts;
 use App\Modules\ErpCore\Approvals;
 use App\Modules\ErpCore\Company;

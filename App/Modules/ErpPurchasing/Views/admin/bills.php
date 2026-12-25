@@ -12,7 +12,7 @@
   <?php endif; ?>
 </div>
 
-<?php $path = '/bills'; $panel = 'erp-purchase-bills'; $placeholder = 'Number, supplier, or order'; $keep = ['filter' => $filter]; require __DIR__ . '/_search.php'; ?>
+<?php $path = '/admin/erp/purchasing/bills'; $panel = 'erp-purchase-bills'; $placeholder = 'Number, supplier, or order'; $keep = ['filter' => $filter]; require dirname(__DIR__, 2) . '/erp-core/admin/_search.php'; ?>
 
 <div class="vtx-panel" id="erp-purchase-bills" data-ajax-refreshable>
   <div class="vtx-filter-tabs">

@@ -26,7 +26,7 @@
       <input class="form-control" type="text" id="po-reference" name="reference" maxlength="100" value="<?php echo htmlspecialchars($order['reference'] ?? ''); ?>" placeholder="For example, the number of their quote">
     </div>
   </div>
-  <?php $isBill = false; require __DIR__ . '/_lines.php'; ?>
+  <?php $isLinkable = false; $accountHint = 'Account, unless kept in stock'; require dirname(__DIR__, 2) . '/erp-inventory/admin/_lines.php'; ?>
   <div class="vtx-field">
     <label class="vtx-label" for="po-note">Note for the supplier</label>
     <textarea class="form-control" id="po-note" name="note" rows="2" maxlength="1000"><?php echo htmlspecialchars($order['note'] ?? ''); ?></textarea>

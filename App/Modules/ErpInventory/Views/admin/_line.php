@@ -1,17 +1,17 @@
 <?php
-/* A line of an order or a bill. Needs $line, $accounts, $taxes, $isBill */
+/* A line of an order, bill or invoice. See _lines.php */
 $number = static fn(string $field): string => ($line[$field] ?? null) === null || \App\Modules\ErpCore\Money::isZero($line[$field]) ? '' : htmlspecialchars(\App\Modules\ErpCore\Money::plain($line[$field]));
-$linked = $isBill && ($line['order_line_id'] ?? null) !== null;
+$linked = $isLinkable && ($line['order_line_id'] ?? null) !== null;
 $taxId  = $line === [] ? '' : ($line['tax_id'] ?? 'none');
 ?>
 <tr data-line>
   <td class="erp-line-wide">
-    <?php if ($isBill): ?><input type="hidden" name="order_line_id[]" value="<?php echo htmlspecialchars($line['order_line_id'] ?? ''); ?>"><?php endif; ?>
+    <?php if ($isLinkable): ?><input type="hidden" name="order_line_id[]" value="<?php echo htmlspecialchars($line['order_line_id'] ?? ''); ?>"><?php endif; ?>
     <?php if ($linked): ?>
     <input type="hidden" name="product_id[]" value=""><input type="hidden" name="account_id[]" value="">
     <span class="vtx-tag">From the order</span> <?php echo htmlspecialchars($line['product_code'] ?? $line['account_name'] ?? ''); ?>
     <?php else: ?>
-    <select class="form-select" name="product_id[]" data-vtx-select data-searchable data-ajax-url="{{baseUrl}}/admin/erp/inventory/products/search<?php echo $isBill ? '?type=service' : ''; ?>" data-placeholder="<?php echo $isBill ? 'Service (optional)' : 'Product or service'; ?>" aria-label="Product">
+    <select class="form-select" name="product_id[]" data-vtx-select data-searchable data-ajax-url="{{baseUrl}}/admin/erp/inventory/products/search<?php echo $isLinkable ? '?type=service' : ''; ?>" data-placeholder="<?php echo $isLinkable ? 'Service (optional)' : 'Product or service'; ?>" aria-label="Product">
       <option value=""></option>
       <?php if (!empty($line['product_id'])): ?><option value="<?php echo htmlspecialchars($line['product_id']); ?>" selected><?php echo htmlspecialchars("{$line['description']} ({$line['product_code']})"); ?></option><?php endif; ?>
     </select>
@@ -19,7 +19,7 @@ $taxId  = $line === [] ? '' : ($line['tax_id'] ?? 'none');
     <input class="form-control mt-1" type="text" name="line_text[]" maxlength="255" value="<?php echo htmlspecialchars($line['description'] ?? ''); ?>" placeholder="Description" aria-label="Description">
     <?php if (!$linked): ?>
     <div class="mt-1">
-      <select class="form-select" name="account_id[]" data-vtx-select data-searchable data-placeholder="<?php echo $isBill ? 'Account' : 'Account, unless kept in stock'; ?>" aria-label="Account">
+      <select class="form-select" name="account_id[]" data-vtx-select data-searchable data-placeholder="<?php echo $accountHint; ?>" aria-label="Account">
         <option value=""></option>
         <?php foreach ($accounts as $account): ?><option value="<?php echo htmlspecialchars($account['id']); ?>" <?php echo $account['id'] === ($line['account_id'] ?? '') ? 'selected' : ''; ?>><?php echo htmlspecialchars("{$account['code']} {$account['name']}"); ?></option><?php endforeach; ?>
       </select>

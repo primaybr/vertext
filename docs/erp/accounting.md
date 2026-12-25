@@ -93,6 +93,8 @@ $journalId = Ledger::post($db, [
 
 - A source can be posted once per `kind` (`entry` when left out), so a document is never booked twice.
 - `Ledger::reverse($db, $journalId, $date, $reason)` undoes it. `Ledger::settle()` matches two lines.
+- `Booking::post($db, $entry, [[$accountId, $amount, $extra], ...])` is shorter for documents: a positive amount is a
+  debit, a negative one a credit, and zeros are left out.
 - `Accounts::forRole()` throws a message for the user when no default account is chosen.
 - Refer to a journal with `REFERENCES erp_journals(id) ON DELETE RESTRICT`.
 - Posted rows are protected by triggers. Never switch them off; a restored backup passes on its own.

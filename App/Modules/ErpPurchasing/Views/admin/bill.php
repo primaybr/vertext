@@ -20,9 +20,9 @@ $canWrite = Auth::can('erp.purchasing.bills');
       <?php if ($bill['order_id'] !== null): ?><a class="btn btn-outline-secondary" href="<?php echo htmlspecialchars("{$base}/orders/{$bill['order_id']}"); ?>">Open Order</a><?php endif; ?>
       <?php if ($journalUrl !== null): ?><a class="btn btn-outline-secondary" href="<?php echo htmlspecialchars($journalUrl); ?>">Open Journal</a><?php endif; ?>
       <?php if ($isDraft && $canWrite): ?>
-      <?php $stepUrl = "{$url}/delete"; $step = ['bill-delete', 'Delete', 'pi-trash', 'btn-outline-secondary', 'Delete draft', 'Delete this draft? This cannot be undone.']; require __DIR__ . '/_step.php'; ?>
+      <?php $stepUrl = "{$url}/delete"; $step = ['bill-delete', 'Delete', 'pi-trash', 'btn-outline-secondary', 'Delete draft', 'Delete this draft? This cannot be undone.']; require dirname(__DIR__, 2) . '/erp-core/admin/_step.php'; ?>
       <button type="button" class="btn btn-outline-secondary" data-form-url="<?php echo htmlspecialchars($url); ?>/form" data-form-title="Edit Draft" data-form-size="modal-xl"><i class="pi pi-edit me-1"></i> Edit</button>
-      <?php $stepUrl = "{$url}/post"; $step = ['bill-post', 'Post', 'pi-check', 'btn-primary', 'Post document', 'Post this? It is booked, and can only be reversed afterwards.']; require __DIR__ . '/_step.php'; ?>
+      <?php $stepUrl = "{$url}/post"; $step = ['bill-post', 'Post', 'pi-check', 'btn-primary', 'Post document', 'Post this? It is booked, and can only be reversed afterwards.']; require dirname(__DIR__, 2) . '/erp-core/admin/_step.php'; ?>
       <?php endif; ?>
       <?php if ($bill['status'] === 'posted'): ?>
       <?php if ($canWrite && Money::cmp($open, $bill['total']) === 0): ?><button type="button" class="btn btn-outline-secondary" data-form-url="<?php echo htmlspecialchars($url); ?>/reverse" data-form-title="Reverse Document" data-form-size="modal-md"><i class="pi pi-history me-1"></i> Reverse</button><?php endif; ?>
@@ -30,7 +30,7 @@ $canWrite = Auth::can('erp.purchasing.bills');
       <?php endif; ?>
     </div>
   </div>
-  <?php $document = $bill; require __DIR__ . '/_reversed.php'; ?>
+  <?php $document = $bill; require dirname(__DIR__, 2) . '/erp-core/admin/_reversed.php'; ?>
 
   <div class="vtx-panel mb-3">
     <div class="vtx-panel-head">
@@ -54,7 +54,7 @@ $canWrite = Auth::can('erp.purchasing.bills');
           </tr>
           <?php endforeach; ?>
         </tbody>
-        <?php $span = 6; require __DIR__ . '/_totals.php'; ?>
+        <?php $span = 6; require dirname(__DIR__, 2) . '/erp-core/admin/_totals.php'; ?>
       </table>
     </div>
     <?php if ($bill['note'] !== ''): ?><div class="vtx-panel-body cell-muted"><?php echo nl2br(htmlspecialchars($bill['note'])); ?></div><?php endif; ?>

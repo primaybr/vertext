@@ -1,4 +1,4 @@
-<?php /* Needs $lines, $company, $accounts, $taxes, $isBill */ ?>
+<?php /* Needs $lines, $company, $accounts, $taxes, $isLinkable: lines can come from an order; and $accountHint */ ?>
 <div data-vtx-lines data-min="1" data-decimal="<?php echo htmlspecialchars($company['decimal_separator']); ?>" data-thousands="<?php echo htmlspecialchars($company['thousands_separator']); ?>" data-decimals="<?php echo (int) $company['currency_decimals']; ?>">
   <div class="vtx-table-wrap">
     <table class="vtx-table erp-lines">

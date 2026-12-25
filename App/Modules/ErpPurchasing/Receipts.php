@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpPurchasing;
 
 use App\Modules\ErpAccounting\Accounts;
+use App\Modules\ErpAccounting\Booking;
 use App\Modules\ErpAccounting\Ledger;
 use App\Modules\ErpCore\Money;
 use App\Modules\ErpCore\Period;

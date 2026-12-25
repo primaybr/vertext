@@ -147,7 +147,7 @@ abstract class ErpController extends BaseController
      * Show a document on a page of its own, made for printing or saving as PDF.
      *
      * @param array{title: string, number: string, mark?: string, party_label: string, party: string, party_address: string, facts: array<string, string>,
-     *              columns: array<string, bool>, rows: list<list<string>>, totals: array<string, string>, note: string, signatures?: list<string>} $document
+     *              columns: array<string, bool>, rows: list<list<string>>, totals: array<string, string>, note: string, footer?: string, signatures?: list<string>} $document
      *        "columns" maps each label to whether it holds numbers
      */
     protected function printDocument(array $document): void

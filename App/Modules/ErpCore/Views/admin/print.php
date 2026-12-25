@@ -44,6 +44,7 @@
     </table>
     <?php endif; ?>
     <?php if ($document['note'] !== ''): ?><p class="ep-note"><?php echo nl2br(htmlspecialchars($document['note'])); ?></p><?php endif; ?>
+    <?php if (($document['footer'] ?? '') !== ''): ?><p class="ep-note"><?php echo nl2br(htmlspecialchars($document['footer'])); ?></p><?php endif; ?>
     <?php if (($document['signatures'] ?? []) !== []): ?><section class="ep-signs"><?php foreach ($document['signatures'] as $label): ?><div><?php echo htmlspecialchars($label); ?></div><?php endforeach; ?></section><?php endif; ?>
   </main>
   <script src="{{baseUrl}}/assets/modules/erp-core/erp-print.js?v=<?php echo htmlspecialchars($version); ?>"></script>

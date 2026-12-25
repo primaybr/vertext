@@ -1,0 +1,27 @@
+{
+    "name": "ERP Sales",
+    "slug": "erp-sales",
+    "version": "0.0.1",
+    "description": "Quotes, sales orders with approval and credit limits, deliveries and returns, invoices and credit notes, and customer payments, booked into stock and accounting.",
+    "author": "Vertext",
+    "category": "ERP",
+    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
+    "nav_routes": [],
+    "events": { "erp.sales.confirmed": "ERP Sales Order Confirmed", "erp.invoice.posted": "ERP Invoice Posted", "erp.invoice.paid": "ERP Invoice Paid" },
+    "erp_cards": "Cards::all",
+    "approvals": { "sales-order": { "label": "Sales orders", "permission": "erp.sales.approve", "decided": "Orders::approvalDecided" } },
+    "nav": {
+        "label": "Sales",
+        "icon": "pi-tag",
+        "path": "/admin/erp/sales",
+        "active": "erp-sales",
+        "permission": "erp.sales.view",
+        "section": "ERP",
+        "subnav": [
+            { "label": "Quotes and Orders", "path": "/admin/erp/sales", "icon": "pi-tag", "permission": "erp.sales.view" },
+            { "label": "Deliveries", "path": "/admin/erp/sales/deliveries", "icon": "pi-send", "permission": "erp.sales.view" },
+            { "label": "Invoices", "path": "/admin/erp/sales/invoices", "icon": "pi-file", "permission": "erp.sales.view" },
+            { "label": "Payments", "path": "/admin/erp/sales/payments", "icon": "pi-log-in", "permission": "erp.sales.view" }
+        ]
+    }
+}

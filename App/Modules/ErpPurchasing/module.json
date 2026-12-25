@@ -1,7 +1,7 @@
 {
     "name": "ERP Purchasing",
     "slug": "erp-purchasing",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "description": "Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, and payments, booked into stock and accounting.",
     "author": "Vertext",
     "category": "ERP",

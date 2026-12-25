@@ -44,7 +44,7 @@ $qty = static fn(string $value, array $line): string => htmlspecialchars(trim(Mo
       <?php if ($canWrite && $status === 'draft'): ?>
       <button type="button" class="btn btn-outline-secondary" data-form-url="<?php echo htmlspecialchars($url); ?>/form" data-form-title="Edit Draft" data-form-size="modal-xl"><i class="pi pi-edit me-1"></i> Edit</button>
       <?php endif; ?>
-      <?php foreach (array_reverse($steps, true) as $name => $parts) { $stepUrl = "{$url}/{$name}"; $step = ["order-{$name}", ...$parts]; require __DIR__ . '/_step.php'; } ?>
+      <?php foreach (array_reverse($steps, true) as $name => $parts) { $stepUrl = "{$url}/{$name}"; $step = ["order-{$name}", ...$parts]; require dirname(__DIR__, 2) . '/erp-core/admin/_step.php'; } ?>
       <?php if ($status === 'confirmed'): ?>
       <?php if ($received && Auth::can('erp.purchasing.receive')): ?><button type="button" class="btn btn-outline-secondary" data-form-url="<?php echo htmlspecialchars($url); ?>/return" data-form-title="Return Goods" data-form-size="modal-lg"><i class="pi pi-arrow-up me-1"></i> Return</button><?php endif; ?>
       <?php if ($billed && Auth::can('erp.purchasing.bills')): ?><button type="button" class="btn btn-outline-secondary" data-form-url="<?php echo htmlspecialchars("{$base}/bills/new/credit?order={$order['id']}"); ?>" data-form-title="New Credit Note" data-form-size="modal-xl">Credit Note</button><?php endif; ?>
@@ -77,7 +77,7 @@ $qty = static fn(string $value, array $line): string => htmlspecialchars(trim(Mo
           </tr>
           <?php endforeach; ?>
         </tbody>
-        <?php $document = $order; $span = 8; require __DIR__ . '/_totals.php'; ?>
+        <?php $document = $order; $span = 8; require dirname(__DIR__, 2) . '/erp-core/admin/_totals.php'; ?>
       </table>
     </div>
     <?php if ($order['note'] !== ''): ?><div class="vtx-panel-body cell-muted"><?php echo nl2br(htmlspecialchars($order['note'])); ?></div><?php endif; ?>

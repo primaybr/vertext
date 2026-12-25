@@ -12,7 +12,7 @@ final class Company
 {
     private const DEFAULTS = [
         'legal_name' => '', 'currency_code' => 'USD', 'currency_symbol' => '$', 'currency_decimals' => 2,
-        'decimal_separator' => '.', 'thousands_separator' => ',', 'fiscal_start_month' => 1, 'country' => '',
+        'decimal_separator' => '.', 'thousands_separator' => ',', 'fiscal_start_month' => 1, 'country' => '', 'payment_details' => '',
         'currency_locked_at' => null, 'setup_at' => null,
     ];
 

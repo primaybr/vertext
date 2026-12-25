@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\ErpPurchasing;
+namespace App\Modules\ErpAccounting;
 
-use App\Modules\ErpAccounting\Ledger;
 use App\Modules\ErpCore\Money;
 use App\Modules\ErpCore\Period;
 use Core\Database\Connection;
 
-/** Small helpers shared by receipts, bills and payments. */
+/** Small helpers for modules whose documents post a journal. */
 final class Booking
 {
     /**
