@@ -14,11 +14,13 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 ### Added
 
 - **ERP Core, the first module of the ERP suite:** company profile with one base currency, taxes with dated rates, units, gapless document numbers, accounting periods, and approvals. A preset for Indonesia fills in rupiah and PPN. See `docs/erp/core.md`.
+- **ERP Contacts:** customers, suppliers and leads with addresses, payment terms, notes and tasks with due dates, CSV import and export. The contact page and any form can create leads. See `docs/erp/contacts.md`.
 - **Background jobs and a scheduler.** `php vertext schedule:run`, called by cron every minute, publishes scheduled content and delivers webhooks. Without cron the same work is done in small portions while someone uses the admin.
 - **Admin > Background Jobs** shows whether cron is running, when each scheduled task last ran, and which jobs failed, with buttons to try again or delete.
 - **Webhooks are retried.** A delivery that fails is sent up to five times over about two and a half hours, always with the same delivery ID, and visitors no longer wait for it.
 - **API keys can have scopes**, chosen when the key is created, for endpoints that go beyond published content. Existing keys stay read-only.
 - **Admin > Trash** restores deleted posts, pages, albums, videos, events, forms, members and newsletter records, or deletes them for good.
+- **A webhook event for contact page messages**, and form submission webhooks now name the fields next to the answers.
 - **Members can reset a forgotten password** from the sign-in page.
 - **Deleting media names the content that still uses the file.**
 - **For module authors:** modules can react to each other's events, declare a trash, declare their own webhook events, jobs, scheduled tasks and API scopes, require a Vertext version or PHP extension, choose a sidebar section, and refuse to be uninstalled while they hold records that must be kept.

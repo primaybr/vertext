@@ -1,0 +1,28 @@
+{
+    "name": "ERP Contacts",
+    "slug": "erp-contacts",
+    "version": "0.0.1",
+    "description": "Customers, suppliers and leads with addresses, payment terms, credit limits, activities, CSV import and export, and leads from the website's forms.",
+    "author": "Vertext",
+    "category": "ERP",
+    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core"] },
+    "nav_routes": [],
+    "events": { "erp.contact.created": "ERP Contact Created" },
+    "listeners": { "form.submitted": "Leads::fromForm", "contact.submitted": "Leads::fromContactForm" },
+    "erp_cards": "Activities::cards",
+    "trash": [
+        { "table": "erp_contacts", "label": "ERP contacts", "title": "name", "permission": "erp.contacts.delete", "unique": ["code"] }
+    ],
+    "nav": {
+        "label": "Contacts",
+        "icon": "pi-users",
+        "path": "/admin/erp/contacts",
+        "active": "erp-contacts",
+        "permission": "erp.contacts.view",
+        "section": "ERP",
+        "subnav": [
+            { "label": "All Contacts", "path": "/admin/erp/contacts", "icon": "pi-users", "permission": "erp.contacts.view" },
+            { "label": "Activities", "path": "/admin/erp/contacts/activities", "icon": "pi-clock", "permission": "erp.contacts.view" }
+        ]
+    }
+}

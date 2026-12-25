@@ -78,6 +78,7 @@ The Forms module fires the `form.submitted` event via `WebhookDispatcher`. The p
   "form_name": "Contact Request",
   "form_slug": "contact-request",
   "data":      { "name": "Jane", "email": "jane@example.com", "message": "Hello" },
+  "fields":    [ { "id": "name", "type": "text", "label": "Your name" } ],
   "submitted_at": "2026-06-30T10:00:00+00:00"
 }
 ```

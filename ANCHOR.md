@@ -1,7 +1,7 @@
 # Vertext 0.1.9 - working anchor
 
-**Milestone:** 0.1.9 "ERP". Done: CP0-CP2, CP3 ErpCore. Next: CP4 ErpContacts.
-Order: CP4 Contacts, CP5 Accounting, CP6 Inventory, CP7 Purchasing,
+**Milestone:** 0.1.9 "ERP". Done: CP0-CP3, CP4 ErpContacts. Next: CP5 ErpAccounting.
+Order: CP5 Accounting, CP6 Inventory, CP7 Purchasing,
 CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, cut from the end.
 
 ## Invariants
@@ -16,8 +16,8 @@ CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, 
 
 ## Next actions
 
-- CP4 ErpContacts: see the plan; extend `ErpController`, use the services in docs/erp/core.md.
-- CP5: `Ledger::post()` calls `Company::lockCurrency()` and `Period::assertOpen()`.
+- CP5: extend `ErpController`, use the services in docs/erp/core.md. `Ledger::post()` calls `Company::lockCurrency()` and `Period::assertOpen()`.
+- A contact search endpoint for selects comes with the first document form (CP7).
 - Build the `vtx-lines` item table and the print layout with their first user (CP7/CP8).
 - Check PPh 21 and BPJS figures against official sources before entering any (CP10).
 

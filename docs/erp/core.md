@@ -4,8 +4,8 @@ ERP Core holds what the other ERP modules share: the company profile and its cur
 document numbers, accounting periods, and approvals. Install it from Admin > Module Manager. It needs the
 PHP extension `bcmath` and appears in the sidebar under **ERP > Company**.
 
-The first ERP modules are still being built. ERP Core alone lets you prepare the settings; it issues no
-documents itself.
+[ERP Contacts](contacts.md) builds on it; the modules that issue documents are still being built. ERP Core
+alone lets you prepare the settings.
 
 ## First setup
 
@@ -105,7 +105,14 @@ $number = Tx::run(function (\Core\Database\Connection $db) use ($id, $date, $pri
   `withSymbol()` write it.
 - **`Tx::advance()`** changes a status only if it is still the expected one, so a double click acts once.
 - **`Sequence::register()`** belongs in `install()`. It keeps a pattern the administrator changed.
+  `Sequence::remove()` belongs in `uninstall()`, if that deletes the numbered records.
+- **`act()` runs `after`**, an optional callable in the returned array, once everything is saved. Dispatch
+  events there, so nobody hears of a record that was undone.
 - **Refuse with `\DomainException`.** The message is shown to the user and the transaction is undone.
+
+Figures for the ERP overview are declared as `"erp_cards": "Orders::cards"` in `module.json`. The handler
+returns a list of `['label' => ..., 'value' => ..., 'url' => '/admin/...']` and leaves out what the user may
+not see.
 
 Approvals are declared in `module.json`:
 

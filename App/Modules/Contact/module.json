@@ -1,7 +1,7 @@
 {
     "name":        "Contact",
     "slug":        "contact",
-    "version":     "0.0.6",
+    "version":     "0.0.7",
     "description": "Public contact form with admin inbox and email notifications",
     "author":      "Vertext",
     "category":    "Communication",
@@ -12,6 +12,7 @@
             "js": ["contact-admin.js"]
         }
     },
+    "events": { "contact.submitted": "Contact Message Received" },
     "nav_routes": [
         {"label": "Contact", "path": "/contact", "priority": 60}
     ],

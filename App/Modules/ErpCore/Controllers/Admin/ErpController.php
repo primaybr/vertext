@@ -19,9 +19,9 @@ abstract class ErpController extends BaseController
      * write the audit log, and answer with JSON.
      *
      * $work receives the connection and returns "message", and optionally "id", "details"
-     * for the audit log and "redirect". Throw \DomainException to refuse with a message.
+     * for the audit log, "redirect", and "after", which runs once everything is saved. Throw \DomainException to refuse with a message.
      *
-     * @param callable(\Core\Database\Connection): array{message: string, id?: string, details?: array, redirect?: string} $work
+     * @param callable(\Core\Database\Connection): array{message: string, id?: string, details?: array, redirect?: string, after?: callable} $work
      */
     protected function act(string $permission, string $action, callable $work): never
     {
@@ -44,6 +44,9 @@ abstract class ErpController extends BaseController
         }
 
         Auth::audit($action, $this->module, $done['id'] ?? '', $done['details'] ?? []);
+        if (isset($done['after'])) {
+            $done['after']();
+        }
         $this->json(['success' => true, 'message' => $done['message']] + (isset($done['redirect']) ? ['redirect' => $this->baseUrl . $done['redirect']] : []));
     }
 

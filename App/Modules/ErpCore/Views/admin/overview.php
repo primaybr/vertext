@@ -32,6 +32,12 @@
     <div class="vtx-stat-val"><?php echo count($approvals); ?></div>
     <div class="vtx-stat-lbl">Waiting for your approval</div>
   </div>
+  <?php foreach ($cards as $card): ?>
+  <div class="vtx-stat">
+    <div class="vtx-stat-val"><a href="{{baseUrl}}<?php echo htmlspecialchars($card['url']); ?>"><?php echo htmlspecialchars($card['value']); ?></a></div>
+    <div class="vtx-stat-lbl"><?php echo htmlspecialchars($card['label']); ?></div>
+  </div>
+  <?php endforeach; ?>
 </div>
 
 <?php if ($period === null): ?>

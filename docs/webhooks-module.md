@@ -79,6 +79,7 @@ The list comes from the enabled modules, each of which declares its events in `m
 | `media.uploaded` | Media | A file is added to the library, including an edited copy of an image |
 | `media.deleted` | Media | A file is deleted from the library |
 | `form.submitted` | Forms | A visitor submits a form |
+| `contact.submitted` | Contact | A visitor sends a message through the contact form |
 | `newsletter.subscribed` | Newsletter | A subscription becomes active |
 | `newsletter.unsubscribed` | Newsletter | A subscriber unsubscribes |
 | `campaign.sent` | Newsletter | A campaign has been sent |

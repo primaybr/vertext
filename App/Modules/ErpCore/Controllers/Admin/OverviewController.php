@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpCore\Controllers\Admin;
 
 use App\CMS\Auth;
+use App\CMS\ModuleLoader;
 use App\Modules\ErpCore\Approvals;
 use App\Modules\ErpCore\Company;
 use App\Modules\ErpCore\Setup;
@@ -21,7 +22,30 @@ class OverviewController extends ErpController
             'company'   => Company::current(),
             'period'    => $this->db('erp_periods')->where('starts_on', $today, '<=')->where('ends_on', $today, '>=')->get(1) ?: null,
             'approvals' => Approvals::pending([Auth::class, 'can']),
+            'cards'     => self::cards(),
         ], 'ERP Overview', 'erp-core.dashboard');
+    }
+
+    /**
+     * Figures from the other ERP modules, declared in module.json as "erp_cards": "Contacts::cards".
+     * The handler leaves out what the user may not see.
+     *
+     * @return list<array{label: string, value: string, url: string}>
+     */
+    private static function cards(): array
+    {
+        $cards = [];
+        foreach (ModuleLoader::manifests() as $slug => $manifest) {
+            if (!empty($manifest['erp_cards'])) {
+                try {
+                    array_push($cards, ...ModuleLoader::handler($slug, (string) $manifest['erp_cards'])());
+                } catch (\Throwable $e) {
+                    error_log("ERP overview figures of {$slug} failed: " . $e->getMessage());
+                }
+            }
+        }
+
+        return $cards;
     }
 
     public function setupForm(): void

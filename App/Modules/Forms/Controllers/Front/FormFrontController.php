@@ -223,6 +223,11 @@ class FormFrontController extends Controller
             'form_name'    => $form['name'],
             'submitted_at' => date('c'),
             'data'         => $data,
+            // What the keys in "data" mean, for those who do not know the form
+            'fields'       => array_values(array_map(
+                static fn(array $field): array => ['id' => $field['id'], 'type' => $field['type'] ?? 'text', 'label' => $field['label'] ?? $field['id']],
+                array_filter($fields, static fn(array $field): bool => array_key_exists($field['id'] ?? '', $data))
+            )),
         ]);
 
         $successMsg = json_decode($form['settings'] ?: '{}', true)['success_message'] ?? 'Thank you! Your response has been submitted.';

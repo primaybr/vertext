@@ -118,6 +118,10 @@ class ContactFormController extends Controller
             $this->sendAutoReply($name, $email);
         }
 
+        \App\CMS\Hooks::dispatch('contact.submitted', [
+            'submission_id' => $id, 'name' => $name, 'email' => $email, 'subject' => $subject, 'message' => $message, 'submitted_at' => date('c'),
+        ]);
+
         $this->session->set('contact_flash', ['type' => 'success', 'message' => 'Thank you! Your message has been sent.']);
         $this->redirect($this->baseUrl . '/contact');
     }

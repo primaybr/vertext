@@ -141,18 +141,19 @@ Install a module: **Admin → Module Manager → Install**
 | Media | 0.0.9 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails, bulk move/delete |
 | Gallery | 0.0.6 | Media | Photo albums with lightbox, backed by Media library |
 | Videos | 0.0.7 | Media | YouTube/Vimeo embed management with poster thumbnails |
-| Contact | 0.0.6 | Communication | Public contact form with admin inbox and email notifications |
+| Contact | 0.0.7 | Communication | Public contact form with admin inbox and email notifications |
 | Navigation | 0.0.4 | Navigation | Front-end menu builder; Module Route type; auto-registration of module nav routes on install |
 | Analytics | 0.0.7 | Analytics | Privacy-friendly page-view tracking; unique visitors; device breakdown; date range filter; search term tracking; CSV + JSON export |
 | Search | 0.0.3 | Content | Full-text search across pages and posts; `GET /search`; admin reindex button |
 | Theme Customizer | 0.0.5 | Design | Accent color, font, logo, and custom CSS overrides for the public theme |
 | Sitemap | 0.0.4 | SEO | Automatic `/sitemap.xml` from published pages and blog posts |
 | Webhooks | 0.0.5 | Integration | Outgoing webhooks with HMAC-SHA256 signing and delivery logs |
-| Forms | 0.0.9 | Communication | Form builder with conditional logic, multi-step pages, file uploads, email notifications, anti-spam (honeypot/math/reCAPTCHA v3), shortcode embed, CSV export |
+| Forms | 0.1.0 | Communication | Form builder with conditional logic, multi-step pages, file uploads, email notifications, anti-spam (honeypot/math/reCAPTCHA v3), shortcode embed, CSV export |
 | Newsletter | 0.0.7 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
 | Events | 0.0.8 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
-| ERP Core | 0.0.1 | ERP | Company profile and currency, taxes with dated rates, units, gapless document numbers, accounting periods, approvals; Indonesia preset |
+| ERP Core | 0.0.2 | ERP | Company profile and currency, taxes with dated rates, units, gapless document numbers, accounting periods, approvals; Indonesia preset |
+| ERP Contacts | 0.0.1 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
 | Two-Factor Auth | 0.0.1 | Security | TOTP authenticator app support; backup codes; trusted-device cookie |
 
 See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.md](docs/creating-a-module.md) for the full guide.
@@ -196,6 +197,7 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [i18n Guide](docs/i18n.md) | Translation files, `__()` helper, locale routing, Translations admin |
 | [Members Module](docs/members.md) | Front-end accounts, email verification, SiteAuth |
 | [ERP Core](docs/erp/core.md) | Company, currency, taxes, document numbers, periods, approvals |
+| [ERP Contacts](docs/erp/contacts.md) | Customers, suppliers, leads, activities, import and export |
 | [REST API](docs/api.md) | Endpoints, API keys, rate limits, response envelope |
 | [Caching](docs/caching.md) | Full-page cache, fragment cache, asset fingerprinting |
 

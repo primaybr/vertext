@@ -79,6 +79,11 @@ Managed via **Admin → Contact → Settings**:
 
 See [Mail System](mail-system.md) for template details.
 
+## Webhooks and Leads
+
+Each message sends the event `contact.submitted`, which [webhooks](webhooks-module.md) can deliver to other
+systems. With [ERP Contacts](erp/contacts.md) installed, messages can also create leads.
+
 ## Rate Limiting
 
 One submission per IP address per 10 minutes. Blocked submissions show a friendly error; no DB row is created. The check uses `submitted_at` and does not require the LoginRateLimiter table.

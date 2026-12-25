@@ -37,6 +37,16 @@ final class Sequence
         $db->execute();
     }
 
+    /** Forget a sequence and its counters, when the module it belongs to is uninstalled with all its records. */
+    public static function remove(Connection $db, string $code): void
+    {
+        foreach (['DELETE FROM erp_sequence_counters WHERE sequence_id IN (SELECT id FROM erp_sequences WHERE code = :code)', 'DELETE FROM erp_sequences WHERE code = :code'] as $sql) {
+            $db->query($sql);
+            $db->arrayBind([':code' => $code]);
+            $db->execute();
+        }
+    }
+
     /** Take the next number for a document dated $date (Y-m-d). */
     public static function next(Connection $db, string $code, string $date): string
     {
