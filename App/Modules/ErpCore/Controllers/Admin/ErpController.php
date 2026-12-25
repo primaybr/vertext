@@ -7,7 +7,9 @@ namespace App\Modules\ErpCore\Controllers\Admin;
 use App\CMS\Auth;
 use App\CMS\Csv;
 use App\CMS\DbError;
+use App\CMS\ModuleLoader;
 use App\Controllers\Admin\BaseController;
+use App\Modules\ErpCore\Company;
 use App\Modules\ErpCore\Tx;
 
 /** Base of all ERP admin controllers. */
@@ -124,6 +126,34 @@ abstract class ErpController extends BaseController
         }
 
         return $row;
+    }
+
+    /** The form that asks for the date and reason of a reversal. $min is the date of the document. */
+    protected function askReversal(string $text, string $min, string $action): void
+    {
+        $this->renderPartial('modules/erp-core/admin/_reverse_form', ['text' => $text, 'min' => $min, 'action' => $this->baseUrl . $action]);
+    }
+
+    /** Page numbers for a list. @return array{total: int, page: int, pages: int, offset: int} */
+    protected function pager(int $total, int $perPage): array
+    {
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page  = min($pages, max(1, (int) $this->query('page')));
+
+        return ['total' => $total, 'page' => $page, 'pages' => $pages, 'offset' => ($page - 1) * $perPage];
+    }
+
+    /**
+     * Show a document on a page of its own, made for printing or saving as PDF.
+     *
+     * @param array{title: string, number: string, mark?: string, party_label: string, party: string, party_address: string, facts: array<string, string>,
+     *              columns: array<string, bool>, rows: list<list<string>>, totals: array<string, string>, note: string, signatures?: list<string>} $document
+     *        "columns" maps each label to whether it holds numbers
+     */
+    protected function printDocument(array $document): void
+    {
+        $version = ModuleLoader::manifests()['erp-core']['version'] ?? '';
+        $this->render('modules/erp-core/admin/print', ['document' => $document, 'company' => Company::current(), 'version' => $version]);
     }
 
     /** A posted code, in capitals: letters, digits, dots, dashes and underscores. */

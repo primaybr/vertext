@@ -45,11 +45,11 @@ class ProductsController extends ErpController
         ], 'Products', 'erp-inventory.dashboard');
     }
 
-    /** Choices for a select with data-ajax-url. "type" can be "stock". */
+    /** Choices for a select with data-ajax-url. "type" can be "stock" or "service". */
     public function search(): void
     {
         $this->requirePermission('erp.inventory.view');
-        $products = Products::list((new Model('erp_products'))->db, $this->query('type') === 'stock' ? 'stock' : 'active', $this->query('q'), '', 20);
+        $products = Products::list((new Model('erp_products'))->db, in_array($this->query('type'), ['stock', 'service'], true) ? $this->query('type') : 'active', $this->query('q'), '', 20);
         $this->json(array_map(static fn(array $p): array => ['value' => $p['id'], 'label' => "{$p['name']} ({$p['code']})"], $products));
     }
 

@@ -112,6 +112,11 @@ $number = Tx::run(function (\Core\Database\Connection $db) use ($id, $date, $pri
   that is safe to open in a spreadsheet.
 - **`rows(['product_id', 'quantity'])`** reads the rows of a [vtx-lines](../javascript-components.md#vtx-lines)
   table. End the form with a hidden field `form_end` with the value 1; a form cut off by PHP is then refused.
+- **`Totals::calculate($db, $date, $lines)`** adds up a document: net per line after its discount, one rounded
+  amount per tax, and the total. Lines need `quantity`, `unit_price`, `discount` and `tax_id`.
+- **`pager($total, $perPage)`** with the view `erp-core/admin/_pager.php` gives a list its page numbers.
+- **`askReversal($text, $minDate, $action)`** shows the form that asks for the date and reason of a reversal.
+- **`printDocument([...])`** shows a document on a page made for printing, with the company as its sender.
 - **Refuse with `\DomainException`.** The message is shown to the user and the transaction is undone.
 
 Figures for the ERP overview are declared as `"erp_cards": "Orders::cards"` in `module.json`. The handler
@@ -128,4 +133,4 @@ Approvals are declared in `module.json`:
 
 Call `Approvals::isNeeded($db, 'purchase-order', $total)` when the document is submitted, then
 `Approvals::request()`. The handler receives `(Connection $db, array $approval, bool $approved)` in the
-transaction that records the decision.
+transaction that records the decision. It may return a callable, which runs once everything is saved.

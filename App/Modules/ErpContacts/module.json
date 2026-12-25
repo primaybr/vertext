@@ -1,7 +1,7 @@
 {
     "name": "ERP Contacts",
     "slug": "erp-contacts",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "description": "Customers, suppliers and leads with addresses, payment terms, credit limits, activities, CSV import and export, and leads from the website's forms.",
     "author": "Vertext",
     "category": "ERP",

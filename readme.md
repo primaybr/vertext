@@ -152,10 +152,11 @@ Install a module: **Admin → Module Manager → Install**
 | Newsletter | 0.0.7 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
 | Events | 0.0.8 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
-| ERP Core | 0.0.4 | ERP | Company profile and currency, taxes with dated rates, units, gapless document numbers, accounting periods, approvals; Indonesia preset |
-| ERP Contacts | 0.0.2 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
+| ERP Core | 0.0.5 | ERP | Company profile and currency, taxes with dated rates, units, gapless document numbers, accounting periods, approvals; Indonesia preset |
+| ERP Contacts | 0.0.3 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
 | ERP Accounting | 0.0.2 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
-| ERP Inventory | 0.0.1 | ERP | Products and services, warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
+| ERP Inventory | 0.0.2 | ERP | Products and services, warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
+| ERP Purchasing | 0.0.1 | ERP | Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, payments |
 | Two-Factor Auth | 0.0.1 | Security | TOTP authenticator app support; backup codes; trusted-device cookie |
 
 See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.md](docs/creating-a-module.md) for the full guide.
@@ -202,6 +203,7 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [ERP Contacts](docs/erp/contacts.md) | Customers, suppliers, leads, activities, import and export |
 | [ERP Accounting](docs/erp/accounting.md) | Accounts, journals, cash and bank, open items, financial reports |
 | [ERP Inventory](docs/erp/inventory.md) | Products, warehouses, stock movements, counts, stock value |
+| [ERP Purchasing](docs/erp/purchasing.md) | Purchase orders, goods receipts, supplier bills, payments |
 | [REST API](docs/api.md) | Endpoints, API keys, rate limits, response envelope |
 | [Caching](docs/caching.md) | Full-page cache, fragment cache, asset fingerprinting |
 

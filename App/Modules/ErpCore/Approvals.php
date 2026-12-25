@@ -73,6 +73,7 @@ final class Approvals
      * Record a decision and let the document's module act on it.
      *
      * @param  callable(string): bool $can Permission check of the person deciding
+     * @return array The request, with "after": what its handler returned to be called once everything is saved, or null
      * @throws \DomainException The message is meant for the user
      */
     public static function decide(Connection $db, string $id, bool $approve, string $note, ?string $userId, callable $can): array
@@ -96,9 +97,9 @@ final class Approvals
         Tx::advance($db, 'erp_approvals', $id, 'pending', $approve ? 'approved' : 'rejected', [
             'decided_by' => $userId, 'decided_at' => date('Y-m-d H:i:s'), 'note' => $note,
         ]);
-        ModuleLoader::handler($type['module'], $type['decided'])($db, $approval, $approve);
+        $after = ModuleLoader::handler($type['module'], $type['decided'])($db, $approval, $approve);
 
-        return $approval;
+        return $approval + ['after' => $after];
     }
 
     /** What waits for someone with these permissions, oldest first. @return list<array> */

@@ -46,7 +46,7 @@ class ApprovalsController extends ErpController
 
             return [
                 'message' => "\"{$approval['title']}\" " . ($approve ? 'approved.' : 'rejected.'),
-                'id' => $id, 'details' => ['title' => $approval['title'], 'approved' => $approve],
+                'id' => $id, 'details' => ['title' => $approval['title'], 'approved' => $approve], 'after' => $approval['after'],
             ];
         });
     }

@@ -11,6 +11,9 @@
  *     <template data-line-template><tr data-line>...</tr></template>
  *   </div>
  *
+ * <td data-line-amount="net" data-amount-of="quantity,unit_price,discount"> shows quantity * price
+ * less a percentage, taken from the fields of its row, and counts towards the total "net".
+ *
  * Inputs that count towards a total carry data-line-field="debit". Name inputs "debit[]", so
  * that the server receives one list per column. Totals are for the eye only; the server adds up itself.
  */
@@ -48,8 +51,25 @@
             return sign + integer + (decimals ? decimal + digits.slice(-SCALE).slice(0, decimals) : '');
         }
 
+        /* quantity * price * (100 - discount) / 100, rounded to the currency */
+        function amount(cell) {
+            var values = cell.dataset.amountOf.split(',').map(function (field) {
+                var input = cell.closest('[data-line]').querySelector('[data-line-field="' + field + '"]');
+                return input ? parse(input.value) || 0n : 0n;
+            });
+            var unit   = 10n ** BigInt(SCALE - decimals);
+            var exact  = values[0] * values[1] * (1000000n - (values[2] || 0n));  // 4 + 4 + 6 digits after the point
+            var scale  = 10n ** 10n * unit;
+            return exact < 0n ? 0n : (exact + scale / 2n) / scale * unit;
+        }
+
         function sum(field) {
             var total = 0n;
+            body.querySelectorAll('[data-line-amount="' + field + '"]').forEach(function (cell) {
+                var value = amount(cell);
+                cell.textContent = value === 0n ? '' : format(value);
+                total += value;
+            });
             body.querySelectorAll('[data-line-field="' + field + '"]').forEach(function (input) {
                 var value = parse(input.value);
                 input.classList.toggle('is-invalid', value === null);

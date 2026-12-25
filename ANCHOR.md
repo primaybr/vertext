@@ -1,8 +1,7 @@
 # Vertext 0.1.9 - working anchor
 
-**Milestone:** 0.1.9 "ERP". Done: CP0-CP5, CP6 ErpInventory. Next: CP7 ErpPurchasing.
-Order: CP7 Purchasing,
-CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, cut from the end.
+**Milestone:** 0.1.9 "ERP". Done: CP0-CP6, CP7 ErpPurchasing. Next: CP8 ErpSales.
+Order: CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, cut from the end.
 
 ## Invariants
 
@@ -16,9 +15,9 @@ CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, 
 
 ## Next actions
 
-- CP7: move goods with `Stock::move()`, then book the values it returns with `Ledger::post()` (docs/erp/inventory.md).
+- CP8: mirror ErpPurchasing (`Orders`, `Receipts`, `Bills`, `Payments`): lines from `DocumentLines::resolve('sales')`, sums from `Totals`, paper from `printDocument()`.
 - Document forms: `vtx-lines` for items, `rows()` with `form_end`, `/admin/erp/contacts/search`, `/admin/erp/inventory/products/search`. Never name a line field like a header field: PHP merges `x` and `x[]`.
-- Build the print layout with its first user (CP7/CP8).
+- `DocumentLines` and `Money::parse()` read numbers as typed; pass database values through `Money::plain()`.
 - Check PPh 21 and BPJS figures against official sources before entering any (CP10).
 
 ## Known traps

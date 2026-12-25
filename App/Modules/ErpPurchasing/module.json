@@ -1,0 +1,27 @@
+{
+    "name": "ERP Purchasing",
+    "slug": "erp-purchasing",
+    "version": "0.0.1",
+    "description": "Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, and payments, booked into stock and accounting.",
+    "author": "Vertext",
+    "category": "ERP",
+    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
+    "nav_routes": [],
+    "events": { "erp.purchase.confirmed": "ERP Purchase Order Confirmed" },
+    "erp_cards": "Cards::all",
+    "approvals": { "purchase-order": { "label": "Purchase orders", "permission": "erp.purchasing.approve", "decided": "Orders::approvalDecided" } },
+    "nav": {
+        "label": "Purchasing",
+        "icon": "pi-shopping-cart",
+        "path": "/admin/erp/purchasing",
+        "active": "erp-purchasing",
+        "permission": "erp.purchasing.view",
+        "section": "ERP",
+        "subnav": [
+            { "label": "Purchase Orders", "path": "/admin/erp/purchasing", "icon": "pi-shopping-cart", "permission": "erp.purchasing.view" },
+            { "label": "Goods Receipts", "path": "/admin/erp/purchasing/receipts", "icon": "pi-package", "permission": "erp.purchasing.view" },
+            { "label": "Supplier Bills", "path": "/admin/erp/purchasing/bills", "icon": "pi-clipboard", "permission": "erp.purchasing.view" },
+            { "label": "Payments", "path": "/admin/erp/purchasing/payments", "icon": "pi-log-out", "permission": "erp.purchasing.view" }
+        ]
+    }
+}

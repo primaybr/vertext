@@ -212,6 +212,7 @@ A table of input rows that can grow and shrink, with totals. Activated by `data-
 | `data-decimal`, `data-thousands`, `data-decimals` | How numbers are read and written |
 | `data-line-field` | Name of the column an input counts towards |
 | `data-line-total` | Shows the sum of a column |
+| `data-line-amount="net"` with `data-amount-of="quantity,unit_price,discount"` | Shows quantity times price less a percentage in a cell, and counts towards the column `net` |
 | `data-line-difference` | Shows how far two columns are apart, and nothing when they are equal |
 
 Every row has to send the same fields, so that the lists `name[]` stay aligned. Do not name one like a

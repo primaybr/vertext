@@ -45,14 +45,15 @@ class ContactsController extends ErpController
         ], 'Contacts', 'erp-contacts.dashboard');
     }
 
-    /** Choices for a select with data-ajax-url. */
+    /** Choices for a select with data-ajax-url. "role" can be "customer" or "supplier". */
     public function search(): void
     {
         $this->requirePermission('erp.contacts.view');
         $search   = $this->query('q');
-        $contacts = Contacts::query('', $search)->select('id, code, name')->orderBy('name', 'ASC')->limitOffset(20)->get() ?: [];
+        $role     = isset(Contacts::ROLES[$this->query('role')]) ? $this->query('role') : '';
+        $contacts = Contacts::query($role, $search)->select('id, code, name')->orderBy('name', 'ASC')->limitOffset(20)->get() ?: [];
         $options  = array_map(static fn(array $c): array => ['value' => $c['id'], 'label' => "{$c['name']} ({$c['code']})"], $contacts);
-        $this->json($search === '' ? [['value' => '', 'label' => '- None -'], ...$options] : $options);
+        $this->json($search === '' && $role === '' ? [['value' => '', 'label' => '- None -'], ...$options] : $options);
     }
 
     public function show(string $id): void
