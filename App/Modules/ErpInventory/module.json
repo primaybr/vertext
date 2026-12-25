@@ -1,0 +1,30 @@
+{
+    "name": "ERP Inventory",
+    "slug": "erp-inventory",
+    "version": "0.0.1",
+    "description": "Products and services, warehouses, stock received, issued, transferred and counted, moving-average cost, and low-stock warnings, booked straight into ERP Accounting.",
+    "author": "Vertext",
+    "category": "ERP",
+    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-accounting"], "extensions": ["bcmath"] },
+    "nav_routes": [],
+    "events": { "erp.stock.low": "ERP Stock Low" },
+    "schedule": [ { "name": "low-stock", "handler": "LowStock::announce", "every_minutes": 60 } ],
+    "erp_cards": "LowStock::cards",
+    "trash": [
+        { "table": "erp_products", "label": "ERP products", "title": "name", "permission": "erp.inventory.products", "unique": ["code"] }
+    ],
+    "nav": {
+        "label": "Inventory",
+        "icon": "pi-package",
+        "path": "/admin/erp/inventory",
+        "active": "erp-inventory",
+        "permission": "erp.inventory.view",
+        "section": "ERP",
+        "subnav": [
+            { "label": "Products", "path": "/admin/erp/inventory", "icon": "pi-package", "permission": "erp.inventory.view" },
+            { "label": "Stock Movements", "path": "/admin/erp/inventory/documents", "icon": "pi-refresh", "permission": "erp.inventory.view" },
+            { "label": "Stock Value", "path": "/admin/erp/inventory/value", "icon": "pi-chart-bar", "permission": "erp.inventory.view" },
+            { "label": "Warehouses", "path": "/admin/erp/inventory/warehouses", "icon": "pi-home", "permission": "erp.inventory.view" }
+        ]
+    }
+}

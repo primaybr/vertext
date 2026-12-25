@@ -32,4 +32,5 @@
     <button type="button" class="btn btn-outline-secondary btn-sm" data-action="close-modal">Cancel</button>
     <button type="submit" class="btn btn-primary btn-sm">Save Draft</button>
   </div>
+  <input type="hidden" name="form_end" value="1">
 </form>

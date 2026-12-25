@@ -214,7 +214,8 @@ A table of input rows that can grow and shrink, with totals. Activated by `data-
 | `data-line-total` | Shows the sum of a column |
 | `data-line-difference` | Shows how far two columns are apart, and nothing when they are equal |
 
-Every row has to send the same fields, so that the lists `name[]` stay aligned. A `data-vtx-select` in the
+Every row has to send the same fields, so that the lists `name[]` stay aligned. Do not name one like a
+field outside the table: PHP keeps only one of `note` and `note[]`. A `data-vtx-select` in the
 template is enhanced when its row is added. Totals are a help while typing; the server has to add up itself.
 
 ---

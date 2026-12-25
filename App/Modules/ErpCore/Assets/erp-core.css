@@ -12,3 +12,4 @@
 .erp-total td { font-weight: 600; border-top: 2px solid var(--ps-border); }
 .erp-subtotal td { font-weight: 600; }
 .erp-section td { font-weight: 600; color: var(--ps-text-muted); }
+.erp-grow { flex: 1 1 12rem; width: auto; }

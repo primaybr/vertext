@@ -357,7 +357,7 @@
             var token = ++searchToken;
             listEl.innerHTML = '<li class="vtx-select-no-results">Loading…</li>';
 
-            VtxAjax.get(ajaxUrl + '?q=' + encodeURIComponent(query), function (ok, text) {
+            VtxAjax.get(ajaxUrl + (ajaxUrl.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(query), function (ok, text) {
                 if (token !== searchToken) return; // superseded by a newer search
 
                 if (!ok) {

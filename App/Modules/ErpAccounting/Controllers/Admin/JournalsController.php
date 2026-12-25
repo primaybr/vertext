@@ -140,23 +140,15 @@ class JournalsController extends ErpController
             ->where('erp_journal_lines.journal_id', $journalId)->orderBy('erp_journal_lines.position', 'ASC')->get() ?: [];
     }
 
-    /** One list per column arrives; turn them into rows and read the amounts. */
+    /** The rows of the form with their amounts read. */
     private function postedLines(): array
     {
-        $columns = [];
-        foreach (self::LINE_FIELDS as $field) {
-            $columns[$field] = array_values((array) $this->input->post($field, false));
-        }
-        $lines = [];
-        foreach (array_keys($columns['account_id']) as $i) {
-            $line = array_map(static fn(array $column): string => is_string($column[$i] ?? null) ? trim($column[$i]) : '', $columns);
+        return array_map(static function (array $line): array {
             foreach (['debit', 'credit'] as $side) {
                 $line[$side] = $line[$side] === '' ? '0' : Money::parse($line[$side]);
             }
-            // Not "description": a field of that name exists for the whole journal
-            $lines[] = ['description' => $line['note']] + $line;
-        }
 
-        return $lines;
+            return ['description' => $line['note']] + $line; // the field is not called "description" because the journal itself has one
+        }, $this->rows(self::LINE_FIELDS));
     }
 }

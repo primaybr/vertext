@@ -67,6 +67,30 @@ abstract class ErpController extends BaseController
         return $value;
     }
 
+    /**
+     * The rows of a vtx-lines table, which arrive as one list per column. End its form with
+     * a hidden field "form_end": PHP silently drops fields beyond max_input_vars, and then it is missing.
+     *
+     * @param  list<string> $fields Names of the columns
+     * @return list<array<string, string>> Trimmed text by column
+     * @throws \DomainException When the form did not arrive completely
+     */
+    protected function rows(array $fields): array
+    {
+        if ($this->text('form_end') !== '1') {
+            throw new \DomainException('This form has more lines than the server accepts. Split it, or raise max_input_vars in php.ini.');
+        }
+        $columns = [];
+        foreach ($fields as $field) {
+            $columns[$field] = array_values((array) $this->input->post($field, false));
+        }
+
+        return array_map(
+            static fn(int $i): array => array_map(static fn(array $column): string => is_string($column[$i] ?? null) ? trim(mb_scrub($column[$i])) : '', $columns),
+            array_keys($columns[$fields[0]])
+        );
+    }
+
     /** A trimmed text from the address, or '' when it is missing or not text. */
     protected function query(string $name): string
     {
