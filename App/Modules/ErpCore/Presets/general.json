@@ -1,0 +1,15 @@
+{
+    "label": "General",
+    "company": {},
+    "taxes": [],
+    "units": [
+        { "code": "PCS", "name": "Pieces", "decimals": 0 },
+        { "code": "SET", "name": "Set", "decimals": 0 },
+        { "code": "BOX", "name": "Box", "decimals": 0 },
+        { "code": "KG", "name": "Kilogram", "decimals": 3 },
+        { "code": "L", "name": "Litre", "decimals": 3 },
+        { "code": "M", "name": "Metre", "decimals": 2 },
+        { "code": "HOUR", "name": "Hour", "decimals": 2 },
+        { "code": "DAY", "name": "Day", "decimals": 2 }
+    ]
+}

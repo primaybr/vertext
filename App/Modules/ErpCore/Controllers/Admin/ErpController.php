@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\ErpCore\Controllers\Admin;
+
+use App\CMS\Auth;
+use App\CMS\DbError;
+use App\Controllers\Admin\BaseController;
+use App\Modules\ErpCore\Tx;
+
+/** Base of all ERP admin controllers. */
+abstract class ErpController extends BaseController
+{
+    protected string $module = 'erp-core';
+
+    /**
+     * Handle a POST action: check permission and token, run $work in one transaction,
+     * write the audit log, and answer with JSON.
+     *
+     * $work receives the connection and returns "message", and optionally "id", "details"
+     * for the audit log and "redirect". Throw \DomainException to refuse with a message.
+     *
+     * @param callable(\Core\Database\Connection): array{message: string, id?: string, details?: array, redirect?: string} $work
+     */
+    protected function act(string $permission, string $action, callable $work): never
+    {
+        if (!Auth::can($permission)) {
+            $this->json(['success' => false, 'message' => 'You do not have permission to do this.'], 403);
+        }
+        if (!$this->csrf->validateToken($this->text('csrf_token'))) {
+            $this->json(['success' => false, 'message' => 'Security token invalid. Reload the page and try again.'], 403);
+        }
+
+        try {
+            $done = Tx::run($work);
+        } catch (\DomainException $e) {
+            $this->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            if (!DbError::isDuplicate($e)) {
+                throw $e;
+            }
+            $this->json(['success' => false, 'message' => 'This code is already in use.'], 422);
+        }
+
+        Auth::audit($action, $this->module, $done['id'] ?? '', $done['details'] ?? []);
+        $this->json(['success' => true, 'message' => $done['message']] + (isset($done['redirect']) ? ['redirect' => $this->baseUrl . $done['redirect']] : []));
+    }
+
+    /**
+     * A posted text field as typed, without surrounding spaces.
+     *
+     * @throws \DomainException When it is longer than $max characters
+     */
+    protected function text(string $field, int $max = 255): string
+    {
+        $value = $this->input->post($field, false);
+        $value = is_string($value) ? trim($value) : '';
+        if (mb_strlen($value) > $max) {
+            throw new \DomainException(ucfirst(str_replace('_', ' ', $field)) . " can have at most {$max} characters.");
+        }
+
+        return $value;
+    }
+
+    /** A record for a form, or a 404 answer when it does not exist or is in the trash. */
+    protected function find(string $table, string $id): array
+    {
+        $row = $this->db($table)->where('id', $id)->whereNull('deleted_at')->get(1);
+        if (!$row) {
+            $this->json(['success' => false, 'message' => 'Not found.'], 404);
+        }
+
+        return $row;
+    }
+
+    /** A posted code, in capitals: letters, digits, dots, dashes and underscores. */
+    protected function code(string $field, int $max = 20): string
+    {
+        $code = strtoupper($this->text($field, $max));
+        if (preg_match('/^[A-Z0-9][A-Z0-9._-]*$/D', $code) !== 1) {
+            throw new \DomainException('Use letters, digits, dots, dashes, or underscores for the code.');
+        }
+
+        return $code;
+    }
+}

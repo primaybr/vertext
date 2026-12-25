@@ -117,8 +117,24 @@ final class Trash
         return $row;
     }
 
-    /** Delete one trashed row for good. Rows that are not in the trash are left alone. */
+    /**
+     * Delete one trashed row for good. Rows that are not in the trash are left alone.
+     *
+     * @throws \DomainException When other records still refer to it; the message is meant for the user
+     */
     public static function purge(array $type, string $id): bool
+    {
+        try {
+            return self::purgeRow($type, $id);
+        } catch (\Throwable $e) {
+            if (DbError::isInUse($e)) {
+                throw new \DomainException('This is still used by other records, so it can only stay in the trash.', 0, $e);
+            }
+            throw $e;
+        }
+    }
+
+    private static function purgeRow(array $type, string $id): bool
     {
         return (new Model($type['table']))->transaction(static function (Model $orm) use ($type, $id): bool {
             if (self::lock($orm->db, $type['table'], $id) === null) {
@@ -132,12 +148,19 @@ final class Trash
         });
     }
 
-    /** Delete everything of one type that is in the trash. @return int Number of rows */
+    /** Delete everything of one type that is in the trash, except what is still in use. @return int Number of rows deleted */
     public static function purgeAll(array $type): int
     {
-        $rows = (new Model($type['table']))->select('id')->whereNotNull('deleted_at')->get() ?: [];
+        $deleted = 0;
+        foreach ((new Model($type['table']))->select('id')->whereNotNull('deleted_at')->get() ?: [] as $row) {
+            try {
+                $deleted += (int) self::purge($type, (string) $row['id']);
+            } catch (\DomainException) {
+                // Still in use: it stays
+            }
+        }
 
-        return count(array_filter($rows, static fn(array $row): bool => self::purge($type, (string) $row['id'])));
+        return $deleted;
     }
 
     /** The trashed row, locked until the transaction ends, or null when there is none. */

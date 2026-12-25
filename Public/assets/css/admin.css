@@ -1008,6 +1008,19 @@
 .vtx-flash.warning { background: rgba(217,119,6,.08); color: #92400E; border-color: rgba(217,119,6,.2); }
 .vtx-flash.info    { background: rgba(8,145,178,.08);  color: #0E7490; border-color: rgba(8,145,178,.2); }
 
+/* -- Inline Messages (.vtx-alert) ------------------------------- */
+/* Same colours as .alert in styles.css. Also accepts "error", the type name flash() uses. */
+.vtx-alert {
+  padding: .875rem 1rem;
+  border: 1px solid var(--ps-border);
+  border-radius: var(--ps-radius);
+}
+.vtx-alert-success { background: var(--ps-success-light); border-color: #BBF7D0; color: #15803D; }
+.vtx-alert-error,
+.vtx-alert-danger { background: var(--ps-danger-light); border-color: #FECACA; color: #B91C1C; }
+.vtx-alert-warning { background: var(--ps-warning-light); border-color: #FDE68A; color: #B45309; }
+.vtx-alert-info { background: var(--ps-info-light); border-color: #A5F3FC; color: #0E7490; }
+
 /* -- Dark Mode ------------------------------------------------- */
 
 /* Token overrides - bg-base anchored to #14171e, scale rises from there:
@@ -1103,6 +1116,13 @@
 [data-theme=dark] .vtx-flash.error   { background: rgba(248,113,113,.10); color: #F87171; border-color: rgba(248,113,113,.25); }
 [data-theme=dark] .vtx-flash.warning { background: rgba(251,191,36,.10);  color: #FBBF24; border-color: rgba(251,191,36,.25); }
 [data-theme=dark] .vtx-flash.info    { background: rgba(96,165,250,.10);  color: #93C5FD; border-color: rgba(96,165,250,.25); }
+
+/* Inline messages */
+[data-theme=dark] .vtx-alert-success { background: rgba(22, 163, 74, .15); border-color: rgba(134, 239, 172, .3); color: #86EFAC; }
+[data-theme=dark] .vtx-alert-error,
+[data-theme=dark] .vtx-alert-danger { background: rgba(220, 38, 38, .15); border-color: rgba(252, 165, 165, .3); color: #FCA5A5; }
+[data-theme=dark] .vtx-alert-warning { background: rgba(217, 119, 6, .15); border-color: rgba(253, 230, 138, .3); color: #FDE68A; }
+[data-theme=dark] .vtx-alert-info { background: rgba(8, 145, 178, .15); border-color: rgba(103, 232, 249, .3); color: #67E8F9; }
 
 /* Setup wizard: requirement dots & step track */
 [data-theme=dark] .vtx-req-dot.pass { background: #4ADE80; }

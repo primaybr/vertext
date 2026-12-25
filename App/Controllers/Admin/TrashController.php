@@ -64,7 +64,13 @@ class TrashController extends BaseController
 
     public function delete(string $table, string $id): void
     {
-        if (!Trash::purge($this->authorizeChange($table), $id)) {
+        $type = $this->authorizeChange($table);
+        try {
+            $purged = Trash::purge($type, $id);
+        } catch (\DomainException $e) {
+            $this->json(['success' => false, 'message' => $e->getMessage()], 409);
+        }
+        if (!$purged) {
             $this->json(['success' => false, 'message' => 'This item is no longer in the trash.'], 404);
         }
 
@@ -75,9 +81,10 @@ class TrashController extends BaseController
     public function emptyTrash(string $table): void
     {
         $count = Trash::purgeAll($this->authorizeChange($table));
+        $kept  = Trash::count($table);
 
         Auth::audit('trash.empty', $table, '', ['count' => $count]);
-        $this->json(['success' => true, 'message' => "{$count} item(s) deleted permanently."]);
+        $this->json(['success' => true, 'message' => "{$count} item(s) deleted permanently." . ($kept > 0 ? " {$kept} still in use and kept." : '')]);
     }
 
     /** @return array The type's declaration, once this user is known to be allowed to change it */

@@ -1,0 +1,5 @@
+/* Shared by all ERP screens */
+.erp-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.erp-nowrap { white-space: nowrap; }
+.erp-hint { margin-top: 1rem; }
+.erp-form-foot { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.25rem; }

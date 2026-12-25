@@ -152,6 +152,7 @@ Install a module: **Admin → Module Manager → Install**
 | Newsletter | 0.0.7 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
 | Events | 0.0.8 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
+| ERP Core | 0.0.1 | ERP | Company profile and currency, taxes with dated rates, units, gapless document numbers, accounting periods, approvals; Indonesia preset |
 | Two-Factor Auth | 0.0.1 | Security | TOTP authenticator app support; backup codes; trusted-device cookie |
 
 See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.md](docs/creating-a-module.md) for the full guide.
@@ -194,6 +195,7 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [Events Module](docs/events.md) | Event listings, RSVP, Canvas calendar |
 | [i18n Guide](docs/i18n.md) | Translation files, `__()` helper, locale routing, Translations admin |
 | [Members Module](docs/members.md) | Front-end accounts, email verification, SiteAuth |
+| [ERP Core](docs/erp/core.md) | Company, currency, taxes, document numbers, periods, approvals |
 | [REST API](docs/api.md) | Endpoints, API keys, rate limits, response envelope |
 | [Caching](docs/caching.md) | Full-page cache, fragment cache, asset fingerprinting |
 

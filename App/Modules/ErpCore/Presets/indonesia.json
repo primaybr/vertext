@@ -1,0 +1,35 @@
+{
+    "label": "Indonesia (IDR, PPN)",
+    "checked_on": "2026-12-25",
+    "company": {
+        "country": "ID", "currency_code": "IDR", "currency_symbol": "Rp", "currency_decimals": 0,
+        "decimal_separator": ",", "thousands_separator": "."
+    },
+    "taxes": [
+        {
+            "code": "PPN", "name": "PPN", "description": "Goods and services other than luxury goods: 12% of 11/12 of the price",
+            "rates": [ { "rate": "12", "base_numerator": 11, "base_denominator": 12, "valid_from": "2025-01-01", "source": "PMK 131/2024 art. 3, https://www.pajak.go.id/id/artikel/pmk-1312024-tarif-ppn-sebelas-dua-belas" } ]
+        },
+        {
+            "code": "PPN-LUX", "name": "PPN luxury goods", "description": "Goods subject to luxury sales tax (PPnBM): 12% of the full price. PPnBM itself is not included",
+            "rates": [
+                { "rate": "12", "base_numerator": 11, "base_denominator": 12, "valid_from": "2025-01-01", "source": "PMK 131/2024 art. 5, transition for January 2025" },
+                { "rate": "12", "base_numerator": 1, "base_denominator": 1, "valid_from": "2025-02-01", "source": "PMK 131/2024 art. 2 and 5" }
+            ]
+        },
+        {
+            "code": "PPN-EXPORT", "name": "PPN export", "description": "Exports are taxed at 0%",
+            "rates": [ { "rate": "0", "base_numerator": 1, "base_denominator": 1, "valid_from": "2025-01-01", "source": "UU PPN art. 7(2)" } ]
+        }
+    ],
+    "units": [
+        { "code": "PCS", "name": "Pieces", "decimals": 0 },
+        { "code": "SET", "name": "Set", "decimals": 0 },
+        { "code": "BOX", "name": "Box", "decimals": 0 },
+        { "code": "KG", "name": "Kilogram", "decimals": 3 },
+        { "code": "L", "name": "Litre", "decimals": 3 },
+        { "code": "M", "name": "Metre", "decimals": 2 },
+        { "code": "HOUR", "name": "Hour", "decimals": 2 },
+        { "code": "DAY", "name": "Day", "decimals": 2 }
+    ]
+}

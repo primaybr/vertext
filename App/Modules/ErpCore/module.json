@@ -1,0 +1,32 @@
+{
+    "name": "ERP Core",
+    "slug": "erp-core",
+    "version": "0.0.1",
+    "description": "Foundation of the ERP suite: company profile, base currency, taxes, units, document numbers, accounting periods, and approvals.",
+    "author": "Vertext",
+    "category": "ERP",
+    "requires": { "vertext": ">=0.1.9", "extensions": ["bcmath"] },
+    "nav_routes": [],
+    "trash": [
+        { "table": "erp_taxes", "label": "Taxes", "title": "name", "permission": "erp.settings", "unique": ["code"] },
+        { "table": "erp_units", "label": "Units", "title": "name", "permission": "erp.settings", "unique": ["code"] }
+    ],
+    "nav": {
+        "label": "Company",
+        "icon": "pi-building",
+        "path": "/admin/erp",
+        "active": "erp-core",
+        "permission": "erp.view",
+        "section": "ERP",
+        "subnav": [
+            { "label": "Overview", "path": "/admin/erp", "icon": "pi-home", "permission": "erp.view" },
+            { "label": "Approvals", "path": "/admin/erp/approvals", "icon": "pi-check-circle", "permission": "erp.view" },
+            { "label": "Company Profile", "path": "/admin/erp/company", "icon": "pi-briefcase", "permission": "erp.settings" },
+            { "label": "Taxes", "path": "/admin/erp/taxes", "icon": "pi-tag", "permission": "erp.settings" },
+            { "label": "Units", "path": "/admin/erp/units", "icon": "pi-package", "permission": "erp.settings" },
+            { "label": "Document Numbers", "path": "/admin/erp/sequences", "icon": "pi-list", "permission": "erp.settings" },
+            { "label": "Accounting Periods", "path": "/admin/erp/periods", "icon": "pi-calendar", "permission": "erp.periods" }
+        ]
+    },
+    "assets": { "admin": { "css": ["erp-core.css"] } }
+}

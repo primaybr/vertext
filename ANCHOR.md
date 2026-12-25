@@ -1,7 +1,7 @@
 # Vertext 0.1.9 - working anchor
 
-**Milestone:** 0.1.9 "ERP". Done: CP0 groundwork, CP1 platform services, CP2 fixes. Next: CP3 ErpCore.
-Order: CP3 ErpCore, CP4 Contacts, CP5 Accounting, CP6 Inventory, CP7 Purchasing,
+**Milestone:** 0.1.9 "ERP". Done: CP0-CP2, CP3 ErpCore. Next: CP4 ErpContacts.
+Order: CP4 Contacts, CP5 Accounting, CP6 Inventory, CP7 Purchasing,
 CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, cut from the end.
 
 ## Invariants
@@ -16,10 +16,10 @@ CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, 
 
 ## Next actions
 
-- CP3 ErpCore: company profile, taxes, units, sequences, periods, approvals, Indonesia preset;
-  services `Money`, `Sequence`, `Tax`, `Period`, `Tx`. ERP drafts use the module.json `"trash"` key.
+- CP4 ErpContacts: see the plan; extend `ErpController`, use the services in docs/erp/core.md.
+- CP5: `Ledger::post()` calls `Company::lockCurrency()` and `Period::assertOpen()`.
 - Build the `vtx-lines` item table and the print layout with their first user (CP7/CP8).
-- Check PPN, PPh 21 and BPJS figures against official sources before entering any (CP3, CP10).
+- Check PPh 21 and BPJS figures against official sources before entering any (CP10).
 
 ## Known traps
 

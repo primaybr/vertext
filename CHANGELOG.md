@@ -13,6 +13,7 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 
 ### Added
 
+- **ERP Core, the first module of the ERP suite:** company profile with one base currency, taxes with dated rates, units, gapless document numbers, accounting periods, and approvals. A preset for Indonesia fills in rupiah and PPN. See `docs/erp/core.md`.
 - **Background jobs and a scheduler.** `php vertext schedule:run`, called by cron every minute, publishes scheduled content and delivers webhooks. Without cron the same work is done in small portions while someone uses the admin.
 - **Admin > Background Jobs** shows whether cron is running, when each scheduled task last ran, and which jobs failed, with buttons to try again or delete.
 - **Webhooks are retried.** A delivery that fails is sent up to five times over about two and a half hours, always with the same delivery ID, and visitors no longer wait for it.
@@ -24,6 +25,7 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 
 ### Changed
 
+- **An item that other records still use stays in the trash** when you delete it permanently or empty the trash.
 - **Newsletters are sent in the background** with live progress. A failed address is tried again and then listed on the campaign, and scheduled campaigns no longer wait for someone to open the Campaigns page.
 - **Publish permissions are enforced** for posts, pages, albums and videos. Roles that can create or edit receive them during the upgrade; take them away to require a review.
 - **Raising an event's attendee limit gives the new places to the waiting list.**
@@ -44,6 +46,7 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 - **The API rate limit could be exceeded by sending requests at the same moment.**
 - **Revoking an API key replaced the page with raw text.**
 - **Bulk publishing, unpublishing, or deleting posts left cached pages unchanged.**
+- **Messages on the module, event, form, newsletter and theme customizer screens appeared as plain text** instead of coloured boxes.
 - **Filter tabs in Events, Forms, and Newsletter had no styling when the Blog module was not installed.**
 
 ## [0.1.8a] - 2026-12-24
