@@ -19,6 +19,7 @@ final class AccessControlTest extends DatabaseTestCase
     {
         parent::setUp();
         (new \App\Modules\Members\Module())->install((new Model('settings'))->db);
+        $this->ensureRolesSeeded();
         $this->truncate(['site_users']);
         // Not truncate(): its CASCADE would also empty roles and permissions
         (new Model('users'))->whereRaw('id IS NOT NULL', [])->delete();

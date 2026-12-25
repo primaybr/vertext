@@ -77,6 +77,7 @@ final class UpgradeMigrationsTest extends DatabaseTestCase
         $this->pdo->exec('DROP TABLE IF EXISTS contact_submissions, webhook_logs CASCADE');
         $this->pdo->exec('CREATE TABLE contact_submissions (id UUID, status VARCHAR(20))');
         $this->pdo->exec("DELETE FROM permissions WHERE slug = 'audit.view'");
+        $this->pdo->exec("INSERT INTO roles (name, slug) VALUES ('Administrator', 'administrator') ON CONFLICT DO NOTHING");
 
         $migration = new \Migration_007_Patch018a($this->pdo); // webhook_logs is not installed
         $migration->up();
