@@ -191,6 +191,7 @@ $canBulkDelete = \App\CMS\Auth::can('media.delete');
           </form>
           <button type="button" class="vtx-icon-btn danger" title="Delete"
                   data-confirm-form="del-media-<?php echo $f['id']; ?>"
+                  data-confirm-check="{{baseUrl}}/admin/media/usage?ids[]=<?php echo $f['id']; ?>"
                   data-confirm-title="Delete File"
                   data-confirm-message="Delete &quot;<?php echo htmlspecialchars($f['original_name']); ?>&quot;? This cannot be undone."
                   data-confirm-label="Delete"

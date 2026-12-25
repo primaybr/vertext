@@ -77,7 +77,7 @@ Go to **Admin → Modules** and click **Install** next to Gallery. The Media mod
 | `gallery.create` | Create albums |
 | `gallery.edit` | Edit albums and manage images |
 | `gallery.delete` | Delete albums |
-| `gallery.publish` | Change album status |
+| `gallery.publish` | Publish and withdraw albums |
 
 ## Adding Images
 

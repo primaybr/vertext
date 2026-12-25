@@ -73,9 +73,15 @@ class NavHelper
 
             $baseUrl = self::siteUrl();
 
+            $disabled = self::pathsOfDisabledModules();
             $parents  = [];
             $children = [];
             foreach ($rows as $row) {
+                // Kept in the menu for when the module is enabled again
+                if (($row['type'] === 'page' && !ModuleLoader::isEnabled('pages'))
+                    || ($row['type'] === 'module' && in_array(trim((string) $row['url'], '/'), $disabled, true))) {
+                    continue;
+                }
                 $row['url'] = self::resolveUrl($row, $baseUrl);
                 if ($row['parent_id']) {
                     $children[$row['parent_id']][] = $row;
@@ -187,6 +193,22 @@ class NavHelper
         } catch (\Throwable) {
             return [];
         }
+    }
+
+    /** @return list<string> Paths, without slashes at the ends, that lead to a module that is not enabled */
+    private static function pathsOfDisabledModules(): array
+    {
+        $paths = ['enabled' => [], 'disabled' => []];
+        foreach (glob(dirname(__DIR__) . '/Modules/*/module.json') ?: [] as $file) {
+            $manifest = json_decode((string) file_get_contents($file), true) ?: [];
+            $slug     = (string) ($manifest['slug'] ?? '');
+            foreach ($manifest['nav_routes'] ?? [] as $route) {
+                $path = $slug === 'blog' ? \App\Modules\Blog\Module::basePath() : trim((string) ($route['path'] ?? ''), '/');
+                $paths[ModuleLoader::isEnabled($slug) ? 'enabled' : 'disabled'][] = $path;
+            }
+        }
+
+        return array_values(array_diff($paths['disabled'], $paths['enabled'], ['']));
     }
 
     private static function resolveUrl(array $item, string $baseUrl): string

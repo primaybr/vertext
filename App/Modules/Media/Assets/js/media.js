@@ -80,7 +80,8 @@
         delBtn.addEventListener('click', function () {
             var ids = getChecked().map(function (c) { return c.value; });
             if (!ids.length) return;
-            vtxConfirmModal({
+            var usage = baseUrl + '/admin/media/usage?' + ids.map(function (id) { return 'ids[]=' + encodeURIComponent(id); }).join('&');
+            vtxConfirmChecked(usage, {
                 title: 'Delete ' + ids.length + ' file' + (ids.length > 1 ? 's' : ''),
                 message: 'This will permanently delete the selected file' + (ids.length > 1 ? 's' : '') + '. This cannot be undone.',
                 confirmLabel: 'Delete',
@@ -95,12 +96,12 @@
                         inp.value = id;
                         form.appendChild(inp);
                     });
-                    VtxAjax.postForm(baseUrl + '/admin/media/bulk', form, function (res) {
-                        if (res.success) {
+                    VtxAjax.postForm(baseUrl + '/admin/media/bulk', form, function (ok, res) {
+                        if (ok && res && res.success) {
                             Phuse.toast(res.message, 'success');
                             setTimeout(function () { window.location.reload(); }, 800);
                         } else {
-                            Phuse.toast(res.message || 'Failed.', 'error');
+                            Phuse.toast((res && res.message) || 'Failed.', 'error');
                         }
                     });
                 }

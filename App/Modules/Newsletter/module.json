@@ -1,7 +1,7 @@
 {
     "name": "Newsletter",
     "slug": "newsletter",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "description": "Subscriber list management, segments, scheduled campaigns, and open/click tracking",
     "author": "Vertext",
     "category": "Communication",
@@ -12,6 +12,13 @@
         "newsletter.unsubscribed": "Newsletter Unsubscribed",
         "campaign.sent": "Campaign Sent"
     },
+    "jobs":     { "send": "CampaignSender::sendBatch" },
+    "schedule": [ { "name": "start-due", "handler": "CampaignSender::startDue", "every_minutes": 1 } ],
+    "trash": [
+        { "table": "newsletter_campaigns", "label": "Campaigns", "title": "subject", "permission": "newsletter.manage", "related": { "campaign_links": "campaign_id", "newsletter_opens": "campaign_id" } },
+        { "table": "newsletter_segments", "label": "Segments", "title": "name", "permission": "newsletter.manage" },
+        { "table": "newsletter_subscribers", "label": "Subscribers", "title": "email", "permission": "newsletter.manage", "related": { "newsletter_opens": "subscriber_id" } }
+    ],
     "nav": {
         "label":      "Newsletter",
         "icon":       "pi-mail",

@@ -24,6 +24,14 @@ final class PostEvents
         Hooks::dispatch('post.published', self::payload($post) + ['status' => 'published']);
     }
 
+    /** Called by App\CMS\Trash with the restored row. */
+    public static function restored(array $post): void
+    {
+        if ($post['status'] === 'published') {
+            self::published($post);
+        }
+    }
+
     /** @param array $post Row with id, title and slug */
     public static function deleted(array $post): void
     {

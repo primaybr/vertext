@@ -24,6 +24,14 @@ final class PageEvents
         Hooks::dispatch('page.published', self::payload($page) + ['status' => 'published']);
     }
 
+    /** Called by App\CMS\Trash with the restored row. */
+    public static function restored(array $page): void
+    {
+        if ($page['status'] === 'published') {
+            self::published($page);
+        }
+    }
+
     /** @param array $page Row with id, title and slug */
     public static function deleted(array $page): void
     {

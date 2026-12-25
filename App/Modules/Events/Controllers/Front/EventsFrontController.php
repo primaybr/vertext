@@ -6,7 +6,9 @@ namespace App\Modules\Events\Controllers\Front;
 
 use Core\Controller;
 use Core\Model;
+use App\CMS\Site;
 use App\Modules\Events\EventHelper;
+use App\Modules\Events\Registrations;
 use App\Theme\ThemeEngine;
 
 /**
@@ -131,18 +133,6 @@ class EventsFrontController extends Controller
             $this->redirect($this->baseUrl . '/events/' . $slug);
         }
 
-        // One RSVP per email per event
-        $existing = (new Model('event_rsvps'))
-            ->where('event_id', (string) $event['id'])
-            ->where('email', $email)
-            ->whereNull('deleted_at')
-            ->get(1);
-        if ($existing && $existing['status'] !== 'cancelled') {
-            $label = $existing['status'] === 'waitlist' ? 'on the waiting list' : 'registered';
-            $this->session->set('event_rsvp_flash', ['type' => 'info', 'message' => "You are already {$label} for this event."]);
-            $this->redirect($this->baseUrl . '/events/' . $slug);
-        }
-
         // Optional ticket type (validated against the event's ticket list)
         $ticket  = trim($this->input->post('ticket', false) ?? '');
         $tickets = EventHelper::tickets($event);
@@ -156,40 +146,28 @@ class EventsFrontController extends Controller
             $ticket = null;
         }
 
-        // Capacity: confirmed if space remains, waitlist otherwise
-        $spots  = EventHelper::spotsLeft($event);
-        $status = ($spots === null || $spots > 0) ? 'confirmed' : 'waitlist';
-
         $memberId = null;
         if (\App\CMS\ModuleLoader::isEnabled('members') && \App\CMS\SiteAuth::check()) {
             $memberId = \App\CMS\SiteAuth::id();
         }
 
-        if ($existing) {
-            // Re-registering after a cancellation reuses the row
-            (new Model('event_rsvps'))->where('id', (string) $existing['id'])->update([
-                'name'          => $name,
-                'status'        => $status,
-                'ticket'        => $ticket,
-                'site_user_id'  => $memberId,
-                'registered_at' => date('Y-m-d H:i:s'),
-                'updated_at'    => date('Y-m-d H:i:s'),
-            ]);
-            $rsvp = (new Model('event_rsvps'))->where('id', (string) $existing['id'])->get(1);
-        } else {
-            $rsvpId = (string) (new Model('event_rsvps'))->save([
-                'event_id'     => (string) $event['id'],
-                'site_user_id' => $memberId,
-                'name'         => $name,
-                'email'        => $email,
-                'ticket'       => $ticket,
-                'status'       => $status,
-            ]);
-            $rsvp = (new Model('event_rsvps'))->where('id', $rsvpId)->get(1);
+        $result = Registrations::register(
+            (string) $event['id'],
+            ['name' => $name, 'email' => $email, 'ticket' => $ticket, 'site_user_id' => $memberId],
+            Site::url($this->baseUrl)
+        );
+        if ($result === null) {
+            $this->redirect($this->baseUrl . '/events');
+        }
+        $status = $result['status'];
+        if ($result['already']) {
+            $label = $status === 'waitlist' ? 'on the waiting list' : 'registered';
+            $this->session->set('event_rsvp_flash', ['type' => 'info', 'message' => "You are already {$label} for this event."]);
+            $this->redirect($this->baseUrl . '/events/' . $slug);
         }
 
-        EventHelper::syncRsvpCount((string) $event['id']);
-        $this->sendRsvpEmail($event, $rsvp);
+        // The event page shows the number of free spots
+        \App\CMS\PageCache::flushPages();
 
         \App\CMS\Hooks::dispatch('event.rsvp', [
             'event_id'    => (string) $event['id'],
@@ -211,7 +189,7 @@ class EventsFrontController extends Controller
     {
         $event = $this->loadEvent($slug);
 
-        $ics = EventHelper::buildIcs($event, $this->siteUrl());
+        $ics = EventHelper::buildIcs($event, Site::url($this->baseUrl));
 
         header('Content-Type: text/calendar; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $event['slug'] . '.ics"');
@@ -241,22 +219,9 @@ class EventsFrontController extends Controller
 
         $event = (new Model('events'))->where('id', (string) $rsvp['event_id'])->whereNull('deleted_at')->get(1);
 
-        (new Model('event_rsvps'))->where('id', (string) $rsvp['id'])->update([
-            'status'     => 'cancelled',
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-
         if ($event) {
-            EventHelper::syncRsvpCount((string) $event['id']);
-
-            // A confirmed cancellation may free a spot for the waitlist
-            if ($rsvp['status'] === 'confirmed') {
-                $promoted = EventHelper::promoteWaitlist($event);
-                if ($promoted) {
-                    EventHelper::syncRsvpCount((string) $event['id']);
-                    $this->sendRsvpEmail($event, $promoted, true);
-                }
-            }
+            Registrations::setStatus((string) $event['id'], (string) $rsvp['id'], 'cancelled', Site::url($this->baseUrl));
+            \App\CMS\PageCache::flushPages();
 
             $this->session->set('event_rsvp_flash', ['type' => 'success', 'message' => 'Your registration has been cancelled.']);
             $this->redirect($this->baseUrl . '/events/' . $event['slug']);
@@ -282,58 +247,5 @@ class EventsFrontController extends Controller
         }
 
         return $event ?: null;
-    }
-
-    /** Confirmation / waitlist / promotion email with calendar + cancel links */
-    private function sendRsvpEmail(array $event, array $rsvp, bool $promoted = false): void
-    {
-        try {
-            $siteUrl   = $this->siteUrl();
-            $icalUrl   = $siteUrl . '/events/' . $event['slug'] . '/ical';
-            $cancelUrl = $siteUrl . '/events/rsvp/cancel?token=' . urlencode((string) $rsvp['token']);
-            $when      = date('l, F j, Y g:i A', strtotime((string) $event['start_at']));
-
-            if ($promoted) {
-                $subject = 'You are off the waiting list: ' . $event['title'];
-                $intro   = 'Good news - a spot opened up and your registration is now <strong>confirmed</strong>.';
-            } elseif (($rsvp['status'] ?? '') === 'waitlist') {
-                $subject = 'Waiting list: ' . $event['title'];
-                $intro   = 'The event is currently at capacity, so you are on the <strong>waiting list</strong>. We will email you if a spot opens.';
-            } else {
-                $subject = 'Registration confirmed: ' . $event['title'];
-                $intro   = 'Your registration is <strong>confirmed</strong>. We look forward to seeing you!';
-            }
-
-            $html = '<h2>' . htmlspecialchars((string) $event['title']) . '</h2>'
-                . '<p>Hi ' . htmlspecialchars((string) $rsvp['name']) . ',</p>'
-                . '<p>' . $intro . '</p>'
-                . '<table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">'
-                . '<tr><td style="padding:6px 0;color:#64748b;width:90px;">When</td><td>' . htmlspecialchars($when) . '</td></tr>'
-                . (!empty($event['location']) ? '<tr><td style="padding:6px 0;color:#64748b;">Where</td><td>' . htmlspecialchars((string) $event['location']) . '</td></tr>' : '')
-                . (!empty($rsvp['ticket']) ? '<tr><td style="padding:6px 0;color:#64748b;">Ticket</td><td>' . htmlspecialchars((string) $rsvp['ticket']) . '</td></tr>' : '')
-                . '</table>'
-                . '<p><a href="' . htmlspecialchars($icalUrl) . '" style="display:inline-block;padding:10px 20px;background:#4f46e5;color:#fff;border-radius:5px;text-decoration:none;font-weight:600;">Add to calendar (.ics)</a></p>'
-                . '<p style="font-size:13px;color:#94a3b8;">Can no longer attend? <a href="' . htmlspecialchars($cancelUrl) . '">Cancel your registration</a>.</p>';
-
-            \App\Mail\Mailer::make()->send(
-                (new \App\Mail\MailMessage())
-                    ->to((string) $rsvp['email'], (string) $rsvp['name'])
-                    ->subject($subject)
-                    ->htmlBody($html)
-            );
-        } catch (\Throwable) {
-            // Email is best-effort; the RSVP row is the source of truth
-        }
-    }
-
-    private function siteUrl(): string
-    {
-        try {
-            $row = (new Model('settings'))->select('value')->where('key', 'site_url')->get(1);
-            $url = trim((string) ($row['value'] ?? ''));
-            if ($url !== '') return rtrim($url, '/');
-        } catch (\Throwable) {
-        }
-        return $this->baseUrl;
     }
 }

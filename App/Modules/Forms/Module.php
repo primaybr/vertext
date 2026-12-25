@@ -14,7 +14,7 @@ class Module implements ModuleInterface
         $db->query("CREATE TABLE IF NOT EXISTS form_definitions (
             id          UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
             name        VARCHAR(255)  NOT NULL,
-            slug        VARCHAR(255)  UNIQUE NOT NULL,
+            slug        VARCHAR(255)  NOT NULL,
             description TEXT,
             fields      TEXT          NOT NULL DEFAULT '[]',
             settings    TEXT          NOT NULL DEFAULT '{}',
@@ -26,6 +26,10 @@ class Module implements ModuleInterface
             updated_by  UUID,
             deleted_by  UUID
         )");
+        $db->execute();
+
+        // Unique among live rows only, so a trashed one does not hold its slug forever
+        $db->query('CREATE UNIQUE INDEX IF NOT EXISTS form_definitions_slug_active_uidx ON form_definitions (slug) WHERE deleted_at IS NULL');
         $db->execute();
 
         // form_submissions: one row per frontend submission

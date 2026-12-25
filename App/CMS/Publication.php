@@ -16,6 +16,36 @@ use Core\Model;
  */
 final class Publication
 {
+    /** Statuses that make content public, now or later */
+    private const PUBLIC = ['published', 'scheduled'];
+
+    /** What a user without the publish permission is told */
+    public const REFUSED = 'You are not allowed to publish or unpublish. Save it as a draft and ask someone who can.';
+
+    /**
+     * May the signed-in user move content from one status to another? Making it
+     * public and taking it offline both need the publish permission.
+     *
+     * @param string|null $from Current status; null for new content
+     */
+    public static function mayChange(string $permission, ?string $from, string $to): bool
+    {
+        return $from === $to
+            || array_intersect([$from, $to], self::PUBLIC) === []
+            || Auth::can($permission);
+    }
+
+    /**
+     * $data without the dates that decide when public content is visible, unless
+     * the signed-in user may publish.
+     */
+    public static function keepSchedule(string $permission, string $status, array $data): array
+    {
+        return in_array($status, self::PUBLIC, true) && !Auth::can($permission)
+            ? array_diff_key($data, ['published_at' => 1, 'expire_at' => 1])
+            : $data;
+    }
+
     /**
      * Condition and binds for Core\Model::whereRaw(...Publication::live('posts')).
      *

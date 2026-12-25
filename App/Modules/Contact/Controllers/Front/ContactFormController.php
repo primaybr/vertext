@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Contact\Controllers\Front;
 
 use Core\Controller;
+use App\CMS\Site;
 use App\Theme\ThemeEngine;
 use App\Mail\Mailer;
 use App\Mail\MailMessage;
@@ -126,7 +127,7 @@ class ContactFormController extends Controller
         try {
             $siteRow   = (new \Core\Model('settings'))->select('value')->where('key', 'site_name')->where('grp', 'general')->get(1);
             $siteName  = $siteRow ? ($siteRow['value'] ?? 'Vertext') : 'Vertext';
-            $siteUrl   = $this->baseUrl;
+            $siteUrl   = Site::url($this->baseUrl);
             $inboxUrl  = $siteUrl . '/admin/contact/' . $submissionId;
 
             $html = MailTemplate::render('contact_notification', [
@@ -165,7 +166,7 @@ class ContactFormController extends Controller
                 'senderName'    => $name,
                 'customMessage' => $customMsg,
                 'siteName'      => $siteName,
-                'siteUrl'       => $this->baseUrl,
+                'siteUrl'       => Site::url($this->baseUrl),
             ]);
 
             $msg = (new MailMessage())

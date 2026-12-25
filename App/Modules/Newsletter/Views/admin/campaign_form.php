@@ -1,5 +1,6 @@
 <?php $editing = isset($campaign) && is_array($campaign) && !empty($campaign['id']); ?>
-<?php $isSent = $editing && ($campaign['status'] ?? '') === 'sent'; ?>
+<?php $isSending = $editing && ($campaign['status'] ?? '') === 'sending'; ?>
+<?php $isSent = $isSending || ($editing && ($campaign['status'] ?? '') === 'sent'); /* locked for editing */ ?>
 <?php $isModal = $isModal ?? false; ?>
 
 <?php if ($isModal): ?>
@@ -32,6 +33,7 @@
      data-csrf="<?php echo htmlspecialchars($csrf_token ?? ''); ?>"
      data-campaign-id="<?php echo htmlspecialchars($campaign['id'] ?? ''); ?>"
      data-editable="<?php echo ($editing && !$isSent) ? '1' : '0'; ?>"
+     data-sending="<?php echo $isSending ? '1' : '0'; ?>"
      hidden></div>
 
 <!-- Page Header -->
@@ -72,7 +74,16 @@
 </div>
 <?php endif; ?>
 
-<?php if ($isSent): ?>
+<?php if ($isSending): ?>
+<div class="alert alert-info mb-3">
+  Sending: <strong id="nl-progress"><?php echo $progress['sent']; ?> of <?php echo array_sum($progress) - $progress['skipped']; ?></strong> delivered.
+  You may leave this page. Addresses that fail are tried again after 5 and 30 minutes. Deleting the campaign stops it.
+</div>
+<?php elseif ($editing && !empty($campaign['last_error'])): ?>
+<div class="alert alert-danger mb-3"><?php echo htmlspecialchars($campaign['last_error']); ?></div>
+<?php endif; ?>
+
+<?php if ($isSent && !$isSending): ?>
 <div class="vtx-alert vtx-alert-success mb-3">
   This campaign was sent to <strong><?php echo (int) $campaign['sent_count']; ?></strong> subscriber(s)
   on <?php echo date('F j, Y \a\t g:i A', strtotime($campaign['sent_at'])); ?>.
@@ -202,7 +213,7 @@
         <?php if ($campaign['status'] === 'scheduled'): ?>
         <p class="mb-2">Sends automatically at
           <strong><?php echo date('M j, Y g:i A', strtotime($campaign['scheduled_at'])); ?></strong>
-          (checked whenever the admin is opened).</p>
+          </p>
         <button type="button" class="btn btn-outline-danger btn-sm w-100" id="nl-unschedule-btn">
           <i class="pi pi-x-circle me-1"></i> Cancel Schedule
         </button>
@@ -214,10 +225,22 @@
         <button type="button" class="btn btn-outline-primary btn-sm w-100" id="nl-schedule-btn">
           <i class="pi pi-clock me-1"></i> Schedule Send
         </button>
-        <p style="font-size:.7rem;color:var(--ps-text-muted);margin:.5rem 0 0;">
-          Cron-free: due campaigns send when an admin page is opened at or after this time.
-        </p>
         <?php endif; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if (!empty($failures)): ?>
+    <div class="vtx-panel mb-3">
+      <div class="vtx-panel-header">Not delivered (<?php echo $progress['failed']; ?>)</div>
+      <div class="vtx-panel-body">
+        <?php foreach ($failures as $failure): ?>
+        <div class="mb-2">
+          <strong><?php echo htmlspecialchars($failure['email']); ?></strong>
+          <div class="cell-muted"><?php echo htmlspecialchars((string) $failure['last_error']); ?></div>
+        </div>
+        <?php endforeach; ?>
+        <?php if ($progress['failed'] > count($failures)): ?><div class="cell-muted">and <?php echo $progress['failed'] - count($failures); ?> more</div><?php endif; ?>
       </div>
     </div>
     <?php endif; ?>

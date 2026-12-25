@@ -1,7 +1,7 @@
 {
     "name": "Events",
     "slug": "events",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "description": "Event listings with calendar view and RSVP counter",
     "author": "Vertext",
     "category": "Content",
@@ -10,6 +10,10 @@
         { "label": "Events", "path": "/events", "icon": "pi-calendar" }
     ],
     "events": { "event.rsvp": "Event RSVP" },
+    "jobs": { "notify": "Registrations::sendEmail" },
+    "trash": [
+        { "table": "events", "label": "Events", "title": "title", "permission": "events.manage", "slug": true }
+    ],
     "nav": {
         "label":      "Events",
         "icon":       "pi-calendar",

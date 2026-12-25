@@ -161,7 +161,8 @@ $p       = $editing ? $post : [];
       <select class="form-select" id="post-status" name="status" data-vtx-select>
         <?php
         $statuses = ['draft' => 'Draft', 'published' => 'Published', 'scheduled' => 'Scheduled', 'archived' => 'Archived'];
-        foreach ($statuses as $val => $label): ?>
+        foreach ($statuses as $val => $label):
+          if (!\App\CMS\Publication::mayChange('posts.publish', $p['status'] ?? null, $val)) continue; ?>
         <option value="<?php echo $val; ?>"
           <?php echo ($p['status'] ?? 'draft') === $val ? 'selected' : ''; ?>>
           <?php echo $label; ?>

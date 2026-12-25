@@ -6,6 +6,8 @@ namespace App\Modules\Videos\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\CMS\Publication;
+use App\CMS\Slug;
 use Core\Utilities\Text\Str;
 
 /**
@@ -77,7 +79,11 @@ class VideosController extends BaseController
             $this->json(['success' => false, 'message' => $error]);
         }
 
-        $data['slug']       = $this->uniqueSlug($data['slug'] ?: Str::slug($data['title']));
+        if (!Publication::mayChange('videos.publish', null, $data['status'])) {
+            $this->json(['success' => false, 'message' => Publication::REFUSED], 403);
+        }
+
+        $data['slug']       = Slug::unique('videos', $data['slug'] ?: Str::slug($data['title']));
         $data['created_by'] = Auth::id();
         $data['updated_by'] = Auth::id();
 
@@ -114,9 +120,13 @@ class VideosController extends BaseController
             $this->json(['success' => false, 'message' => $error]);
         }
 
+        if (!Publication::mayChange('videos.publish', $existing['status'], $data['status'])) {
+            $this->json(['success' => false, 'message' => Publication::REFUSED], 403);
+        }
+
         $slug = $data['slug'] ?: Str::slug($data['title']);
         if ($slug !== $existing['slug']) {
-            $slug = $this->uniqueSlug($slug, $id);
+            $slug = Slug::unique('videos', $slug, $id);
         }
         $data['slug']       = $slug;
         $data['updated_by'] = Auth::id();
@@ -161,7 +171,7 @@ class VideosController extends BaseController
             'embed_url'        => trim($this->input->post('embed_url',         false) ?? ''),
             'provider'         => $this->input->post('provider')              ?? 'youtube',
             'description'      => trim($this->input->post('description',      false) ?? ''),
-            'status'           => $this->input->post('status')                ?? 'draft',
+            'status'           => $this->input->post('status') === 'published' ? 'published' : 'draft',
             'sort_order'       => (int) ($this->input->post('sort_order')     ?? 0),
             'meta_title'       => trim($this->input->post('meta_title',       false) ?? ''),
             'meta_description' => trim($this->input->post('meta_description', false) ?? ''),
@@ -173,23 +183,6 @@ class VideosController extends BaseController
         if (!$data['title'])     return 'Title is required.';
         if (!$data['embed_url']) return 'Embed URL or video URL is required.';
         return null;
-    }
-
-    private function uniqueSlug(string $base, string $excludeId = ''): string
-    {
-        $slug = $base;
-        $i    = 2;
-        while (true) {
-            $q = $this->db('videos')->where('slug', $slug);
-            if ($excludeId) {
-                $q->whereRaw('id != :xid', [':xid' => $excludeId]);
-            }
-            if (!$q->get(1)) {
-                break;
-            }
-            $slug = $base . '-' . $i++;
-        }
-        return $slug;
     }
 
     /**

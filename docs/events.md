@@ -69,7 +69,7 @@ The RSVP card shows a sign-up form with Name, Email, and optional Notes fields.
 
 **Submission rules:**
 - A cookie `rsvp_{event_id}` is set on success to prevent duplicate RSVPs from the same browser.
-- RSVP is disabled automatically when `max_attendees` is reached.
+- When `max_attendees` is reached, new registrations join the waiting list. Two people who register at the same moment cannot both take the last place.
 - RSVP is disabled when the event's `start_at` is in the past.
 - Flash messages from the `event_rsvp_flash` session key are shown above the form.
 
@@ -114,7 +114,8 @@ Semantic alert colors (success, warning, error) include explicit `@media (prefer
   `rsvp_count` now always equals confirmed registrations.
 - **Capacity & waiting list** - set Max Attendees on an event; when full, new registrations
   join the waiting list. Cancelling a confirmed spot (by the attendee or an admin)
-  auto-promotes the earliest waitlisted person, who is notified by email.
+  auto-promotes the earliest waitlisted person, who is notified by email. Raising Max Attendees
+  promotes as many waiting people as now fit.
 - **Ticket types** - optional named tickets with display prices. The RSVP form shows a ticket
   select and the choice is stored per attendee. Display only - no payment processing.
 - **iCal** - `GET /events/{slug}/ical` downloads an RFC 5545 `.ics` (recurring events include

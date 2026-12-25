@@ -11,6 +11,7 @@ use App\CMS\SiteAuth;
 use App\Mail\Mailer;
 use App\Mail\MailMessage;
 use App\Mail\MailTemplate;
+use App\Modules\Members\PasswordReset;
 use App\Theme\ThemeEngine;
 
 /**
@@ -231,6 +232,99 @@ class AccountController extends Controller
         $this->redirect($this->baseUrl . '/account');
     }
 
+    // -- Forgotten password -----------------------------------------------------
+
+    /** GET /account/forgot */
+    public function forgotForm(): void
+    {
+        $flash = $this->session->flash('member_flash') ?: [];
+        ThemeEngine::render('modules/members/front/forgot', [
+            'flash'      => is_array($flash) ? $flash : [],
+            'baseUrl'    => $this->baseUrl,
+            'csrf_token' => $this->csrf->getToken(),
+            'page_title' => 'Forgot Password',
+        ]);
+    }
+
+    /** POST /account/forgot */
+    public function forgot(): void
+    {
+        $this->requireToken('/account/forgot');
+
+        $email = strtolower(trim($this->input->post('email', false) ?? ''));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->back('/account/forgot', 'error', 'Please enter a valid email address.');
+        }
+
+        $limiter = LoginRateLimiter::make('member-reset:' . $email);
+        if ($limiter->isBlocked()) {
+            $this->back('/account/forgot', 'error', 'Too many requests. Please wait a while before trying again.');
+        }
+        $limiter->recordFailure();
+
+        try {
+            PasswordReset::request($email);
+        } catch (\Throwable $e) {
+            // Same answer as always: an error must not reveal that the account exists
+            error_log('Member password reset request failed: ' . $e->getMessage());
+        }
+
+        $this->back('/account/forgot', 'success', 'If an account exists for that address, a link is on its way. It expires in 24 hours.');
+    }
+
+    /** GET /account/reset?token= */
+    public function resetForm(): void
+    {
+        $token = (string) ($this->input->get('token') ?? '');
+        if (PasswordReset::memberFor($token) === null) {
+            $this->back('/account/forgot', 'error', 'That link is invalid or has expired. Please request a new one.');
+        }
+
+        $flash = $this->session->flash('member_flash') ?: [];
+        ThemeEngine::render('modules/members/front/reset', [
+            'flash'      => is_array($flash) ? $flash : [],
+            'baseUrl'    => $this->baseUrl,
+            'csrf_token' => $this->csrf->getToken(),
+            'token'      => $token,
+            'page_title' => 'Choose a New Password',
+        ]);
+    }
+
+    /** POST /account/reset */
+    public function reset(): void
+    {
+        $this->requireToken('/account/forgot');
+
+        $token    = (string) ($this->input->post('token', false) ?? '');
+        $password = (string) ($this->input->post('password', false) ?? '');
+        $form     = '/account/reset?token=' . urlencode($token);
+
+        if (strlen($password) < 8) {
+            $this->back($form, 'error', 'Password must be at least 8 characters.');
+        }
+        if ($password !== $this->input->post('password_confirm', false)) {
+            $this->back($form, 'error', 'Passwords do not match.');
+        }
+        if (!PasswordReset::complete($token, $password)) {
+            $this->back('/account/forgot', 'error', 'That link is invalid or has expired. Please request a new one.');
+        }
+
+        $this->back('/account/login', 'success', 'Password saved. You can now sign in.');
+    }
+
+    private function requireToken(string $path): void
+    {
+        if (!$this->csrf->validateToken($this->input->post('csrf_token') ?? '')) {
+            $this->back($path, 'error', 'Security token invalid. Please try again.');
+        }
+    }
+
+    private function back(string $path, string $type, string $message): never
+    {
+        $this->session->set('member_flash', ['type' => $type, 'message' => $message]);
+        $this->redirect($this->baseUrl . $path);
+    }
+
     /** GET /account/logout */
     public function logout(): void
     {
@@ -312,6 +406,9 @@ class AccountController extends Controller
 
         (new Model('site_users'))->where('id', SiteAuth::id())->update($data);
         SiteAuth::refresh(['name' => $name]);
+        if (isset($data['password'])) {
+            SiteAuth::passwordChanged($data['password']);
+        }
 
         $this->session->set('member_flash', ['type' => 'success', 'message' => 'Account updated.']);
         $this->redirect($this->baseUrl . '/account');

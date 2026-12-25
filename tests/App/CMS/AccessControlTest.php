@@ -6,6 +6,7 @@ namespace Tests\App\CMS;
 
 use App\CMS\Auth;
 use App\CMS\ClientIp;
+use App\CMS\Publication;
 use App\CMS\RoleGuard;
 use App\CMS\SiteAuth;
 use Core\Model;
@@ -121,6 +122,24 @@ final class AccessControlTest extends DatabaseTestCase
         $this->assertNull(RoleGuard::roleSaveError(null, [$this->permissionId('roles.manage')]));
         $this->assertNotNull(RoleGuard::roleSaveError(null, [$this->permissionId('settings.manage')]));
         $this->assertNotNull(RoleGuard::roleSaveError($this->roleId('administrator'), []));
+    }
+
+    public function testPublishingNeedsItsOwnPermission(): void
+    {
+        $schedule = ['title' => 'T', 'published_at' => '2026-01-01', 'expire_at' => null];
+
+        $this->signIn($this->seedUserWithRole('writer@example.test', $this->seedRole('writer', ['posts.create', 'posts.edit'])));
+        $this->assertTrue(Publication::mayChange('posts.publish', null, 'draft'));
+        $this->assertTrue(Publication::mayChange('posts.publish', 'published', 'published'), 'correcting a live post');
+        $this->assertFalse(Publication::mayChange('posts.publish', null, 'published'));
+        $this->assertFalse(Publication::mayChange('posts.publish', 'draft', 'scheduled'));
+        $this->assertFalse(Publication::mayChange('posts.publish', 'published', 'draft'), 'taking a live post down');
+        $this->assertSame(['title' => 'T'], Publication::keepSchedule('posts.publish', 'published', $schedule));
+        $this->assertSame($schedule, Publication::keepSchedule('posts.publish', 'draft', $schedule));
+
+        $this->signIn($this->seedUserWithRole('chief@example.test', $this->seedRole('chief', ['posts.publish'])));
+        $this->assertTrue(Publication::mayChange('posts.publish', 'draft', 'published'));
+        $this->assertSame($schedule, Publication::keepSchedule('posts.publish', 'published', $schedule));
     }
 
     public function testForwardedAddressIsUsedOnlyWhenAProxySentIt(): void

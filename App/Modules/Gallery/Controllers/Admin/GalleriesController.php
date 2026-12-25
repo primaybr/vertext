@@ -6,6 +6,8 @@ namespace App\Modules\Gallery\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\CMS\Publication;
+use App\CMS\Slug;
 
 /**
  * Gallery album CRUD.
@@ -86,7 +88,7 @@ class GalleriesController extends BaseController
 
         $rawSlug = trim($this->input->post('slug', false) ?? '');
         $slug    = $rawSlug ? $this->makeSlug($rawSlug) : $this->makeSlug($title);
-        $slug    = $this->uniqueSlug($slug);
+        $slug    = Slug::unique('galleries', $slug);
 
         $status  = $this->input->post('status') ?? 'draft';
         if (!in_array($status, ['draft', 'published', 'archived'])) {
@@ -94,6 +96,10 @@ class GalleriesController extends BaseController
         }
 
         $coverId = trim($this->input->post('cover_image_id', false) ?? '') ?: null;
+
+        if (!Publication::mayChange('gallery.publish', null, $status)) {
+            $this->json(['success' => false, 'message' => Publication::REFUSED], 403);
+        }
 
         $id = (string) $this->db('galleries')->save([
             'title'            => $title,
@@ -147,11 +153,14 @@ class GalleriesController extends BaseController
             $this->json(['success' => false, 'message' => 'Title is required.']);
         }
 
-        $existing = $this->db('galleries')->select('slug')->where('id', $id)->whereNull('deleted_at')->get(1);
+        $existing = $this->db('galleries')->select('slug, status')->where('id', $id)->whereNull('deleted_at')->get(1);
+        if (!$existing) {
+            $this->json(['success' => false, 'message' => 'Album not found.'], 404);
+        }
         $rawSlug  = trim($this->input->post('slug', false) ?? '');
         $newSlug  = $rawSlug ? $this->makeSlug($rawSlug) : null;
         if ($newSlug && $newSlug !== ($existing['slug'] ?? '')) {
-            $newSlug = $this->uniqueSlug($newSlug, $id);
+            $newSlug = Slug::unique('galleries', $newSlug, $id);
         }
 
         $status = $this->input->post('status') ?? 'draft';
@@ -160,6 +169,10 @@ class GalleriesController extends BaseController
         }
 
         $coverId = trim($this->input->post('cover_image_id', false) ?? '') ?: null;
+
+        if (!Publication::mayChange('gallery.publish', $existing['status'], $status)) {
+            $this->json(['success' => false, 'message' => Publication::REFUSED], 403);
+        }
 
         $data = [
             'title'            => $title,
@@ -214,23 +227,5 @@ class GalleriesController extends BaseController
     private function makeSlug(string $text): string
     {
         return \Core\Utilities\Text\Str::slug($text);
-    }
-
-    private function uniqueSlug(string $base, string $excludeId = ''): string
-    {
-        $slug   = $base;
-        $suffix = 2;
-        $q      = $this->db('galleries')->select('id')->where('slug', $slug);
-        if ($excludeId) {
-            $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
-        }
-        while ($q->get(1)) {
-            $slug = $base . '-' . $suffix++;
-            $q    = $this->db('galleries')->select('id')->where('slug', $slug);
-            if ($excludeId) {
-                $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
-            }
-        }
-        return $slug;
     }
 }

@@ -55,7 +55,7 @@ class Module implements ModuleInterface
 {
     public function install(Connection $db): void
     {
-        $db->statement("CREATE TABLE IF NOT EXISTS portfolio_projects (
+        $db->query("CREATE TABLE IF NOT EXISTS portfolio_projects (
             id BIGSERIAL PRIMARY KEY,
             title VARCHAR(255) NOT NULL,
             slug VARCHAR(255) UNIQUE NOT NULL,
@@ -65,19 +65,21 @@ class Module implements ModuleInterface
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
         )");
+        $db->execute();
 
-        $db->table('permissions')->insertBatch([
-            ['name' => 'View Projects',   'slug' => 'projects.view',   'description' => '', 'module' => 'portfolio'],
-            ['name' => 'Create Projects', 'slug' => 'projects.create', 'description' => '', 'module' => 'portfolio'],
-            ['name' => 'Edit Projects',   'slug' => 'projects.edit',   'description' => '', 'module' => 'portfolio'],
-            ['name' => 'Delete Projects', 'slug' => 'projects.delete', 'description' => '', 'module' => 'portfolio'],
-        ]);
+        foreach (['View', 'Create', 'Edit', 'Delete'] as $action) {
+            $db->query("INSERT INTO permissions (name, slug, module) VALUES (:name, :slug, 'portfolio') ON CONFLICT (slug) DO NOTHING");
+            $db->arrayBind([':name' => "{$action} Projects", ':slug' => 'projects.' . strtolower($action)]);
+            $db->execute();
+        }
     }
 
     public function uninstall(Connection $db): void
     {
-        $db->statement("DROP TABLE IF EXISTS portfolio_projects");
-        $db->table('permissions')->where('module', 'portfolio')->delete()->run();
+        $db->query('DROP TABLE IF EXISTS portfolio_projects');
+        $db->execute();
+        $db->query("DELETE FROM permissions WHERE module = 'portfolio'");
+        $db->execute();
     }
 
     public function registerRoutes(Router $router): void
@@ -137,10 +139,10 @@ class ProjectsController extends BaseController
         $title = $this->input->post('title');
         $slug  = $this->input->post('slug');
 
-        $this->db->table('portfolio_projects')->insert([
+        $this->db('portfolio_projects')->save([
             'title' => $title,
             'slug'  => $slug,
-        ])->run();
+        ]);
 
         $this->audit('project.created', 'project', null, ['title' => $title]);
         $this->flash('success', 'Project created.');

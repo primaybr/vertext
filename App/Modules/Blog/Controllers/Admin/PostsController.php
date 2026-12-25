@@ -6,6 +6,7 @@ namespace App\Modules\Blog\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\CMS\Publication;
 use App\Modules\Blog\PostEvents;
 use App\CMS\ModuleLoader;
 
@@ -140,6 +141,10 @@ class PostsController extends BaseController
         $slug    = $rawSlug ? $this->makeSlug($rawSlug) : $this->makeSlug($title);
         $slug    = $this->uniqueSlug('posts', $slug);
 
+        if (!Publication::mayChange('posts.publish', null, $status)) {
+            $this->json(['success' => false, 'message' => Publication::REFUSED], 403);
+        }
+
         $publishedAt = null;
         if ($status === 'published') {
             $publishedAt = $scheduledAt ? date('Y-m-d H:i:s', strtotime($scheduledAt)) : date('Y-m-d H:i:s');
@@ -269,6 +274,10 @@ class PostsController extends BaseController
             $newSlug = $this->uniqueSlug('posts', $newSlug, $id);
         }
 
+        if (!Publication::mayChange('posts.publish', $existing['status'], $status)) {
+            $this->json(['success' => false, 'message' => Publication::REFUSED], 403);
+        }
+
         $data = [
             'title'              => $title,
             'body'               => $body,
@@ -298,6 +307,8 @@ class PostsController extends BaseController
         } elseif ($status === 'scheduled' && $scheduledAt) {
             $data['published_at'] = date('Y-m-d H:i:s', strtotime($scheduledAt));
         }
+
+        $data = Publication::keepSchedule('posts.publish', $status, $data);
 
         // Snapshot current state before overwriting
         $revisionError = $this->snapshotRevision('post', $id, $existing);
@@ -343,10 +354,14 @@ class PostsController extends BaseController
 
     public function bulk(): void
     {
-        $this->requirePermission('posts.delete');
+        $action     = $this->input->post('bulk_action') ?? '';
+        $permission = ['publish' => 'posts.publish', 'draft' => 'posts.publish', 'delete' => 'posts.delete'][$action] ?? null;
+        if ($permission === null) {
+            $this->json(['success' => false, 'message' => 'Unknown bulk action.']);
+        }
+        $this->requirePermission($permission);
         $this->validateCsrf();
 
-        $action = $this->input->post('bulk_action') ?? '';
         $ids    = array_filter((array) ($this->input->post('ids', false) ?? []));
 
         if (empty($ids)) {
@@ -376,8 +391,8 @@ class PostsController extends BaseController
                 ->update(['status' => 'draft']),
             'delete'  => $this->db('posts')
                 ->whereRaw("id IN ({$inClause})", $namedBinds)
+                ->whereNull('deleted_at')
                 ->update(['deleted_at' => date('Y-m-d H:i:s'), 'deleted_by' => $this->currentUser['id']]),
-            default   => null,
         };
 
         Auth::audit('posts.bulk', 'posts', '', ['action' => $action, 'count' => count($ids)]);
@@ -480,7 +495,6 @@ class PostsController extends BaseController
         $this->db('posts')->where('id', $id)->update([
             'title'            => $rev['title'],
             'body'             => $rev['body'],
-            'status'           => $rev['status'],
             'excerpt'          => $rev['excerpt'],
             'meta_title'       => $rev['meta_title'],
             'meta_description' => $rev['meta_description'],
@@ -488,6 +502,7 @@ class PostsController extends BaseController
         ]);
 
         Auth::audit('post.revision.restore', 'posts', $id, ['revision' => $revId]);
+        \App\CMS\PageCache::flushPages();
         $this->json(['success' => true, 'message' => 'Revision #' . $rev['revision_number'] . ' restored.']);
     }
 

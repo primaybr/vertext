@@ -93,6 +93,10 @@ class Module implements ModuleInterface
         $router->post('/account/login',    $front, 'login');
         $router->get( '/account/logout',   $front, 'logout');
         $router->get( '/account/verify',   $front, 'verify');
+        $router->get( '/account/forgot',   $front, 'forgotForm');
+        $router->post('/account/forgot',   $front, 'forgot');
+        $router->get( '/account/reset',    $front, 'resetForm');
+        $router->post('/account/reset',    $front, 'reset');
         $router->get( '/account',          $front, 'profile');
         $router->post('/account/update',   $front, 'update');
     }

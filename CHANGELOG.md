@@ -17,10 +17,17 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 - **Admin > Background Jobs** shows whether cron is running, when each scheduled task last ran, and which jobs failed, with buttons to try again or delete.
 - **Webhooks are retried.** A delivery that fails is sent up to five times over about two and a half hours, always with the same delivery ID, and visitors no longer wait for it.
 - **API keys can have scopes**, chosen when the key is created, for endpoints that go beyond published content. Existing keys stay read-only.
-- **For module authors:** modules can react to each other's events, declare their own webhook events, jobs, scheduled tasks and API scopes, require a Vertext version or PHP extension, choose a sidebar section, and refuse to be uninstalled while they hold records that must be kept.
+- **Admin > Trash** restores deleted posts, pages, albums, videos, events, forms, members and newsletter records, or deletes them for good.
+- **Members can reset a forgotten password** from the sign-in page.
+- **Deleting media names the content that still uses the file.**
+- **For module authors:** modules can react to each other's events, declare a trash, declare their own webhook events, jobs, scheduled tasks and API scopes, require a Vertext version or PHP extension, choose a sidebar section, and refuse to be uninstalled while they hold records that must be kept.
 
 ### Changed
 
+- **Newsletters are sent in the background** with live progress. A failed address is tried again and then listed on the campaign, and scheduled campaigns no longer wait for someone to open the Campaigns page.
+- **Publish permissions are enforced** for posts, pages, albums and videos. Roles that can create or edit receive them during the upgrade; take them away to require a review.
+- **Raising an event's attendee limit gives the new places to the waiting list.**
+- **Changing a member's password signs them out on other devices.**
 - **The webhook event list comes from the enabled modules** instead of a fixed list.
 - **A module that needs a newer Vertext or a missing PHP extension is refused with the reason.** The version requirement was ignored before.
 - **Backups leave out the job queue**, so a restore cannot send webhooks a second time.
@@ -28,6 +35,12 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 ### Fixed
 
 - **Webhooks for posts, pages, and media were offered but never sent.**
+- **Two people registering at the same moment could both take the last place at an event**, and people moved up from the waiting list were not always told.
+- **Confirmation links in newsletter sign-up emails, and links in contact emails, had no site address and did not work.**
+- **Restoring an older revision could publish or withdraw the post or page.**
+- **Trashed events, forms, albums, videos and series kept their address reserved**, and on new installs a page could not have the same address in two languages.
+- **Menus kept linking to pages of disabled modules.**
+- **Deleting several media files reported a failure although it worked.**
 - **The API rate limit could be exceeded by sending requests at the same moment.**
 - **Revoking an API key replaced the page with raw text.**
 - **Bulk publishing, unpublishing, or deleting posts left cached pages unchanged.**

@@ -46,13 +46,14 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 - **vtx-* component library** - chart, datatable, rich-text editor, media picker, tag input, upload, slug, and more
 - **Two-factor authentication (2FA)** - TOTP (RFC 6238) via the TwoFactor module; QR code setup; backup codes; trusted-device cookie (30 days)
 - **Forms Builder module** - drag-to-reorder field builder; conditional logic; multi-step forms; file uploads; email notifications; math challenge + optional reCAPTCHA v3; `[form]` shortcode; CSV export
-- **Newsletter module** - subscribers with double opt-in; audience segments; scheduled campaigns; open/click tracking; welcome email; `[newsletter_signup]` shortcode; CSV import/export
+- **Newsletter module** - subscribers with double opt-in; audience segments; background sending with retries; scheduled campaigns; open/click tracking; welcome email; `[newsletter_signup]` shortcode; CSV import/export
 - **Events module** - event listings with per-attendee RSVP, capacity + waiting list, ticket types, recurring events, iCal export, Canvas calendar sidebar, and attendee admin with CSV export
 - **Bundle packages** - install groups of related modules in one click; custom bundle builder in the Module Manager
 - **Module Marketplace** - install a module from any HTTPS URL via the Module Manager; SSRF-safe, SHA-256 verified
 - **Module scaffold CLI** - `php vertext make:module Foo` and `php vertext make:bundle Foo` generate boilerplate files
 - **i18n** - `__()` translation helper; locale path-prefix routing (`/id/...`); per-content Language field; admin Translations editor with locale scaffolding; `I18n::date()` with `IntlDateFormatter` support
-- **Members module** - front-end visitor accounts with email verification, member profiles, and admin moderation
+- **Members module** - front-end visitor accounts with email verification, password reset, member profiles, and admin moderation
+- **Trash** - restore or permanently delete posts, pages, albums, videos, events, forms, members and newsletter records
 - **REST API** - read-only JSON API (`/api/v1/posts`, `/pages`, `/events`) with Bearer API keys and rate limiting
 - **Performance** - opt-in full-page cache for public renders, nav fragment cache, version-fingerprinted assets, lazy-loaded images
 
@@ -135,22 +136,22 @@ Install a module: **Admin → Module Manager → Install**
 
 | Module | Version | Category | Description |
 | ------ | ------- | -------- | ----------- |
-| Blog | 0.1.4 | Content | Posts, categories, tags, threaded comments, post series with prev/next nav, related posts, reading list (localStorage), dynamic URL routing, RSS feed, scheduled/expired publishing, content revisions |
-| Pages | 0.0.7 | Content | Static page CRUD, page templates (default/full-width/sidebar/landing), custom fields, scheduled/expired publishing, content revisions |
-| Media | 0.0.8 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails, bulk move/delete |
-| Gallery | 0.0.5 | Media | Photo albums with lightbox, backed by Media library |
-| Videos | 0.0.6 | Media | YouTube/Vimeo embed management with poster thumbnails |
-| Contact | 0.0.5 | Communication | Public contact form with admin inbox and email notifications |
+| Blog | 0.1.5 | Content | Posts, categories, tags, threaded comments, post series with prev/next nav, related posts, reading list (localStorage), dynamic URL routing, RSS feed, scheduled/expired publishing, content revisions |
+| Pages | 0.0.8 | Content | Static page CRUD, page templates (default/full-width/sidebar/landing), custom fields, scheduled/expired publishing, content revisions |
+| Media | 0.0.9 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails, bulk move/delete |
+| Gallery | 0.0.6 | Media | Photo albums with lightbox, backed by Media library |
+| Videos | 0.0.7 | Media | YouTube/Vimeo embed management with poster thumbnails |
+| Contact | 0.0.6 | Communication | Public contact form with admin inbox and email notifications |
 | Navigation | 0.0.4 | Navigation | Front-end menu builder; Module Route type; auto-registration of module nav routes on install |
 | Analytics | 0.0.7 | Analytics | Privacy-friendly page-view tracking; unique visitors; device breakdown; date range filter; search term tracking; CSV + JSON export |
 | Search | 0.0.3 | Content | Full-text search across pages and posts; `GET /search`; admin reindex button |
 | Theme Customizer | 0.0.5 | Design | Accent color, font, logo, and custom CSS overrides for the public theme |
 | Sitemap | 0.0.4 | SEO | Automatic `/sitemap.xml` from published pages and blog posts |
 | Webhooks | 0.0.5 | Integration | Outgoing webhooks with HMAC-SHA256 signing and delivery logs |
-| Forms | 0.0.2 | Communication | Form builder with conditional logic, multi-step pages, file uploads, email notifications, anti-spam (honeypot/math/reCAPTCHA v3), shortcode embed, CSV export |
-| Newsletter | 0.0.6 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
-| Events | 0.0.7 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
-| Members | 0.0.5 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
+| Forms | 0.0.9 | Communication | Form builder with conditional logic, multi-step pages, file uploads, email notifications, anti-spam (honeypot/math/reCAPTCHA v3), shortcode embed, CSV export |
+| Newsletter | 0.0.7 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
+| Events | 0.0.8 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
+| Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
 | Two-Factor Auth | 0.0.1 | Security | TOTP authenticator app support; backup codes; trusted-device cookie |
 
 See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.md](docs/creating-a-module.md) for the full guide.

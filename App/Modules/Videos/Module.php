@@ -24,7 +24,7 @@ class Module implements ModuleInterface
         $db->query("CREATE TABLE IF NOT EXISTS videos (
             id               UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
             title            VARCHAR(255) NOT NULL,
-            slug             VARCHAR(255) NOT NULL UNIQUE,
+            slug             VARCHAR(255) NOT NULL,
             provider         VARCHAR(20)  NOT NULL DEFAULT 'youtube',
             embed_url        VARCHAR(500) NOT NULL,
             video_id         VARCHAR(100),
@@ -41,6 +41,10 @@ class Module implements ModuleInterface
             updated_by       {$userIdType},
             deleted_by       {$userIdType}
         )");
+        $db->execute();
+
+        // Unique among live rows only, so a trashed one does not hold its slug forever
+        $db->query('CREATE UNIQUE INDEX IF NOT EXISTS videos_slug_active_uidx ON videos (slug) WHERE deleted_at IS NULL');
         $db->execute();
 
         // Correct column types if table was created before this detection was added

@@ -46,8 +46,10 @@
         <div class="col-sm-6 mb-3">
             <label class="form-label">Status</label>
             <select name="status" class="form-select" data-vtx-select>
-                <option value="draft"     <?= ($video['status'] ?? 'draft') === 'draft'     ? 'selected' : '' ?>>Draft</option>
-                <option value="published" <?= ($video['status'] ?? '') === 'published' ? 'selected' : '' ?>>Published</option>
+                <?php foreach (['draft' => 'Draft', 'published' => 'Published'] as $val => $label): ?>
+                <?php if (!\App\CMS\Publication::mayChange('videos.publish', $video['status'] ?? null, $val)) continue; ?>
+                <option value="<?= $val ?>" <?= ($video['status'] ?? 'draft') === $val ? 'selected' : '' ?>><?= $label ?></option>
+                <?php endforeach; ?>
             </select>
         </div>
         <div class="col-sm-6 mb-3">

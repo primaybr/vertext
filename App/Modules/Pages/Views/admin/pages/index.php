@@ -95,7 +95,7 @@
               <button type="button" class="vtx-icon-btn danger" title="Delete"
                       data-confirm-form="del-page-<?php echo $p['id']; ?>"
                       data-confirm-title="Delete Page"
-                      data-confirm-message="Delete &quot;<?php echo htmlspecialchars($p['title']); ?>&quot;? This cannot be undone."
+                      data-confirm-message="Delete &quot;<?php echo htmlspecialchars($p['title']); ?>&quot;? You can restore it from the trash."
                       data-confirm-label="Delete"
                       data-confirm-class="btn-danger"
                       data-confirm-ajax="true">

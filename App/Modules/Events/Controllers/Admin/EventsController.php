@@ -6,7 +6,9 @@ namespace App\Modules\Events\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\CMS\Site;
 use App\Modules\Events\EventHelper;
+use App\Modules\Events\Registrations;
 use Core\Utilities\Text\Str;
 
 /**
@@ -248,9 +250,11 @@ class EventsController extends BaseController
         }
 
         $this->db('events')->where('id', $id)->update($data);
+        $promoted = Registrations::promoteWaiting($id, Site::url($this->baseUrl)); // The limit may have been raised
         Auth::audit('event.update', 'events', $id, ['title' => $title]);
         \App\CMS\PageCache::flushPages();
-        $this->json(['success' => true, 'message' => 'Event updated.']);
+        $this->json(['success' => true, 'message' => 'Event updated.'
+            . ($promoted ? ' Promoted from the waiting list: ' . implode(', ', $promoted) . '.' : '')]);
     }
 
     public function delete(string $id): void
@@ -322,39 +326,26 @@ class EventsController extends BaseController
             $this->json(['success' => false, 'message' => 'Invalid status.'], 422);
         }
 
-        // Capacity guard when force-confirming
-        if ($to === 'confirmed' && $rsvp['status'] !== 'confirmed') {
-            $spots = EventHelper::spotsLeft($event);
-            if ($spots !== null && $spots <= 0) {
-                $this->json(['success' => false, 'message' => 'Event is at capacity. Raise the limit first or cancel another attendee.']);
-            }
+        try {
+            $result = Registrations::setStatus($id, $rid, $to, Site::url($this->baseUrl));
+        } catch (\DomainException $e) {
+            $this->json(['success' => false, 'message' => $e->getMessage()]);
         }
-
-        $this->db('event_rsvps')->where('id', $rid)->update([
-            'status'     => $to,
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-
-        // Cancelling a confirmed spot can promote the next in line
-        $promotedName = null;
-        if ($to === 'cancelled' && $rsvp['status'] === 'confirmed') {
-            $promoted = EventHelper::promoteWaitlist($event);
-            if ($promoted) {
-                $promotedName = (string) $promoted['name'];
-            }
+        if ($result === null) {
+            $this->json(['success' => false, 'message' => 'Attendee not found.'], 404);
         }
-
-        EventHelper::syncRsvpCount($id);
+        $promoted = implode(', ', $result['promoted']);
+        \App\CMS\PageCache::flushPages();
 
         Auth::audit('event.attendee_status', 'event_rsvps', $rid, [
             'event' => $event['title'], 'from' => $rsvp['status'], 'to' => $to,
         ]);
 
         $message = "\"{$rsvp['name']}\" is now {$to}.";
-        if ($promotedName !== null) {
-            $message .= " \"{$promotedName}\" was promoted from the waiting list.";
+        if ($promoted !== '') {
+            $message .= " \"{$promoted}\" was promoted from the waiting list.";
         }
-        $this->json(['success' => true, 'message' => $message, 'promoted' => $promotedName]);
+        $this->json(['success' => true, 'message' => $message, 'promoted' => $promoted ?: null]);
     }
 
     /** GET /admin/events/{id}/attendees/export - CSV */

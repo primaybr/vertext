@@ -61,6 +61,7 @@
       <label class="vtx-label" for="gallery-status">Status</label>
       <select class="form-select" id="gallery-status" name="status" data-vtx-select>
         <?php foreach (['draft' => 'Draft', 'published' => 'Published', 'archived' => 'Archived'] as $val => $lbl): ?>
+        <?php if (!\App\CMS\Publication::mayChange('gallery.publish', $gallery['status'] ?? null, $val)) continue; ?>
         <option value="<?php echo $val; ?>"
           <?php echo ($gallery['status'] ?? 'draft') === $val ? 'selected' : ''; ?>>
           <?php echo $lbl; ?>

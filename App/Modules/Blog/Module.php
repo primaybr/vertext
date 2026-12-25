@@ -246,7 +246,7 @@ class Module implements ModuleInterface
         $db->query("CREATE TABLE IF NOT EXISTS post_series (
             id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
             title       VARCHAR(255) NOT NULL,
-            slug        VARCHAR(255) UNIQUE NOT NULL,
+            slug        VARCHAR(255) NOT NULL,
             description TEXT,
             created_at  TIMESTAMP    DEFAULT NOW(),
             updated_at  TIMESTAMP    DEFAULT NOW(),
@@ -255,6 +255,10 @@ class Module implements ModuleInterface
             updated_by  {$userIdType},
             deleted_by  {$userIdType}
         )");
+        $db->execute();
+
+        // Unique among live rows only, so a trashed one does not hold its slug forever
+        $db->query('CREATE UNIQUE INDEX IF NOT EXISTS post_series_slug_active_uidx ON post_series (slug) WHERE deleted_at IS NULL');
         $db->execute();
 
         $db->query("CREATE TABLE IF NOT EXISTS post_series_posts (

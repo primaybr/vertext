@@ -43,6 +43,10 @@ are git-pull-based, and always require running pending migrations.
 - Run `php vertext migrate up`. Webhooks are not sent until the `jobs` table it creates exists.
 - Apply the pending updates in Admin > Modules.
 - Add the cron line from [Going to Production](going-to-production.md#4-cron).
+- Set the Site URL under Admin > Settings if it is empty.
+- Publish permissions are now enforced. The migration grants them to every role that can create or edit
+  the same content, so nobody loses access. Review your roles if some should only write drafts.
+- Members are signed out once, because sessions are now tied to the password.
 - Webhook endpoints subscribed to post, page or media events start receiving them. Earlier versions
   offered these events but never sent them.
 - If your own module calls `WebhookDispatcher::dispatch()`, it keeps working and is now retried, but

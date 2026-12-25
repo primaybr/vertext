@@ -1,11 +1,11 @@
 {
     "name":        "Contact",
     "slug":        "contact",
-    "version":     "0.0.5",
+    "version":     "0.0.6",
     "description": "Public contact form with admin inbox and email notifications",
     "author":      "Vertext",
     "category":    "Communication",
-    "requires":    { "vertext": ">=0.0.2" },
+    "requires":    { "vertext": ">=0.1.9" },
     "assets": {
         "css": ["contact.css"],
         "admin": {

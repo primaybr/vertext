@@ -135,7 +135,7 @@ This is computed in `ThemeEngine` and injected into both bundled themes whenever
 | `posts.view` | See post list and post detail |
 | `posts.create` | Write new posts |
 | `posts.edit` | Edit existing posts |
-| `posts.publish` | Change status to published |
+| `posts.publish` | Publish, schedule and withdraw posts |
 | `posts.delete` | Delete posts |
 | `categories.view` | See categories |
 | `categories.create` | Add categories |
@@ -149,6 +149,10 @@ This is computed in `ThemeEngine` and injected into both bundled themes whenever
 | `comments.moderate` | Approve or spam comments |
 | `comments.delete` | Delete comments |
 | `blog.settings` | Access blog settings |
+
+Without the publish permission, a user can write drafts and correct content that is already live, but
+cannot publish, schedule or withdraw anything. Roles that could create or edit before 0.1.9 received
+the publish permission during the upgrade; take it away per role to require a review.
 
 ## Post Statuses
 

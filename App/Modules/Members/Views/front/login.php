@@ -26,6 +26,9 @@
     </form>
 
     <p class="mb-alt">
+      <a href="<?php echo $baseUrl; ?>/account/forgot">Forgot your password?</a>
+    </p>
+    <p class="mb-alt">
       No account yet? <a href="<?php echo $baseUrl; ?>/account/register">Create one</a>
     </p>
   </div>

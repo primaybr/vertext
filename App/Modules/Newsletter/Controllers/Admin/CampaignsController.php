@@ -6,8 +6,11 @@ namespace App\Modules\Newsletter\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\CMS\Scheduler;
+use App\CMS\Site;
 use App\Mail\Mailer;
 use App\Mail\MailMessage;
+use App\Modules\Newsletter\CampaignSender;
 use App\Modules\Newsletter\NewsletterHelper;
 
 /**
@@ -20,6 +23,7 @@ use App\Modules\Newsletter\NewsletterHelper;
  * POST /admin/newsletter/campaigns/{id}/update    → update($id)
  * POST /admin/newsletter/campaigns/{id}/delete    → delete($id)
  * POST /admin/newsletter/campaigns/{id}/send      → send($id)
+ * GET  /admin/newsletter/campaigns/{id}/progress  -> progress($id)
  * POST /admin/newsletter/campaigns/{id}/test-send → testSend($id)
  */
 class CampaignsController extends BaseController
@@ -37,25 +41,22 @@ class CampaignsController extends BaseController
 
         NewsletterHelper::ensureSchema();
 
-        // Cron-free scheduled sends: process due campaigns on page load
-        $processed = NewsletterHelper::processScheduled($this->siteUrl());
-        if ($processed > 0) {
-            $this->flash('success', "{$processed} scheduled campaign(s) were sent.");
-        }
-
         $page    = max(1, (int) ($this->input->get('page') ?? 1));
         $perPage = 20;
         $offset  = ($page - 1) * $perPage;
 
         $campaigns = $this->db('newsletter_campaigns')
-            ->select('id, subject, status, sent_count, open_count, scheduled_at, sent_at, created_at')
+            ->select('id, subject, status, sent_count, open_count, scheduled_at, sent_at, created_at, last_error')
             ->whereNull('deleted_at')
             ->orderBy('created_at', 'DESC')
             ->limitOffset($perPage, $offset)
             ->get() ?: [];
 
+        $progress = CampaignSender::progress(array_column($campaigns, 'id'));
+
         // Click totals per campaign for the list
         foreach ($campaigns as &$c) {
+            $c['progress'] = $progress[$c['id']];
             $c['click_count'] = 0;
             try {
                 $row = $this->db('campaign_links')->withoutTimestamps()
@@ -154,6 +155,8 @@ class CampaignsController extends BaseController
             'action'      => $this->baseUrl . "/admin/newsletter/campaigns/{$id}/update",
             'activeCount' => $activeCount,
             'segments'    => $segments,
+            'progress'    => CampaignSender::progress([$id])[$id],
+            'failures'    => CampaignSender::failures($id),
         ], 'Edit Campaign', 'newsletter');
     }
 
@@ -166,9 +169,6 @@ class CampaignsController extends BaseController
         if (!$campaign) {
             $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
         }
-        if ($campaign['status'] === 'sent') {
-            $this->json(['success' => false, 'message' => 'Sent campaigns cannot be edited.']);
-        }
 
         $subject = trim($this->input->post('subject', false) ?? '');
         if (!$subject) {
@@ -177,7 +177,7 @@ class CampaignsController extends BaseController
 
         $segmentId = trim($this->input->post('segment_id', false) ?? '');
 
-        $this->db('newsletter_campaigns')->where('id', $id)->update([
+        $updated = $this->db('newsletter_campaigns')->where('id', $id)->whereRaw("status IN ('draft', 'scheduled')", [])->update([
             'subject'      => $subject,
             'preview_text' => substr(trim($this->input->post('preview_text', false) ?? ''), 0, 255),
             'body_html'    => $this->input->post('body_html', false) ?? '',
@@ -186,6 +186,9 @@ class CampaignsController extends BaseController
             'updated_at'   => date('Y-m-d H:i:s'),
             'updated_by'   => $this->currentUser['id'] ?? null,
         ]);
+        if (!$updated) {
+            $this->json(['success' => false, 'message' => 'A campaign that is being sent or was sent cannot be edited.']);
+        }
 
         Auth::audit('newsletter.campaign_updated', 'newsletter_campaigns', $id, ['subject' => $subject]);
         $this->json(['success' => true, 'message' => 'Campaign saved.']);
@@ -219,29 +222,36 @@ class CampaignsController extends BaseController
         if (!$campaign) {
             $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
         }
-        if ($campaign['status'] === 'sent') {
-            $this->json(['success' => false, 'message' => 'Campaign already sent.']);
-        }
         if (empty(trim($campaign['body_html'] . $campaign['body_text']))) {
             $this->json(['success' => false, 'message' => 'Campaign has no content.']);
         }
 
-        $result = NewsletterHelper::send($campaign, $this->siteUrl());
-        if ($result === null) {
-            $this->json(['success' => false, 'message' => 'This campaign is already being sent.'], 409);
+        try {
+            $recipients = CampaignSender::start($id, Site::url($this->baseUrl));
+        } catch (\DomainException $e) {
+            $this->json(['success' => false, 'message' => $e->getMessage()]);
         }
-        if ($result['error'] !== null) {
-            $this->json(['success' => false, 'message' => $result['error']]);
-        }
-
-        $sent    = $result['sent'];
-        $message = "Campaign sent to {$sent} subscriber(s).";
-        if ($result['failed'] > 0) {
-            $message .= " {$result['failed']} could not be sent; see Logs/mailer/mailer.log.";
+        if ($recipients === null) {
+            $this->json(['success' => false, 'message' => 'This campaign was already sent or is being sent.'], 409);
         }
 
-        Auth::audit('newsletter.campaign_sent', 'newsletter_campaigns', $id, ['sent' => $sent, 'failed' => $result['failed']]);
-        $this->json(['success' => true, 'message' => $message]);
+        Auth::audit('newsletter.campaign_sent', 'newsletter_campaigns', $id, ['recipients' => $recipients]);
+        $this->json(['success' => true, 'message' => "Sending to {$recipients} subscriber(s) in the background."]);
+    }
+
+    /** GET /admin/newsletter/campaigns/{id}/progress - polled by the editor while a campaign is being sent */
+    public function progress(string $id): void
+    {
+        $this->requirePermission('newsletter.view');
+
+        $campaign = $this->db('newsletter_campaigns')->select('status')->where('id', $id)->whereNull('deleted_at')->get(1);
+        if (!$campaign) {
+            $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
+        }
+
+        // Without cron, every poll also delivers the next few messages
+        Scheduler::runAfterResponse(true);
+        $this->json(['success' => true, 'status' => $campaign['status']] + CampaignSender::progress([$id])[$id]);
     }
 
     /** POST /admin/newsletter/campaigns/{id}/schedule */
@@ -256,9 +266,6 @@ class CampaignsController extends BaseController
         if (!$campaign) {
             $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
         }
-        if (!in_array($campaign['status'], ['draft', 'scheduled'], true)) {
-            $this->json(['success' => false, 'message' => 'Only draft campaigns can be scheduled.']);
-        }
         if (empty(trim(($campaign['body_html'] ?? '') . ($campaign['body_text'] ?? '')))) {
             $this->json(['success' => false, 'message' => 'Campaign has no content.']);
         }
@@ -272,15 +279,20 @@ class CampaignsController extends BaseController
             $this->json(['success' => false, 'message' => 'The scheduled time must be in the future.']);
         }
 
-        $this->db('newsletter_campaigns')->where('id', $id)->update([
+        $scheduled = $this->db('newsletter_campaigns')->where('id', $id)->whereRaw("status IN ('draft', 'scheduled')", [])->update([
             'status'       => 'scheduled',
             'scheduled_at' => date('Y-m-d H:i:s', $ts),
+            'site_url'     => Site::url($this->baseUrl),
+            'last_error'   => null,
             'updated_at'   => date('Y-m-d H:i:s'),
             'updated_by'   => $this->currentUser['id'] ?? null,
         ]);
+        if (!$scheduled) {
+            $this->json(['success' => false, 'message' => 'Only draft campaigns can be scheduled.']);
+        }
 
         Auth::audit('newsletter.campaign_scheduled', 'newsletter_campaigns', $id, ['scheduled_at' => date('c', $ts)]);
-        $this->json(['success' => true, 'message' => 'Campaign scheduled for ' . date('M j, Y g:i A', $ts) . '. It sends automatically when someone opens the admin around that time.']);
+        $this->json(['success' => true, 'message' => 'Campaign scheduled for ' . date('M j, Y g:i A', $ts) . '.']);
     }
 
     /** POST /admin/newsletter/campaigns/{id}/unschedule */
@@ -293,32 +305,18 @@ class CampaignsController extends BaseController
         if (!$campaign) {
             $this->json(['success' => false, 'message' => 'Campaign not found.'], 404);
         }
-        if ($campaign['status'] !== 'scheduled') {
-            $this->json(['success' => false, 'message' => 'Campaign is not scheduled.']);
-        }
 
-        $this->db('newsletter_campaigns')->where('id', $id)->update([
+        $unscheduled = $this->db('newsletter_campaigns')->where('id', $id)->where('status', 'scheduled')->update([
             'status'       => 'draft',
             'scheduled_at' => null,
             'updated_at'   => date('Y-m-d H:i:s'),
         ]);
+        if (!$unscheduled) {
+            $this->json(['success' => false, 'message' => 'Campaign is not scheduled, or it is being sent already.']);
+        }
 
         Auth::audit('newsletter.campaign_unscheduled', 'newsletter_campaigns', $id);
         $this->json(['success' => true, 'message' => 'Schedule removed - campaign is a draft again.']);
-    }
-
-    /** Absolute site URL for links inside emails (site_url setting > baseUrl) */
-    private function siteUrl(): string
-    {
-        try {
-            $row = (new \Core\Model('settings'))->select('value')->where('key', 'site_url')->get(1);
-            $url = trim((string) ($row['value'] ?? ''));
-            if ($url !== '') {
-                return rtrim($url, '/');
-            }
-        } catch (\Throwable) {
-        }
-        return $this->baseUrl;
     }
 
     public function testSend(string $id): void

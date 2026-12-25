@@ -66,7 +66,7 @@ class SeriesController extends BaseController
 
         $slug = $slug ?: $this->slugify($title);
 
-        $existing = $this->db('post_series')->where('slug', $slug)->get(1);
+        $existing = $this->db('post_series')->where('slug', $slug)->whereNull('deleted_at')->get(1);
         if ($existing) {
             $this->json(['success' => false, 'message' => "Slug \"{$slug}\" already exists."]);
         }
@@ -133,7 +133,7 @@ class SeriesController extends BaseController
 
         $slug = $slug ?: $this->slugify($title);
 
-        $existing = $this->db('post_series')->where('slug', $slug)->whereRaw("id != :id", [':id' => $id])->get(1);
+        $existing = $this->db('post_series')->where('slug', $slug)->whereRaw("id != :id", [':id' => $id])->whereNull('deleted_at')->get(1);
         if ($existing) {
             $this->json(['success' => false, 'message' => "Slug \"{$slug}\" already exists."]);
         }
@@ -162,7 +162,6 @@ class SeriesController extends BaseController
             $this->json(['success' => false, 'message' => 'Series not found.'], 404);
         }
 
-        $this->db('post_series_posts')->where('series_id', $id)->delete();
         $this->db('post_series')->where('id', $id)->update([
             'deleted_at' => date('Y-m-d H:i:s'),
             'deleted_by' => (string) Auth::id(),

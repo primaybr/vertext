@@ -9,15 +9,12 @@ use App\Mail\Mailer;
 use App\Mail\MailMessage;
 
 /**
- * Shared newsletter delivery logic (v0.0.2).
- *
- * Used by CampaignsController::send(), the scheduled-send check that runs on
- * admin page load (no cron in Vertext - same pattern as scheduled posts), and
- * the public tracking endpoints.
+ * What the newsletter controllers and CampaignSender share: schema, audiences,
+ * tracked links, the welcome email and settings.
  */
 class NewsletterHelper
 {
-    /** Idempotent schema upgrades for existing 0.0.1 installs. */
+    /** Bring the tables of an older install up to date, once per request. */
     public static function ensureSchema(): void
     {
         static $checked = false;
@@ -25,41 +22,63 @@ class NewsletterHelper
         $checked = true;
 
         try {
-            $db = (new Model('newsletter_campaigns'))->db;
-            foreach ([
-                "ALTER TABLE newsletter_campaigns ADD COLUMN IF NOT EXISTS segment_id UUID",
-                "ALTER TABLE newsletter_campaigns ADD COLUMN IF NOT EXISTS open_count INT NOT NULL DEFAULT 0",
-                "CREATE TABLE IF NOT EXISTS newsletter_segments (
-                    id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-                    name       VARCHAR(150) NOT NULL,
-                    rules      TEXT         NOT NULL DEFAULT '{}',
-                    created_at TIMESTAMP    DEFAULT NOW(),
-                    updated_at TIMESTAMP    DEFAULT NOW(),
-                    deleted_at TIMESTAMP,
-                    created_by UUID,
-                    updated_by UUID,
-                    deleted_by UUID
-                )",
-                "CREATE TABLE IF NOT EXISTS newsletter_opens (
-                    id            UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
-                    campaign_id   UUID      NOT NULL,
-                    subscriber_id UUID      NOT NULL,
-                    opened_at     TIMESTAMP NOT NULL DEFAULT NOW(),
-                    UNIQUE (campaign_id, subscriber_id)
-                )",
-                "CREATE TABLE IF NOT EXISTS campaign_links (
-                    id          UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-                    campaign_id UUID          NOT NULL,
-                    url         VARCHAR(2000) NOT NULL,
-                    click_count INT           NOT NULL DEFAULT 0,
-                    created_at  TIMESTAMP     NOT NULL DEFAULT NOW()
-                )",
-            ] as $ddl) {
-                $db->query($ddl);
-                $db->execute();
-            }
+            self::upgradeSchema((new Model('newsletter_campaigns'))->db);
         } catch (\Throwable $e) {
-            // Non-fatal; features degrade to v1 behavior
+            error_log('Newsletter schema: ' . $e->getMessage());
+        }
+    }
+
+    /** Everything added since the first release; safe to run again. */
+    public static function upgradeSchema(\Core\Database\Connection $db): void
+    {
+        foreach ([
+            "ALTER TABLE newsletter_campaigns ADD COLUMN IF NOT EXISTS segment_id UUID",
+            "ALTER TABLE newsletter_campaigns ADD COLUMN IF NOT EXISTS open_count INT NOT NULL DEFAULT 0",
+            "CREATE TABLE IF NOT EXISTS newsletter_segments (
+                id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+                name       VARCHAR(150) NOT NULL,
+                rules      TEXT         NOT NULL DEFAULT '{}',
+                created_at TIMESTAMP    DEFAULT NOW(),
+                updated_at TIMESTAMP    DEFAULT NOW(),
+                deleted_at TIMESTAMP,
+                created_by UUID,
+                updated_by UUID,
+                deleted_by UUID
+            )",
+            "CREATE TABLE IF NOT EXISTS newsletter_opens (
+                id            UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
+                campaign_id   UUID      NOT NULL,
+                subscriber_id UUID      NOT NULL,
+                opened_at     TIMESTAMP NOT NULL DEFAULT NOW(),
+                UNIQUE (campaign_id, subscriber_id)
+            )",
+            "CREATE TABLE IF NOT EXISTS campaign_links (
+                id          UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+                campaign_id UUID          NOT NULL,
+                url         VARCHAR(2000) NOT NULL,
+                click_count INT           NOT NULL DEFAULT 0,
+                created_at  TIMESTAMP     NOT NULL DEFAULT NOW()
+            )",
+            'ALTER TABLE newsletter_campaigns ADD COLUMN IF NOT EXISTS site_url VARCHAR(500)',
+            'ALTER TABLE newsletter_campaigns ADD COLUMN IF NOT EXISTS last_error TEXT',
+            // One row per recipient of a campaign, written by CampaignSender
+            "CREATE TABLE IF NOT EXISTS newsletter_deliveries (
+                id              UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+                campaign_id     UUID         NOT NULL REFERENCES newsletter_campaigns(id) ON DELETE CASCADE,
+                subscriber_id   UUID         NOT NULL REFERENCES newsletter_subscribers(id) ON DELETE CASCADE,
+                status          VARCHAR(10)  NOT NULL DEFAULT 'pending'
+                                CHECK (status IN ('pending', 'sent', 'failed', 'skipped')),
+                attempts        INT          NOT NULL DEFAULT 0,
+                next_attempt_at TIMESTAMP    NOT NULL,
+                last_error      TEXT,
+                created_at      TIMESTAMP    NOT NULL,
+                updated_at      TIMESTAMP    NOT NULL,
+                UNIQUE (campaign_id, subscriber_id)
+            )",
+            'CREATE INDEX IF NOT EXISTS newsletter_deliveries_due_idx ON newsletter_deliveries (campaign_id, status, next_attempt_at)',
+        ] as $ddl) {
+            $db->query($ddl);
+            $db->execute();
         }
     }
 
@@ -82,7 +101,7 @@ class NewsletterHelper
                 ->whereNull('deleted_at')
                 ->get(1);
             if (!$segment) {
-                throw new \RuntimeException('The segment of this campaign no longer exists. Choose another audience.');
+                throw new \DomainException('The segment of this campaign no longer exists. Choose another audience.');
             }
             $rules = json_decode($segment['rules'] ?: '{}', true) ?: [];
 
@@ -98,116 +117,6 @@ class NewsletterHelper
         }
 
         return $q->get() ?: [];
-    }
-
-    /**
-     * Send a draft or scheduled campaign once: claim it, deliver it, record the
-     * result. Returns null when another request already claimed it. When nobody
-     * could be reached the campaign goes back to draft, so it can be sent again.
-     *
-     * @param (callable(MailMessage): bool)|null $send Delivers one message; the site mailer by default
-     * @return array{sent: int, failed: int, error: ?string}|null
-     */
-    public static function send(array $campaign, string $siteUrl, ?callable $send = null): ?array
-    {
-        self::ensureSchema();
-
-        $claimed = (new Model('newsletter_campaigns'))
-            ->where('id', $campaign['id'])
-            ->whereRaw("status IN ('draft', 'scheduled')", [])
-            ->update(['status' => 'sending']);
-        if (!$claimed) {
-            return null;
-        }
-
-        // A closed browser tab must not stop the send halfway through the list
-        ignore_user_abort(true);
-        set_time_limit(0);
-
-        $result = ['sent' => 0, 'failed' => 0, 'error' => null];
-        try {
-            $recipients = self::resolveRecipients($campaign['segment_id'] ?? null);
-            if ($recipients === []) {
-                $result['error'] = 'There are no active subscribers to send to.';
-            } else {
-                $result = self::deliverCampaign($campaign, $recipients, $siteUrl, $send) + $result;
-            }
-        } catch (\Throwable $e) {
-            $result['error'] = $e->getMessage();
-        }
-
-        if ($result['sent'] === 0) {
-            $result['error'] ??= 'No email could be sent. Check the mail settings and Logs/mailer/mailer.log.';
-            (new Model('newsletter_campaigns'))->where('id', $campaign['id'])->update(['status' => 'draft']);
-            return $result;
-        }
-
-        (new Model('newsletter_campaigns'))->where('id', $campaign['id'])->update([
-            'status'     => 'sent',
-            'sent_count' => $result['sent'],
-            'sent_at'    => date('Y-m-d H:i:s'),
-        ]);
-
-        \App\CMS\Hooks::dispatch('campaign.sent', [
-            'campaign_id' => (string) $campaign['id'],
-            'subject'     => (string) $campaign['subject'],
-            'sent_count'  => $result['sent'],
-            'sent_at'     => date('c'),
-            'scheduled'   => $campaign['status'] === 'scheduled',
-        ]);
-
-        return $result;
-    }
-
-    /**
-     * Handles link-rewrite for click tracking + open pixel injection.
-     *
-     * @return array{sent: int, failed: int}
-     */
-    private static function deliverCampaign(array $campaign, array $recipients, string $siteUrl, ?callable $send): array
-    {
-        $send ??= static fn(MailMessage $msg): bool => Mailer::make()->send($msg);
-
-        $settings = [];
-        foreach ((new Model('settings'))->where('grp', 'newsletter')->get() ?: [] as $r) {
-            $settings[$r['key']] = $r['value'];
-        }
-        $fromName  = ($settings['newsletter_from_name'] ?? '') ?: self::siteName();
-        $fromEmail = $settings['newsletter_from_email'] ?? '';
-
-        $subject  = (string) $campaign['subject'];
-        $bodyText = (string) ($campaign['body_text'] ?? '');
-
-        // Rewrite links once per campaign (per-subscriber token appended at send)
-        $bodyHtml = self::rewriteLinks((string) ($campaign['body_html'] ?? ''), (string) $campaign['id'], $siteUrl);
-
-        $sent = $failed = 0;
-        foreach ($recipients as $sub) {
-            $unsub  = $siteUrl . '/newsletter/unsubscribe?token=' . $sub['token'];
-            $pixel  = '<img src="' . htmlspecialchars($siteUrl . '/newsletter/track/open/' . $campaign['id'] . '/' . $sub['token']) . '" width="1" height="1" alt="" style="display:block;border:0;">';
-            $footer = "\n\n--\nYou received this because you subscribed at {$siteUrl}.\nUnsubscribe: {$unsub}";
-            $htmlFooter = '<div style="margin-top:32px;padding-top:16px;border-top:1px solid #e5e7eb;font-size:12px;color:#9ca3af;">'
-                . 'You received this because you subscribed at <a href="' . htmlspecialchars($siteUrl) . '">' . htmlspecialchars($siteUrl) . '</a>.'
-                . ' <a href="' . htmlspecialchars($unsub) . '">Unsubscribe</a></div>';
-
-            try {
-                $msg = (new MailMessage())
-                    ->to($sub['email'], $sub['name'] ?? '')
-                    ->subject($subject)
-                    ->htmlBody($bodyHtml . $htmlFooter . $pixel)
-                    ->textBody($bodyText . $footer);
-
-                if ($fromEmail && method_exists($msg, 'from')) {
-                    $msg->from($fromEmail, $fromName);
-                }
-
-                $send($msg) ? $sent++ : $failed++;
-            } catch (\Throwable $e) {
-                $failed++; // continue on per-recipient failure
-            }
-        }
-
-        return ['sent' => $sent, 'failed' => $failed];
     }
 
     /**
@@ -246,49 +155,11 @@ class NewsletterHelper
         );
     }
 
-    /**
-     * Send any scheduled campaigns whose time has come. Called on admin
-     * newsletter page load (no cron - mirrors scheduled posts). Returns the
-     * number of campaigns processed.
-     */
-    public static function processScheduled(string $siteUrl, ?callable $send = null): int
-    {
-        self::ensureSchema();
-
-        try {
-            $due = (new Model('newsletter_campaigns'))
-                ->where('status', 'scheduled')
-                ->whereRaw('scheduled_at <= :now', [':now' => date('Y-m-d H:i:s')])
-                ->whereNull('deleted_at')
-                ->get() ?: [];
-        } catch (\Throwable $e) {
-            return 0;
-        }
-
-        $processed = 0;
-        foreach ($due as $campaign) {
-            $result = self::send($campaign, $siteUrl, $send);
-            if ($result === null) {
-                continue; // claimed by a concurrent page load
-            }
-            if ($result['error'] !== null) {
-                error_log("Scheduled campaign {$campaign['id']} was not sent: {$result['error']}");
-                continue;
-            }
-            $processed++;
-        }
-
-        return $processed;
-    }
-
     /** Send the optional welcome email when a subscriber becomes active. */
     public static function sendWelcome(string $email, string $token, string $siteUrl): void
     {
         try {
-            $settings = [];
-            foreach ((new Model('settings'))->where('grp', 'newsletter')->get() ?: [] as $r) {
-                $settings[$r['key']] = $r['value'];
-            }
+            $settings = self::settings();
             if (empty($settings['newsletter_welcome_enabled']) || $settings['newsletter_welcome_enabled'] !== '1') {
                 return;
             }
@@ -310,7 +181,13 @@ class NewsletterHelper
         }
     }
 
-    private static function siteName(): string
+    /** @return array<string, ?string> The module's settings by key */
+    public static function settings(): array
+    {
+        return array_column((new Model('settings'))->where('grp', 'newsletter')->get() ?: [], 'value', 'key');
+    }
+
+    public static function siteName(): string
     {
         try {
             $row = (new Model('settings'))->select('value')->where('key', 'site_name')->get(1);

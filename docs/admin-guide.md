@@ -207,6 +207,15 @@ The sidebar is built from:
 
 Nav items are only shown if the user has the required permission defined in `nav.permission`.
 
+## Trash
+
+`/admin/trash` lists deleted posts, pages, albums, videos, events, forms, members and newsletter
+records. You see the types you may delete, and can restore a row, delete it for good, or empty a type.
+
+- A restored item gets a new address, such as `about-2`, if another item took its own meanwhile.
+- A member cannot be restored while another account uses the same email address.
+- Nothing is removed from the trash automatically.
+
 ## Audit Logs
 
 Every state-changing admin action is logged automatically. Log entries include:

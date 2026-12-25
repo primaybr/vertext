@@ -40,21 +40,30 @@
     if (sendBtn) {
       sendBtn.addEventListener('click', () => {
         const count = parseInt(sendBtn.dataset.subCount, 10);
-        if (!confirm('Send this campaign to ' + count + ' active subscriber(s)? This cannot be undone.')) return;
-        sendBtn.disabled = true;
-        fetch(BASE + '/admin/newsletter/campaigns/' + CAMP_ID + '/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ csrf_token: CSRF }),
-        })
-        .then(r => r.json())
-        .then(res => {
-          showApiMsg(res.success ? 'success' : 'error', res.message || '');
-          if (res.success) setTimeout(() => location.reload(), 1500);
-          else sendBtn.disabled = false;
-        })
-        .catch(() => { showApiMsg('error', 'Network error.'); sendBtn.disabled = false; });
+        window.vtxConfirmModal({
+          title: 'Send campaign',
+          message: 'Send this campaign now? You have ' + count + ' active subscriber(s). This cannot be undone.',
+          confirmLabel: 'Send',
+          confirmClass: 'btn-primary',
+          onConfirm: sendCampaign,
+        });
       });
+    }
+
+    function sendCampaign() {
+      sendBtn.disabled = true;
+      fetch(BASE + '/admin/newsletter/campaigns/' + CAMP_ID + '/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ csrf_token: CSRF }),
+      })
+      .then(r => r.json())
+      .then(res => {
+        showApiMsg(res.success ? 'success' : 'error', res.message || '');
+        if (res.success) setTimeout(() => location.reload(), 1500);
+        else sendBtn.disabled = false;
+      })
+      .catch(() => { showApiMsg('error', 'Network error.'); sendBtn.disabled = false; });
     }
 
     // Test send
@@ -123,6 +132,21 @@
         .catch(() => { showApiMsg('error', 'Network error.'); unschedBtn.disabled = false; });
       });
     }
+  }
+
+  // Show how far a running send has come; reload once it is over
+  if (cfg.dataset.sending === '1') {
+    const poll = () => {
+      fetch(BASE + '/admin/newsletter/campaigns/' + CAMP_ID + '/progress')
+        .then(r => r.json())
+        .then(res => {
+          if (!res.success || res.status !== 'sending') { location.reload(); return; }
+          document.getElementById('nl-progress').textContent = res.sent + ' of ' + (res.sent + res.failed + res.pending);
+          setTimeout(poll, 6000);
+        })
+        .catch(() => setTimeout(poll, 30000));
+    };
+    setTimeout(poll, 3000);
   }
 
   function showApiMsg(type, msg) {

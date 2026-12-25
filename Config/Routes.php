@@ -152,6 +152,12 @@ $router->get('/admin/jobs',                             'Admin\JobsController', 
 $router->post('/admin/jobs/([a-zA-Z0-9\-]+)/retry',     'Admin\JobsController', 'retry');
 $router->post('/admin/jobs/([a-zA-Z0-9\-]+)/delete',    'Admin\JobsController', 'delete');
 
+// -- Trash ---------------------------------------------------------------------
+$router->get('/admin/trash',                                        'Admin\TrashController', 'index');
+$router->post('/admin/trash/([a-z_]+)/empty',                       'Admin\TrashController', 'emptyTrash');
+$router->post('/admin/trash/([a-z_]+)/([a-zA-Z0-9\-]+)/restore',    'Admin\TrashController', 'restore');
+$router->post('/admin/trash/([a-z_]+)/([a-zA-Z0-9\-]+)/delete',     'Admin\TrashController', 'delete');
+
 // -- Settings ------------------------------------------------------------------
 $router->get('/admin/settings',              'Admin\SettingsController', 'index');
 $router->post('/admin/settings/save',        'Admin\SettingsController', 'save');

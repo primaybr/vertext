@@ -1,7 +1,7 @@
 # Vertext 0.1.9 - working anchor
 
-**Milestone:** 0.1.9 "ERP". Done: CP0 groundwork, CP1 platform services. Next: CP2 remaining fixes.
-Order: CP2 fixes, CP3 ErpCore, CP4 Contacts, CP5 Accounting, CP6 Inventory, CP7 Purchasing,
+**Milestone:** 0.1.9 "ERP". Done: CP0 groundwork, CP1 platform services, CP2 fixes. Next: CP3 ErpCore.
+Order: CP3 ErpCore, CP4 Contacts, CP5 Accounting, CP6 Inventory, CP7 Purchasing,
 CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, cut from the end.
 
 ## Invariants
@@ -16,8 +16,8 @@ CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, 
 
 ## Next actions
 
-- CP2: newsletter sending through jobs with one record per recipient; event capacity lock;
-  publish permissions; trash restore; media usage check; member password reset.
+- CP3 ErpCore: company profile, taxes, units, sequences, periods, approvals, Indonesia preset;
+  services `Money`, `Sequence`, `Tax`, `Period`, `Tx`. ERP drafts use the module.json `"trash"` key.
 - Build the `vtx-lines` item table and the print layout with their first user (CP7/CP8).
 - Check PPN, PPh 21 and BPJS figures against official sources before entering any (CP3, CP10).
 
@@ -26,4 +26,5 @@ CP8 Sales, CP9 HR, CP10 Payroll, CP11 bundle and release. If scope must shrink, 
 - `Model::where()` accepts string or int only; use 1/0 for booleans.
 - Raw `INSERT/UPDATE ... RETURNING`: `query()` + `arrayBind()` + `single()`; `execute()` + `result()` runs it twice.
 - Raw SQL writes do not clear the query cache; add such tables to `exclude_tables` in Config/Database.php.
+- A controller's `$baseUrl` is only a path. Links in emails need `Site::url($this->baseUrl)`.
 - Never edit App/Views/modules/; change the module source and redeploy.

@@ -67,7 +67,7 @@ Go to **Admin → Modules** and click **Install** next to Videos.
 | `videos.create` | Add videos |
 | `videos.edit` | Edit videos |
 | `videos.delete` | Delete videos |
-| `videos.publish` | Change video status |
+| `videos.publish` | Publish and withdraw videos |
 
 ## Supported URL Formats
 

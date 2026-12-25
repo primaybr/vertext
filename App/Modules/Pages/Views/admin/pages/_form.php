@@ -67,6 +67,7 @@
       <label class="vtx-label" for="page-status">Status</label>
       <select class="form-select" id="page-status" name="status" data-vtx-select>
         <?php foreach (['draft' => 'Draft', 'published' => 'Published', 'scheduled' => 'Scheduled', 'archived' => 'Archived'] as $val => $label): ?>
+        <?php if (!\App\CMS\Publication::mayChange('pages.publish', $page['status'] ?? null, $val)) continue; ?>
         <option value="<?php echo $val; ?>"
           <?php echo ($page['status'] ?? 'draft') === $val ? 'selected' : ''; ?>>
           <?php echo $label; ?>

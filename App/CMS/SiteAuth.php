@@ -43,7 +43,7 @@ class SiteAuth
 
         try {
             $row = (new Model('site_users'))
-                ->select('status')
+                ->select('status, password')
                 ->where('id', $id)
                 ->whereNull('deleted_at')
                 ->get(1);
@@ -51,9 +51,16 @@ class SiteAuth
             return false; // Cannot be confirmed right now: deny, but keep the session
         }
 
-        if (!$row || $row['status'] !== 'active') {
+        // A password change signs out every other session. Sessions from before
+        // this check existed carry no key; they get one now.
+        $key  = $row ? self::passwordKey((string) $row['password']) : '';
+        $held = self::session()->get('site_user_key');
+        if (!$row || $row['status'] !== 'active' || ($held && !hash_equals($key, (string) $held))) {
             self::logout();
             return false;
+        }
+        if (!$held) {
+            self::session()->set('site_user_key', $key);
         }
         self::$confirmed = $id;
 
@@ -81,6 +88,7 @@ class SiteAuth
         $session = self::session();
         $session->regenerateId(true);
         $session->set('site_user_id', (string) $user['id']);
+        $session->set('site_user_key', self::passwordKey((string) $user['password']));
         $session->set('site_user', [
             'id'    => (string) $user['id'],
             'name'  => (string) $user['name'],
@@ -95,6 +103,7 @@ class SiteAuth
         $session = self::session();
         $session->set('site_user_id', null);
         $session->set('site_user', null);
+        $session->set('site_user_key', null);
         $session->regenerateId(true);
     }
 
@@ -118,7 +127,7 @@ class SiteAuth
 
             $update = ['last_login' => date('Y-m-d H:i:s')];
             if (Password::needsRehash($user['password'])) {
-                $update['password'] = Password::hash($password);
+                $user['password'] = $update['password'] = Password::hash($password);
             }
             (new Model('site_users'))->where('id', (string) $user['id'])->update($update);
 
@@ -126,6 +135,18 @@ class SiteAuth
         } catch (\Exception $e) {
             return null;
         }
+    }
+
+    /** Keep this session signed in after the member changed their own password */
+    public static function passwordChanged(string $hash): void
+    {
+        self::session()->set('site_user_key', self::passwordKey($hash));
+    }
+
+    /** Identifies the current password in the session without revealing its hash */
+    private static function passwordKey(string $hash): string
+    {
+        return hash('sha256', 'site_user_key:' . $hash);
     }
 
     /** Refresh the cached session block after a profile update */

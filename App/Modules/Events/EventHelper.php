@@ -8,7 +8,7 @@ use Core\Model;
 
 /**
  * Shared Events v0.0.2 logic: schema upgrades, recurrence expansion,
- * iCal generation, and RSVP capacity/waitlist handling.
+ * iCal generation and the number of free spots. Registrations changes who attends.
  */
 class EventHelper
 {
@@ -80,50 +80,6 @@ class EventHelper
     {
         $tickets = json_decode((string) ($event['tickets'] ?? '[]'), true);
         return is_array($tickets) ? array_values(array_filter($tickets, 'is_array')) : [];
-    }
-
-    /**
-     * Promote the earliest waitlisted RSVP when a confirmed spot frees up.
-     * Returns the promoted row or null.
-     */
-    public static function promoteWaitlist(array $event): ?array
-    {
-        $spots = self::spotsLeft($event);
-        if ($spots !== null && $spots <= 0) {
-            return null;
-        }
-
-        try {
-            $next = (new Model('event_rsvps'))
-                ->where('event_id', (string) $event['id'])
-                ->where('status', 'waitlist')
-                ->whereNull('deleted_at')
-                ->orderBy('registered_at', 'ASC')
-                ->get(1);
-
-            if (!$next) return null;
-
-            (new Model('event_rsvps'))->where('id', (string) $next['id'])->update([
-                'status'     => 'confirmed',
-                'updated_at' => date('Y-m-d H:i:s'),
-            ]);
-            $next['status'] = 'confirmed';
-            return $next;
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
-
-    /** Keep the legacy events.rsvp_count column in sync with confirmed rows. */
-    public static function syncRsvpCount(string $eventId): void
-    {
-        try {
-            (new Model('events'))->where('id', $eventId)->update([
-                'rsvp_count' => self::confirmedCount($eventId),
-                'updated_at' => date('Y-m-d H:i:s'),
-            ]);
-        } catch (\Throwable $e) {
-        }
     }
 
     /**

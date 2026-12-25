@@ -7,7 +7,7 @@ namespace Tests\App\Migrations;
 use Core\Model;
 use Tests\App\Support\DatabaseTestCase;
 
-/** Migrations 004-007 against a database that still has the older shape. */
+/** Migrations 004-009 against a database that still has the older shape. */
 final class UpgradeMigrationsTest extends DatabaseTestCase
 {
     private \PDO $pdo;
@@ -25,7 +25,7 @@ final class UpgradeMigrationsTest extends DatabaseTestCase
             [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
         );
 
-        foreach (['004_locale_settings_group', '005_soft_delete_aware_unique_indexes', '006_http_sessions', '007_patch_018a'] as $file) {
+        foreach (['004_locale_settings_group', '005_soft_delete_aware_unique_indexes', '006_http_sessions', '007_patch_018a', '009_publish_rights_and_slugs'] as $file) {
             require_once ROOT . 'Migrations' . DS . $file . '.php';
         }
     }
@@ -88,6 +88,47 @@ final class UpgradeMigrationsTest extends DatabaseTestCase
              JOIN permissions p ON p.id = rp.permission_id WHERE p.slug = 'audit.view'"
         )->fetchAll(\PDO::FETCH_COLUMN));
         $this->pdo->exec('DROP TABLE contact_submissions');
+    }
+
+    public function testWritersKeepTheRightToPublishAndTrashedSlugsAreFree(): void
+    {
+        $db = (new Model('settings'))->db;
+        foreach (['Pages', 'Events'] as $module) {
+            (new ("App\\Modules\\{$module}\\Module")())->install($db);
+        }
+        $this->truncate(['pages', 'events']);
+        $this->pdo->exec('DROP INDEX IF EXISTS pages_slug_lang_active_uidx');
+        $this->pdo->exec('DROP INDEX IF EXISTS events_slug_active_uidx');
+        $this->pdo->exec('ALTER TABLE pages ADD CONSTRAINT pages_slug_key UNIQUE (slug)');
+        $this->pdo->exec('ALTER TABLE events ADD CONSTRAINT events_slug_key UNIQUE (slug)');
+        $this->pdo->exec("INSERT INTO roles (name, slug) VALUES ('W', 'writer'), ('R', 'reader')");
+        $this->pdo->exec("INSERT INTO role_permissions (role_id, permission_id)
+            SELECT r.id, p.id FROM roles r, permissions p
+            WHERE (r.slug, p.slug) IN (('writer', 'pages.edit'), ('reader', 'pages.delete'))");
+
+        $migration = new \Migration_009_PublishRightsAndSlugs($this->pdo); // galleries and videos may not be installed
+        $migration->up();
+        $migration->up(); // safe to repeat
+
+        $this->assertSame(['writer: pages.publish'], $this->pdo->query(
+            "SELECT r.slug || ': ' || p.slug FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
+             JOIN permissions p ON p.id = rp.permission_id
+             WHERE r.slug IN ('writer', 'reader') AND p.slug LIKE '%.publish'"
+        )->fetchAll(\PDO::FETCH_COLUMN));
+
+        $page  = static fn(string $lang, string $deleted): string => "INSERT INTO pages (title, slug, lang, deleted_at) VALUES ('T', 'same', '{$lang}', {$deleted})";
+        $event = static fn(string $deleted): string => "INSERT INTO events (title, slug, start_at, deleted_at) VALUES ('T', 'same', NOW(), {$deleted})";
+        foreach ([$page('en', 'NOW()'), $page('en', 'NULL'), $page('id', 'NULL'), $event('NOW()'), $event('NULL')] as $sql) {
+            $this->pdo->exec($sql);
+        }
+        foreach ([$page('en', 'NULL'), $event('NULL')] as $sql) {
+            try {
+                $this->pdo->exec($sql);
+                $this->fail('Two live rows must still conflict.');
+            } catch (\PDOException $e) {
+                $this->assertSame('23505', $e->getCode());
+            }
+        }
     }
 
     public function testDatabaseSessionStoreHasATableToWriteTo(): void

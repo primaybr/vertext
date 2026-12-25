@@ -45,17 +45,19 @@ Called when admin installs the module. Create tables, seed permissions. **Always
 ```php
 public function install(Connection $db): void
 {
-    $db->statement("CREATE TABLE IF NOT EXISTS my_items (
-        id BIGSERIAL PRIMARY KEY,
+    $db->query("CREATE TABLE IF NOT EXISTS my_items (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         title VARCHAR(255) NOT NULL,
         created_at TIMESTAMP DEFAULT NOW()
     )");
+    $db->execute();
 
     // Seed module permissions
-    $db->table('permissions')->insertBatch([
-        ['name' => 'View Items',   'slug' => 'items.view',   'module' => 'my-module'],
-        ['name' => 'Create Items', 'slug' => 'items.create', 'module' => 'my-module'],
-    ]);
+    foreach (['items.view' => 'View Items', 'items.create' => 'Create Items'] as $slug => $name) {
+        $db->query("INSERT INTO permissions (name, slug, module) VALUES (:name, :slug, 'my-module') ON CONFLICT (slug) DO NOTHING");
+        $db->arrayBind([':name' => $name, ':slug' => $slug]);
+        $db->execute();
+    }
 }
 ```
 
@@ -66,8 +68,10 @@ Called when admin uninstalls the module. Drop tables and remove permissions. Sho
 ```php
 public function uninstall(Connection $db): void
 {
-    $db->statement("DROP TABLE IF EXISTS my_items");
-    $db->table('permissions')->where('module', 'my-module')->delete()->run();
+    $db->query('DROP TABLE IF EXISTS my_items');
+    $db->execute();
+    $db->query("DELETE FROM permissions WHERE module = 'my-module'");
+    $db->execute();
 }
 ```
 
@@ -102,7 +106,8 @@ public function upgrade(Connection $db, string $fromVersion): void
 {
     // Only need to handle what actually changed since $fromVersion - keep this
     // idempotent (IF NOT EXISTS / ON CONFLICT) since retries call it again from scratch.
-    $db->statement("ALTER TABLE my_items ADD COLUMN IF NOT EXISTS archived BOOLEAN DEFAULT FALSE");
+    $db->query('ALTER TABLE my_items ADD COLUMN IF NOT EXISTS archived BOOLEAN DEFAULT FALSE');
+    $db->execute();
 }
 ```
 
@@ -282,6 +287,31 @@ considered lost and started again.
 
 Both jobs and tasks need [cron](going-to-production.md#4-cron) to run on time. Jobs of a disabled
 module wait until it is enabled; uninstalling it removes them.
+
+## Trash
+
+List the tables whose rows your module soft-deletes, and they appear under Admin > Trash:
+
+```json
+"trash": [ {
+  "table": "my_items", "label": "Items", "title": "title", "permission": "items.delete",
+  "slug": true, "restored": "Items::restored"
+} ]
+```
+
+`table`, `label`, `title` (the column shown to the user) and `permission` are required. The table needs
+`deleted_at` and `deleted_by`. Optional keys:
+
+| Key | Meaning |
+|-----|---------|
+| `slug` | The slug is unique among live rows; a restored row gets a new one if its own was taken |
+| `scope` | Columns within which the slug is unique, such as `["lang"]` |
+| `unique` | Columns no other live row may share, such as `["email"]`; a conflict refuses the restore |
+| `children` | `{"table": "foreign_key"}`: rows trashed together with their parent, restored with it |
+| `related` | `{"table": "column"}`: rows without a foreign key, deleted for good with the parent |
+| `restored` | Handler that receives the row after it was restored |
+
+---
 
 ## Module Lifecycle
 

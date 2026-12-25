@@ -80,9 +80,16 @@ Before blasting, click **Send Test** to send the campaign to your admin account 
 
 Click **Send Campaign** on a draft campaign. A confirmation prompt shows the estimated recipient count (all confirmed, non-unsubscribed subscribers). On confirm:
 
-1. Each confirmed subscriber receives the email with their personal unsubscribe link substituted in.
-2. `sent_at` and `recipient_count` are recorded on the campaign row.
-3. Sent campaigns cannot be re-sent.
+1. The recipients are fixed: one record per active subscriber. Later sign-ups do not get this campaign; people who unsubscribe before their turn are left out.
+2. The emails go out in the background, in small portions, each with a personal unsubscribe link. The page shows the progress and can be closed.
+3. An address that fails is tried again after 5 and after 30 minutes, then recorded as failed. Failed addresses are listed on the campaign.
+4. After five failures in a row, sending pauses for five minutes, so a mail server outage does not use up every address.
+5. When nobody could be reached, the campaign returns to draft with the error shown, and can be sent again.
+6. A sent campaign cannot be sent again.
+
+Sending needs [cron](going-to-production.md#4-cron) to run steadily. Without it, portions go out only while someone uses the admin.
+
+The links in the emails use the **Site URL** from Admin > Settings. Scheduled campaigns need it to be set.
 
 ---
 
@@ -100,8 +107,7 @@ Click **Send Campaign** on a draft campaign. A confirmation prompt shows the est
 | Permission | Description |
 |------------|-------------|
 | `newsletter.view` | View subscribers and campaigns |
-| `newsletter.manage` | Create, edit, delete campaigns and manage subscribers |
-| `newsletter.send` | Send test and blast campaigns |
+| `newsletter.manage` | Create, edit, delete and send campaigns, and manage subscribers |
 
 
 ---
@@ -112,8 +118,8 @@ Click **Send Campaign** on a draft campaign. A confirmation prompt shows the est
   range) with live match counts. Campaigns pick a segment (or all active subscribers) in the
   editor's Audience select.
 - **Scheduled sends** - schedule a draft for a future date/time from the campaign sidebar. Due
-  campaigns send automatically the next time an admin opens the Campaigns page (cron-free, same
-  pattern as scheduled posts); the schedule can be cancelled while pending.
+  campaigns start on their own through the background tasks (since 0.1.9); the schedule can be
+  cancelled while pending.
 - **Open tracking** - a per-subscriber pixel records unique opens (`newsletter_opens`); totals
   show in the campaigns list and editor sidebar.
 - **Click tracking** - links in the HTML body are rewritten through

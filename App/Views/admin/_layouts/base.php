@@ -60,9 +60,17 @@
 
       <?php
       $__systemPerms = ['modules.view', 'settings.view', 'settings.manage', 'audit.view', 'api.manage', 'translations.manage'];
-      if (array_filter($__systemPerms, [\App\CMS\Auth::class, 'can'])):
+      $__hasTrash    = \App\CMS\Trash::types([\App\CMS\Auth::class, 'can']) !== [];
+      if ($__hasTrash || array_filter($__systemPerms, [\App\CMS\Auth::class, 'can'])):
       ?>
       <div class="vtx-nav-section">System</div>
+      <?php endif; ?>
+
+      <?php if ($__hasTrash): ?>
+      <a href="{{baseUrl}}/admin/trash"
+         class="vtx-nav-link {% if activeMenu == 'trash' %}active{% endif %}">
+        <i class="pi pi-trash"></i> Trash
+      </a>
       <?php endif; ?>
 
       <?php if (\App\CMS\Auth::can('modules.view')): ?>

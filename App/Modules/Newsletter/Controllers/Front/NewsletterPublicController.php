@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Newsletter\Controllers\Front;
 
 use Core\Controller;
+use App\CMS\Site;
 use App\Mail\Mailer;
 use App\Mail\MailMessage;
 
@@ -75,7 +76,7 @@ class NewsletterPublicController extends Controller
         } else {
             $msg = 'You are now subscribed!';
 
-            \App\Modules\Newsletter\NewsletterHelper::sendWelcome($email, (string) $token, $this->baseUrl);
+            \App\Modules\Newsletter\NewsletterHelper::sendWelcome($email, (string) $token, Site::url($this->baseUrl));
 
             \App\CMS\Hooks::dispatch('newsletter.subscribed', [
                 'email' => $email, 'source' => 'widget',
@@ -134,7 +135,7 @@ class NewsletterPublicController extends Controller
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
 
-        \App\Modules\Newsletter\NewsletterHelper::sendWelcome((string) $sub['email'], (string) $sub['token'], $this->baseUrl);
+        \App\Modules\Newsletter\NewsletterHelper::sendWelcome((string) $sub['email'], (string) $sub['token'], Site::url($this->baseUrl));
 
         \App\CMS\Hooks::dispatch('newsletter.subscribed', [
             'email' => $sub['email'], 'source' => $sub['source'] ?? '',
@@ -225,7 +226,7 @@ class NewsletterPublicController extends Controller
     private function sendConfirmationEmail(string $email, string $token): void
     {
         try {
-            $confirmUrl = $this->baseUrl . '/newsletter/confirm?token=' . $token;
+            $confirmUrl = Site::url($this->baseUrl) . '/newsletter/confirm?token=' . $token;
             $subject    = $this->settings['newsletter_confirm_subject'] ?: 'Please confirm your subscription';
             $siteName   = $this->getSiteName();
 

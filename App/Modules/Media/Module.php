@@ -171,6 +171,7 @@ class Module implements ModuleInterface
         $cp = 'App\Modules\Media\Controllers\Admin\MediaPickerController';
 
         $router->get('/admin/media',                               $c,  'index');
+        $router->get('/admin/media/usage',                         $c,  'usage');
         $router->post('/admin/media/upload',                       $c,  'upload');
         $router->post('/admin/media/regen-thumbnails',             $c,  'regenThumbnails');
         $router->post('/admin/media/convert-png-to-webp',           $c,  'convertPngToWebp');

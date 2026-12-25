@@ -1,7 +1,7 @@
 {
     "name": "Members",
     "slug": "members",
-    "version": "0.0.5",
+    "version": "0.0.6",
     "description": "Front-end visitor accounts: registration, login, email verification, and member profiles",
     "author": "Vertext",
     "category": "Core",
@@ -11,6 +11,10 @@
         "admin": { "js": ["members-admin.js"] }
     },
     "events": { "user.registered": "Site Member Registered" },
+    "jobs": { "password-reset": "PasswordReset::sendEmail" },
+    "trash": [
+        { "table": "site_users", "label": "Members", "title": "email", "permission": "members.manage", "unique": ["email"] }
+    ],
     "nav": {
         "label":      "Members",
         "icon":       "pi-users",

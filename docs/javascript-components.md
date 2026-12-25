@@ -339,6 +339,15 @@ The component POSTs files via AJAX with `multipart/form-data` and fires a `vtx:u
 
 ---
 
+## Confirm Dialog (data-confirm-form)
+
+A button with `data-confirm-form="form-id"` asks before submitting that form. Add
+`data-confirm-check="/admin/my-module/usage?id=..."` to ask the server first: when the URL answers
+`{ "warning": "..." }`, the text is shown in front of the question. From JavaScript, use
+`vtxConfirmChecked(checkUrl, options)` with the options of `vtxConfirmModal()`.
+
+---
+
 ## Modal Pattern (vtx-modal-trigger)
 
 Any link or button with class `vtx-modal-trigger` opens its `href` in a modal overlay:

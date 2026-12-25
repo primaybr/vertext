@@ -63,10 +63,18 @@
             <span class="badge badge-primary">Scheduled</span>
             <?php else: ?>
             <span class="badge badge-secondary">Draft</span>
+            <?php if (!empty($c['last_error'])): ?><div class="text-danger">Not sent</div><?php endif; ?>
             <?php endif; ?>
           </td>
           <td style="text-align:center;font-weight:600;">
+            <?php if ($c['status'] === 'sending'): ?>
+            <?php echo $c['progress']['sent']; ?> / <?php echo array_sum($c['progress']) - $c['progress']['skipped']; ?>
+            <?php else: ?>
             <?php echo $c['status'] === 'sent' ? (int) $c['sent_count'] : '-'; ?>
+            <?php endif; ?>
+            <?php if ($c['status'] === 'sent' && $c['progress']['failed'] > 0): ?>
+            <div class="text-danger"><?php echo $c['progress']['failed']; ?> failed</div>
+            <?php endif; ?>
           </td>
           <td style="text-align:center;">
             <?php echo $c['status'] === 'sent' ? (int) ($c['open_count'] ?? 0) : '-'; ?>
@@ -84,7 +92,7 @@
             <?php endif; ?>
           </td>
           <td style="text-align:right;white-space:nowrap;">
-            <?php if ($c['status'] !== 'sent' && \App\CMS\Auth::can('newsletter.manage')): ?>
+            <?php if (in_array($c['status'], ['draft', 'scheduled'], true) && \App\CMS\Auth::can('newsletter.manage')): ?>
             <a href="<?php echo $baseUrl; ?>/admin/newsletter/campaigns/<?php echo $c['id']; ?>/edit"
                class="btn btn-sm btn-outline-primary me-1" title="Edit">
               <i class="pi pi-edit"></i>

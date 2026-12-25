@@ -122,13 +122,15 @@ All database queries use PDO prepared statements with bound parameters. The ORM 
 
 ```php
 // Safe - ORM parameterizes automatically
-$this->db->table('posts')->where('slug', $slug)->first();
+(new \Core\Model('posts'))->where('slug', $slug)->get(1);
 
 // Safe - manual prepared statement
-$this->db->query("SELECT * FROM posts WHERE id = :id", [':id' => $id]);
+$db->query('SELECT * FROM posts WHERE id = :id');
+$db->arrayBind([':id' => $id]);
+$post = $db->single();
 
 // NEVER do this
-$this->db->query("SELECT * FROM posts WHERE slug = '{$slug}'"); // DANGER
+$db->query("SELECT * FROM posts WHERE slug = '{$slug}'"); // DANGER
 ```
 
 ## File Upload Security

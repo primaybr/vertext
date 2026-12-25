@@ -56,7 +56,7 @@ Add one line to the crontab of the user your web server runs as, with the real p
 * * * * * cd /path/to/vertext && php vertext schedule:run
 ```
 
-It publishes scheduled posts and pages, delivers webhooks, and runs whatever tasks your modules
+It publishes scheduled posts and pages, sends newsletters, delivers webhooks, and runs whatever tasks your modules
 declare. **Admin > Background Jobs** shows whether it is running. On Windows, use Task Scheduler to
 run the same command every minute.
 
@@ -65,8 +65,8 @@ a request that queued something. Visitors still see scheduled content on time, b
 for scheduled posts and other timed work wait for the next admin visit. Use cron on any site that
 depends on them.
 
-Scheduled newsletter campaigns do not use cron yet: they are sent when an admin opens the Campaigns
-page.
+Also set the **Site URL** under Admin > Settings. Emails sent in the background take their links from
+it, and member password resets are not sent without it.
 
 ## 5. Backups
 

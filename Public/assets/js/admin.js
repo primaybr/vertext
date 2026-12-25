@@ -207,6 +207,20 @@
         }
     };
 
+    // vtxConfirmModal() that first asks checkUrl for a {warning: "..."} to add to the
+    // message. Without checkUrl, or when it cannot be reached, it asks right away.
+    window.vtxConfirmChecked = function (checkUrl, opts) {
+        if (!checkUrl) { window.vtxConfirmModal(opts); return; }
+        fetch(checkUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (res) { return res.warning || ''; })
+            .catch(function () { return 'Could not check whether this is still in use.'; })
+            .then(function (warning) {
+                if (warning) opts.message = warning + ' ' + opts.message;
+                window.vtxConfirmModal(opts);
+            });
+    };
+
     window.vtxConfirmModal = function (opts) {
         var modal   = document.getElementById('vtx-confirm-modal');
         var titleEl = document.getElementById('vtx-confirm-title');
@@ -301,7 +315,7 @@
             if (!btn) return;
             e.preventDefault();
             var isAjax = btn.dataset.confirmAjax === 'true';
-            window.vtxConfirmModal({
+            window.vtxConfirmChecked(btn.dataset.confirmCheck, {
                 title:        btn.dataset.confirmTitle   || 'Confirm',
                 message:      btn.dataset.confirmMessage || 'Are you sure?',
                 confirmLabel: btn.dataset.confirmLabel   || 'Confirm',

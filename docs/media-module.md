@@ -73,6 +73,9 @@ Select one or more media cards by clicking their checkboxes (shown when you have
 - **Selection count** - shows how many files are selected
 - **Delete Selected** - opens a confirm dialog, then POSTs to `/admin/media/bulk`
 
+Before deleting, the dialog names the posts, pages, albums, events, newsletters and theme settings that still use the
+files. This is a warning, not a block: media files do not go to the trash, so deleting is final.
+
 The server deletes the physical file and its thumbnail from disk before removing the database row. Deletion is logged to the audit trail.
 
 ## Upload Security

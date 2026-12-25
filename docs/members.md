@@ -11,6 +11,8 @@ reach `/admin`, and the two sessions coexist independently.
 | `GET/POST /account/register` | Create an account (honeypot-protected) |
 | `GET /account/verify?token=` | Email verification link |
 | `GET/POST /account/login` | Sign in (rate limited, separate scope from admin) |
+| `GET/POST /account/forgot` | Ask for a password reset email |
+| `GET/POST /account/reset?token=` | Choose a new password |
 | `GET /account` | Member profile: name + password change |
 | `POST /account/update` | Save profile changes |
 | `GET /account/logout` | Sign out (member session only) |
@@ -23,6 +25,15 @@ The `members_require_verification` install setting (default on) controls
 whether new accounts start as `pending` and must click an emailed link before
 signing in. Admins can resend the verification email or manually activate an
 account from **Admin > Members**.
+
+## Password reset
+
+The sign-in page links to `/account/forgot`. An active member receives a link that works once and
+expires. The page answers the same way for unknown addresses. The email is sent in the background and
+needs the **Site URL** in Admin > Settings; without it the job fails and says so under
+**Admin > Background Jobs**.
+
+Changing or resetting a password signs the member out everywhere else.
 
 ## Admin
 

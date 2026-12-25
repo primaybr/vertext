@@ -6,6 +6,8 @@ namespace App\Modules\Pages\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\CMS\Publication;
+use App\CMS\Slug;
 use App\Modules\Pages\PageEvents;
 
 /**
@@ -87,10 +89,14 @@ class PagesController extends BaseController
 
         $rawSlug = trim($this->input->post('slug', false) ?? '');
         $slug    = $rawSlug ? $this->makeSlug($rawSlug) : $this->makeSlug($title);
-        $slug    = $this->uniqueSlug($slug);
+        $slug    = Slug::unique('pages', $slug, null, ['lang' => $this->pageLang()]);
 
         if (!in_array($status, ['draft', 'published', 'scheduled', 'archived'])) {
             $status = 'draft';
+        }
+
+        if (!Publication::mayChange('pages.publish', null, $status)) {
+            $this->json(['success' => false, 'message' => Publication::REFUSED], 403);
         }
 
         $publishedAt = null;
@@ -165,13 +171,15 @@ class PagesController extends BaseController
             $this->json(['success' => false, 'message' => 'Page not found.'], 404);
         }
         $rawSlug  = trim($this->input->post('slug', false) ?? '');
-        $newSlug  = $rawSlug ? $this->makeSlug($rawSlug) : null;
-        if ($newSlug && $newSlug !== ($existing['slug'] ?? '')) {
-            $newSlug = $this->uniqueSlug($newSlug, $id);
-        }
+        // Also when only the language changed: slugs are unique per language
+        $newSlug  = Slug::unique('pages', $rawSlug ? $this->makeSlug($rawSlug) : (string) $existing['slug'], $id, ['lang' => $this->pageLang()]);
 
         if (!in_array($status, ['draft', 'published', 'scheduled', 'archived'])) {
             $status = 'draft';
+        }
+
+        if (!Publication::mayChange('pages.publish', $existing['status'], $status)) {
+            $this->json(['success' => false, 'message' => Publication::REFUSED], 403);
         }
 
         $data = [
@@ -189,9 +197,7 @@ class PagesController extends BaseController
             'updated_at'       => date('Y-m-d H:i:s'),
         ];
         \App\Modules\Pages\PageHelper::ensureSchema();
-        if ($newSlug) {
-            $data['slug'] = $newSlug;
-        }
+        $data['slug'] = $newSlug;
 
         if ($status === 'published') {
             if (empty($existing['published_at'])) {
@@ -204,6 +210,8 @@ class PagesController extends BaseController
         } elseif ($status === 'scheduled' && $scheduledAt) {
             $data['published_at'] = date('Y-m-d H:i:s', strtotime($scheduledAt));
         }
+
+        $data = Publication::keepSchedule('pages.publish', $status, $data);
 
         // Snapshot current state before overwriting
         $revisionError = $this->snapshotRevision($id, $existing);
@@ -327,7 +335,6 @@ class PagesController extends BaseController
         $this->db('pages')->where('id', $id)->update([
             'title'            => $rev['title'],
             'content'          => $rev['body'],
-            'status'           => $rev['status'],
             'excerpt'          => $rev['excerpt'],
             'meta_title'       => $rev['meta_title'],
             'meta_description' => $rev['meta_description'],
@@ -336,6 +343,7 @@ class PagesController extends BaseController
         ]);
 
         Auth::audit('page.revision.restore', 'pages', $id, ['revision' => $revId]);
+        \App\CMS\PageCache::flushPages();
         $this->json(['success' => true, 'message' => 'Revision #' . $rev['revision_number'] . ' restored.']);
     }
 
@@ -432,23 +440,5 @@ class PagesController extends BaseController
     private function makeSlug(string $text): string
     {
         return \Core\Utilities\Text\Str::slug($text);
-    }
-
-    private function uniqueSlug(string $base, string $excludeId = ''): string
-    {
-        $slug   = $base;
-        $suffix = 2;
-        $q      = $this->db('pages')->select('id')->where('slug', $slug);
-        if ($excludeId) {
-            $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
-        }
-        while ($q->get(1)) {
-            $slug = $base . '-' . $suffix++;
-            $q    = $this->db('pages')->select('id')->where('slug', $slug);
-            if ($excludeId) {
-                $q->whereRaw('id != :excl_id', [':excl_id' => $excludeId]);
-            }
-        }
-        return $slug;
     }
 }

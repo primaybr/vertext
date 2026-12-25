@@ -583,6 +583,14 @@ class MediaController extends BaseController
 
     // -- Bulk -------------------------------------------------------------------
 
+    /** GET /admin/media/usage?ids[]= - where files are shown, for the delete dialog */
+    public function usage(): void
+    {
+        $this->requirePermission('media.delete');
+        $ids = preg_grep('/^[0-9a-f-]{36}$/', array_filter((array) $this->input->get('ids', false), 'is_string'));
+        $this->json(['success' => true, 'warning' => \App\Modules\Media\Support\MediaUsage::warning(array_values($ids))]);
+    }
+
     public function bulk(): void
     {
         // "move" only needs edit rights; delete keeps requiring media.delete below

@@ -47,39 +47,7 @@ class Module implements ModuleInterface
         )");
         $db->execute();
 
-        // v0.0.2 schema: segments, open/click tracking, per-campaign segment
-        $db->query("ALTER TABLE newsletter_campaigns ADD COLUMN IF NOT EXISTS segment_id UUID");
-        $db->execute();
-        $db->query("ALTER TABLE newsletter_campaigns ADD COLUMN IF NOT EXISTS open_count INT NOT NULL DEFAULT 0");
-        $db->execute();
-        $db->query("CREATE TABLE IF NOT EXISTS newsletter_segments (
-            id         UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-            name       VARCHAR(150) NOT NULL,
-            rules      TEXT         NOT NULL DEFAULT '{}',
-            created_at TIMESTAMP    DEFAULT NOW(),
-            updated_at TIMESTAMP    DEFAULT NOW(),
-            deleted_at TIMESTAMP,
-            created_by UUID,
-            updated_by UUID,
-            deleted_by UUID
-        )");
-        $db->execute();
-        $db->query("CREATE TABLE IF NOT EXISTS newsletter_opens (
-            id            UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
-            campaign_id   UUID      NOT NULL,
-            subscriber_id UUID      NOT NULL,
-            opened_at     TIMESTAMP NOT NULL DEFAULT NOW(),
-            UNIQUE (campaign_id, subscriber_id)
-        )");
-        $db->execute();
-        $db->query("CREATE TABLE IF NOT EXISTS campaign_links (
-            id          UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-            campaign_id UUID          NOT NULL,
-            url         VARCHAR(2000) NOT NULL,
-            click_count INT           NOT NULL DEFAULT 0,
-            created_at  TIMESTAMP     NOT NULL DEFAULT NOW()
-        )");
-        $db->execute();
+        NewsletterHelper::upgradeSchema($db);
 
         // Settings seed (double opt-in off by default)
         $db->query("INSERT INTO settings (key, value, grp) VALUES ('newsletter_double_optin', '0', 'newsletter') ON CONFLICT (key) DO NOTHING");
@@ -121,8 +89,14 @@ class Module implements ModuleInterface
         $db->execute();
     }
 
+    public function upgrade(\Core\Database\Connection $db, string $fromVersion): void
+    {
+        NewsletterHelper::upgradeSchema($db);
+    }
+
     public function uninstall(\Core\Database\Connection $db): void
     {
+        $db->query("DROP TABLE IF EXISTS newsletter_deliveries CASCADE");  $db->execute();
         $db->query("DROP TABLE IF EXISTS newsletter_campaigns CASCADE");   $db->execute();
         $db->query("DROP TABLE IF EXISTS newsletter_subscribers CASCADE"); $db->execute();
         $db->query("DROP TABLE IF EXISTS newsletter_segments CASCADE");    $db->execute();
@@ -161,6 +135,7 @@ class Module implements ModuleInterface
         $router->post("/admin/newsletter/campaigns/{$id}/update",     $camp, 'update');
         $router->post("/admin/newsletter/campaigns/{$id}/delete",     $camp, 'delete');
         $router->post("/admin/newsletter/campaigns/{$id}/send",       $camp, 'send');
+        $router->get( "/admin/newsletter/campaigns/{$id}/progress",   $camp, 'progress');
         $router->post("/admin/newsletter/campaigns/{$id}/test-send",  $camp, 'testSend');
         $router->post("/admin/newsletter/campaigns/{$id}/schedule",   $camp, 'schedule');
         $router->post("/admin/newsletter/campaigns/{$id}/unschedule", $camp, 'unschedule');

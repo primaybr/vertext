@@ -24,7 +24,7 @@ class Module implements ModuleInterface
         $db->query("CREATE TABLE IF NOT EXISTS pages (
             id               UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
             title            VARCHAR(255) NOT NULL,
-            slug             VARCHAR(255) NOT NULL UNIQUE,
+            slug             VARCHAR(255) NOT NULL,
             content          TEXT,
             excerpt          TEXT,
             status           VARCHAR(20)  NOT NULL DEFAULT 'draft',
@@ -40,6 +40,10 @@ class Module implements ModuleInterface
             updated_by       {$userIdType},
             deleted_by       {$userIdType}
         )");
+        $db->execute();
+
+        // One live page per slug and language; trashed ones do not count
+        $db->query('CREATE UNIQUE INDEX IF NOT EXISTS pages_slug_lang_active_uidx ON pages (slug, lang) WHERE deleted_at IS NULL');
         $db->execute();
 
         // Correct column types if table was created before this detection was added

@@ -1,13 +1,16 @@
 {
     "name":        "Videos",
     "slug":        "videos",
-    "version":     "0.0.6",
+    "version":     "0.0.7",
     "description": "YouTube and Vimeo embed management with public video grid",
     "author":      "Vertext",
     "category":    "Media",
-    "requires":    { "vertext": ">=0.0.2" },
+    "requires":    { "vertext": ">=0.1.9" },
     "nav_routes": [
         {"label": "Videos", "path": "/videos"}
+    ],
+    "trash": [
+        { "table": "videos", "label": "Videos", "title": "title", "permission": "videos.delete", "slug": true }
     ],
     "nav": {
         "label":      "Videos",

@@ -13,7 +13,7 @@ class Module implements ModuleInterface
         $db->query("CREATE TABLE IF NOT EXISTS events (
             id              UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
             title           VARCHAR(255) NOT NULL,
-            slug            VARCHAR(255) UNIQUE NOT NULL,
+            slug            VARCHAR(255) NOT NULL,
             description     TEXT,
             body            TEXT,
             location        VARCHAR(255),
@@ -31,6 +31,10 @@ class Module implements ModuleInterface
             updated_by      UUID,
             deleted_by      UUID
         )");
+        $db->execute();
+
+        // Unique among live rows only, so a trashed one does not hold its slug forever
+        $db->query('CREATE UNIQUE INDEX IF NOT EXISTS events_slug_active_uidx ON events (slug) WHERE deleted_at IS NULL');
         $db->execute();
 
         // v0.0.2 schema: capacity, recurrence, tickets, per-attendee RSVPs

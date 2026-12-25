@@ -64,7 +64,11 @@ The route pattern `([a-z0-9][a-z0-9\-]*)` matches any single-segment lowercase s
 | `pages.create` | Create new pages |
 | `pages.edit` | Edit existing pages |
 | `pages.delete` | Delete pages |
-| `pages.publish` | Change page status |
+| `pages.publish` | Publish, schedule and withdraw pages |
+
+Without the publish permission, a user can write drafts and correct content that is already live, but
+cannot publish, schedule or withdraw anything. Roles that could create or edit before 0.1.9 received
+the publish permission during the upgrade; take it away per role to require a review.
 
 ## Front-End View
 
