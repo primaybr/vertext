@@ -11,7 +11,7 @@ it from Admin > Module Manager; it appears under **ERP > HR**.
    that fits your contracts and the law is for you to decide.
 3. Add employees under **Employees**, then a contract on the page of each.
 4. To let people clock in and ask for leave themselves, choose their **User account** on the employee and give their
-   role the permission `erp.hr.self`.
+   role the permission `erp.hr.self`. The [ready-made ERP roles](overview.md#roles) have it.
 
 **Back up the encryption key** before you enter private data. See [below](#private-data).
 

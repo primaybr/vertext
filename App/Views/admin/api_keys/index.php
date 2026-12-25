@@ -129,5 +129,6 @@
       </tr>
       <?php endforeach; ?>
     </table>
+    <p class="vtx-hint mt-2 mb-0">The endpoints for keys with scopes, such as those of the ERP, are described in <code>docs/api.md</code>.</p>
   </div>
 </div>

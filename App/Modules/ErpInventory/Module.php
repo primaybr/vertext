@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\ErpInventory;
 
 use App\CMS\ModuleInterface;
+use App\Modules\ErpCore\Controllers\Api\ErpApiController;
+use App\Modules\ErpCore\Roles;
 use App\Modules\ErpCore\Sequence;
 use Core\Database\Connection;
 
@@ -94,6 +96,7 @@ class Module implements ModuleInterface
         }
         Sequence::register($db, Products::SEQUENCE, 'Products', 'P{SEQ:5}', 'never');
         Sequence::register($db, Documents::SEQUENCE, 'Stock movements', 'SM/{YYYY}/{SEQ:5}', 'year');
+        Roles::grant($db, 'erp-inventory');
     }
 
     /** Stock is part of the books, so its history has to be kept with them. */
@@ -164,5 +167,11 @@ class Module implements ModuleInterface
         $router->get( "{$base}/categories/{$id}/form",     $categories, 'form');
         $router->post("{$base}/categories/{$id}/update",   $categories, 'store');
         $router->post("{$base}/categories/{$id}/delete",   $categories, 'delete');
+
+        $api = 'App\\Modules\\ErpInventory\\Controllers\\Api\\';
+        $id  = ErpApiController::ID;
+        $router->get('/api/v1/erp/products',         $api . 'ProductsController', 'index');
+        $router->get("/api/v1/erp/products/{$id}",  $api . 'ProductsController', 'show');
+        $router->get('/api/v1/erp/stock',            $api . 'ProductsController', 'stock');
     }
 }

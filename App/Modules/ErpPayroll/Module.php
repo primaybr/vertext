@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpPayroll;
 
 use App\CMS\ModuleInterface;
+use App\Modules\ErpCore\Roles;
 use App\Modules\ErpCore\Sequence;
 use Core\Database\Connection;
 
@@ -104,6 +105,7 @@ class Module implements ModuleInterface
             $db->execute();
         }
         Sequence::register($db, Runs::SEQUENCE, 'Payrolls', 'PAY/{YYYY}/{SEQ:4}', 'year');
+        Roles::grant($db, 'erp-payroll');
     }
 
     public function canUninstall(Connection $db): ?string

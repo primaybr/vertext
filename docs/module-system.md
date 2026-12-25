@@ -283,7 +283,8 @@ considered lost and started again.
 **Scheduled tasks** run at the given interval, never twice at the same time.
 
 **API scopes** appear in the API key form. An API controller asks for one with
-`$this->requireScope('items.write')`.
+`$this->requireScope('items.write')`. To let only people with a permission give out a scope, write
+`"items.write": { "label": "Create and change items", "permission": "items.edit" }`.
 
 Both jobs and tasks need [cron](going-to-production.md#4-cron) to run on time. Jobs of a disabled
 module wait until it is enabled; uninstalling it removes them.
@@ -450,7 +451,8 @@ Scans `App/Bundles/*/bundle.json`. Annotates each module entry with `installed` 
 | Content Portal | `content-portal` | Blog, Search, Navigation (req); Analytics, Contact, Sitemap (opt) |
 | Media Showcase | `media-showcase` | Media, Gallery, Videos, Navigation (req); Analytics (opt) |
 | Business Site | `business-site` | Pages, Contact, Navigation (req); Analytics, Sitemap (opt) |
-| Full Stack | `full-stack` | All available add-on modules (all req) |
+| Full Stack | `full-stack` | All website modules (all req) |
+| ERP Suite | `erp-suite` | All ERP modules (req), HR and Payroll (opt) |
 
 ### Creating a Custom Bundle
 

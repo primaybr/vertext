@@ -1,7 +1,7 @@
 {
     "name": "ERP Contacts",
     "slug": "erp-contacts",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "description": "Customers, suppliers and leads with addresses, payment terms, credit limits, activities, CSV import and export, and leads from the website's forms.",
     "author": "Vertext",
     "category": "ERP",
@@ -9,6 +9,10 @@
     "nav_routes": [],
     "events": { "erp.contact.created": "ERP Contact Created" },
     "listeners": { "form.submitted": "Leads::fromForm", "contact.submitted": "Leads::fromContactForm" },
+    "api_scopes": {
+        "erp.contacts.read": { "label": "Read ERP contacts", "permission": "erp.contacts.view" },
+        "erp.contacts.write": { "label": "Add and change ERP contacts", "permission": "erp.contacts.manage" }
+    },
     "erp_cards": "Activities::cards",
     "trash": [
         { "table": "erp_contacts", "label": "ERP contacts", "title": "name", "permission": "erp.contacts.delete", "unique": ["code"] }

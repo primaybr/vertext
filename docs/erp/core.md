@@ -4,8 +4,8 @@ ERP Core holds what the other ERP modules share: the company profile and its cur
 document numbers, accounting periods, and approvals. Install it from Admin > Module Manager. It needs the
 PHP extension `bcmath` and appears in the sidebar under **ERP > Company**.
 
-[ERP Contacts](contacts.md), [ERP Accounting](accounting.md) and [ERP Inventory](inventory.md) build on it; the
-modules for purchasing, sales and staff are still being built.
+The [ERP Suite](overview.md) page shows the modules that build on it, the ready-made roles, and what the ERP does
+not cover.
 
 ## First setup
 
@@ -70,7 +70,8 @@ Some types, such as leave, always need approval; for those the rule only decides
 | `erp.settings` | Company profile, taxes, units, document numbers, approval rules |
 | `erp.periods` | Add fiscal years, close and reopen periods |
 
-Administrators receive all three on installation.
+Administrators receive all three on installation. The other ERP modules add their own, and
+[ready-made roles](overview.md#roles) combine them.
 
 ## Uninstalling
 
@@ -123,6 +124,12 @@ $number = Tx::run(function (\Core\Database\Connection $db) use ($id, $date, $pri
 - **Shared views** in `erp-core/admin/`: `_search.php` (search box above a list), `_step.php` (button for the next
   step), `_totals.php` (net, taxes and total) and `_reversed.php` (when and why it was reversed).
 - **Refuse with `\DomainException`.** The message is shown to the user and the transaction is undone.
+
+- **`Roles::grant($db, 'erp-sales')`** at the end of `install()` gives the ready-made roles their share of the
+  module's permissions, as listed in `Roles::ALL`.
+- **API controllers** extend `App\Modules\ErpCore\Controllers\Api\ErpApiController`. Its `write()` checks the scope,
+  refuses unknown fields, runs the work in one transaction, and logs it with the name of the key. Read numbers with
+  `number()`, because `Money::parse()` alone expects the company's separators. Put `ErpApiController::ID` in the route.
 
 Figures for the ERP overview are declared as `"erp_cards": "Orders::cards"` in `module.json`. The handler
 returns a list of `['label' => ..., 'value' => ..., 'url' => '/admin/...']` and leaves out what the user may

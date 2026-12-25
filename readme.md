@@ -54,7 +54,8 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 - **i18n** - `__()` translation helper; locale path-prefix routing (`/id/...`); per-content Language field; admin Translations editor with locale scaffolding; `I18n::date()` with `IntlDateFormatter` support
 - **Members module** - front-end visitor accounts with email verification, password reset, member profiles, and admin moderation
 - **Trash** - restore or permanently delete posts, pages, albums, videos, events, forms, members and newsletter records
-- **REST API** - read-only JSON API (`/api/v1/posts`, `/pages`, `/events`) with Bearer API keys and rate limiting
+- **ERP Suite** - contacts, double-entry accounting, inventory, purchasing, sales, HR and payroll in one package, with approvals, ready-made roles, and presets for Indonesia
+- **REST API** - JSON API for published content and, with scoped Bearer keys, for ERP contacts, products, stock, orders and invoices; rate limited
 - **Performance** - opt-in full-page cache for public renders, nav fragment cache, version-fingerprinted assets, lazy-loaded images
 
 ---
@@ -65,7 +66,7 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 | ----------- | ------- |
 | PHP | 8.2 or higher |
 | PostgreSQL | 13 or higher |
-| PHP extensions | PDO, pdo_pgsql, json, mbstring, fileinfo |
+| PHP extensions | PDO, pdo_pgsql, json, mbstring, fileinfo; bcmath and openssl for the ERP |
 | Web server | Apache (mod_rewrite) or Nginx |
 
 ---
@@ -152,14 +153,14 @@ Install a module: **Admin → Module Manager → Install**
 | Newsletter | 0.0.7 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
 | Events | 0.0.8 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
-| ERP Core | 0.0.8 | ERP | Company profile and currency, taxes with dated rates, units, gapless document numbers, accounting periods, approvals; Indonesia preset |
-| ERP Contacts | 0.0.3 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
-| ERP Accounting | 0.0.4 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
-| ERP Inventory | 0.0.3 | ERP | Products and services, warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
-| ERP Purchasing | 0.0.2 | ERP | Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, payments |
-| ERP Sales | 0.0.1 | ERP | Quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, payments |
-| ERP HR | 0.0.2 | ERP | Employees, contracts, encrypted personal data, attendance, leave with quotas and approval |
-| ERP Payroll | 0.0.1 | ERP | Monthly payrolls with allowances, social security, income tax, approval, payslips and bookings; Indonesia preset with PPh 21 and BPJS |
+| ERP Core | 0.0.9 | ERP | Company profile and currency, taxes with dated rates, units, gapless document numbers, accounting periods, approvals; Indonesia preset |
+| ERP Contacts | 0.0.4 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
+| ERP Accounting | 0.0.5 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
+| ERP Inventory | 0.0.4 | ERP | Products and services, warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
+| ERP Purchasing | 0.0.3 | ERP | Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, payments |
+| ERP Sales | 0.0.2 | ERP | Quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, payments |
+| ERP HR | 0.0.3 | ERP | Employees, contracts, encrypted personal data, attendance, leave with quotas and approval |
+| ERP Payroll | 0.0.2 | ERP | Monthly payrolls with allowances, social security, income tax, approval, payslips and bookings; Indonesia preset with PPh 21 and BPJS |
 | Two-Factor Auth | 0.0.1 | Security | TOTP authenticator app support; backup codes; trusted-device cookie |
 
 See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.md](docs/creating-a-module.md) for the full guide.
@@ -202,6 +203,7 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [Events Module](docs/events.md) | Event listings, RSVP, Canvas calendar |
 | [i18n Guide](docs/i18n.md) | Translation files, `__()` helper, locale routing, Translations admin |
 | [Members Module](docs/members.md) | Front-end accounts, email verification, SiteAuth |
+| [ERP Suite](docs/erp/overview.md) | What the ERP covers, installing it, ready-made roles, limits |
 | [ERP Core](docs/erp/core.md) | Company, currency, taxes, document numbers, periods, approvals |
 | [ERP Contacts](docs/erp/contacts.md) | Customers, suppliers, leads, activities, import and export |
 | [ERP Accounting](docs/erp/accounting.md) | Accounts, journals, cash and bank, open items, financial reports |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpPurchasing;
 
 use App\CMS\ModuleInterface;
+use App\Modules\ErpCore\Roles;
 use App\Modules\ErpCore\Sequence;
 use Core\Database\Connection;
 
@@ -91,6 +92,7 @@ class Module implements ModuleInterface
         foreach (self::SEQUENCES as $code => [$name, $pattern]) {
             Sequence::register($db, $code, $name, $pattern, 'year');
         }
+        Roles::grant($db, 'erp-purchasing');
     }
 
     public function canUninstall(Connection $db): ?string

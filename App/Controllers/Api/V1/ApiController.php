@@ -161,13 +161,21 @@ abstract class ApiController extends Controller
         return in_array($scope, (array) json_decode((string) ($key['scopes'] ?? '[]'), true), true);
     }
 
-    /** @return array<string, string> Scope => description, of every enabled module */
+    /**
+     * The scopes the current user may give to a key: a module can tie a scope to a permission,
+     * so that nobody creates a key that is allowed more than they are.
+     *
+     * @return array<string, string> Scope => description, of every enabled module
+     */
     public static function availableScopes(): array
     {
         $scopes = [];
         foreach (\App\CMS\ModuleLoader::manifests() as $manifest) {
-            foreach ((array) ($manifest['api_scopes'] ?? []) as $scope => $label) {
-                $scopes[(string) $scope] = (string) $label;
+            foreach ((array) ($manifest['api_scopes'] ?? []) as $scope => $about) {
+                $about = is_array($about) ? $about : ['label' => $about];
+                if (!isset($about['permission']) || \App\CMS\Auth::can((string) $about['permission'])) {
+                    $scopes[(string) $scope] = (string) ($about['label'] ?? $scope);
+                }
             }
         }
 

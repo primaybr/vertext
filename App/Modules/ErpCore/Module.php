@@ -84,16 +84,23 @@ class Module implements ModuleInterface
             $db->query($sql);
             $db->execute();
         }
+        Roles::grant($db, 'erp-core');
         Company::forget();
     }
 
-    /** Books have to be kept, so the module stays once documents were numbered, amounts posted, or a period closed. */
     public function upgrade(Connection $db, string $fromVersion): void
     {
         $db->query("ALTER TABLE erp_company ADD COLUMN IF NOT EXISTS payment_details VARCHAR(500) NOT NULL DEFAULT ''");
         $db->execute();
+        if (version_compare($fromVersion, '0.0.9', '<')) {
+            $db->query("SELECT slug FROM modules WHERE slug LIKE 'erp-%' ORDER BY slug");
+            foreach ($db->resultSet() ?: [] as $module) {
+                Roles::grant($db, $module['slug']);
+            }
+        }
     }
 
+    /** Books have to be kept, so the module stays once documents were numbered, amounts posted, or a period closed. */
     public function canUninstall(Connection $db): ?string
     {
         $db->query("SELECT EXISTS (SELECT 1 FROM erp_sequence_counters) OR EXISTS (SELECT 1 FROM erp_company WHERE currency_locked_at IS NOT NULL)
@@ -112,6 +119,7 @@ class Module implements ModuleInterface
         $db->execute();
         $db->query("DELETE FROM permissions WHERE module = 'erp-core'");
         $db->execute();
+        Roles::remove($db);
         Company::forget();
     }
 

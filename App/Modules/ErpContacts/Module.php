@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\ErpContacts;
 
 use App\CMS\ModuleInterface;
+use App\Modules\ErpCore\Controllers\Api\ErpApiController;
+use App\Modules\ErpCore\Roles;
 use App\Modules\ErpCore\Sequence;
 use Core\Database\Connection;
 
@@ -65,6 +67,7 @@ class Module implements ModuleInterface
             $db->execute();
         }
         Sequence::register($db, Contacts::SEQUENCE, 'Contacts', 'C{SEQ:5}', 'never');
+        Roles::grant($db, 'erp-contacts');
     }
 
     public function uninstall(Connection $db): void
@@ -118,5 +121,12 @@ class Module implements ModuleInterface
         $router->post("{$base}/{$id}/activities/{$id}/done",       $activities, 'done');
         $router->post("{$base}/{$id}/activities/{$id}/reopen",     $activities, 'reopen');
         $router->post("{$base}/{$id}/activities/{$id}/delete",     $activities, 'delete');
+
+        $api = 'App\\Modules\\ErpContacts\\Controllers\\Api\\';
+        $id  = ErpApiController::ID;
+        $router->get( '/api/v1/erp/contacts',         $api . 'ContactsController', 'index');
+        $router->post('/api/v1/erp/contacts',         $api . 'ContactsController', 'store');
+        $router->get( "/api/v1/erp/contacts/{$id}",  $api . 'ContactsController', 'show');
+        $router->put( "/api/v1/erp/contacts/{$id}",  $api . 'ContactsController', 'update');
     }
 }

@@ -21,10 +21,13 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 - **ERP Sales:** quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, and customer payments, all with printable pages. Stock and books follow each step. See `docs/erp/sales.md`.
 - **ERP HR:** employees with contracts and encrypted personal data, attendance with clocking in and out, and leave with yearly quotas and approval. Employees see their own time and ask for leave themselves. See `docs/erp/hr.md`.
 - **ERP Payroll:** monthly payrolls from contracts, attendance and leave, with allowances, social security, income tax, approval, payslips, and bookings. A preset fills in PPh 21 and BPJS for Indonesia; have it reviewed before you pay by it. Employees see their own payslips. See `docs/erp/payroll.md`.
+- **An ERP Suite package** installs these modules in one step, with HR and Payroll as a choice. Start with `docs/erp/overview.md`, which also lists what the ERP does not cover.
+- **Ready-made roles** for ERP managers, sales, purchasing, warehouse, accounting and HR come with the modules and can be changed like any other role.
+- **An API for the ERP.** Other programs, such as a web shop, can read contacts, products, stock, sales orders and invoices, and add contacts and draft orders. See `docs/api.md`.
 - **Background jobs and a scheduler.** `php vertext schedule:run`, called by cron every minute, publishes scheduled content and delivers webhooks. Without cron the same work is done in small portions while someone uses the admin.
 - **Admin > Background Jobs** shows whether cron is running, when each scheduled task last ran, and which jobs failed, with buttons to try again or delete.
 - **Webhooks are retried.** A delivery that fails is sent up to five times over about two and a half hours, always with the same delivery ID, and visitors no longer wait for it.
-- **API keys can have scopes**, chosen when the key is created, for endpoints that go beyond published content. Existing keys stay read-only.
+- **API keys can have scopes**, chosen when the key is created, for endpoints that go beyond published content. Existing keys stay read-only, and nobody can give a key more than their own role allows.
 - **Admin > Trash** restores deleted posts, pages, albums, videos, events, forms, members and newsletter records, or deletes them for good.
 - **A webhook event for contact page messages**, and form submission webhooks now name the fields next to the answers.
 - **Members can reset a forgotten password** from the sign-in page.
@@ -45,6 +48,7 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 
 ### Fixed
 
+- **The Full Stack package left out the Members module.**
 - **Webhooks for posts, pages, and media were offered but never sent.**
 - **Two people registering at the same moment could both take the last place at an event**, and people moved up from the waiting list were not always told.
 - **Confirmation links in newsletter sign-up emails, and links in contact emails, had no site address and did not work.**

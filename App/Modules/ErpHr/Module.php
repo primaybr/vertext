@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpHr;
 
 use App\CMS\ModuleInterface;
+use App\Modules\ErpCore\Roles;
 use App\Modules\ErpCore\Sequence;
 use Core\Database\Connection;
 
@@ -102,6 +103,7 @@ class Module implements ModuleInterface
             $db->execute();
         }
         Sequence::register($db, Employees::SEQUENCE, 'Employees', 'E{SEQ:4}', 'never');
+        Roles::grant($db, 'erp-hr');
     }
 
     public function upgrade(Connection $db, string $fromVersion): void

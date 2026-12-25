@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpAccounting;
 
 use App\CMS\ModuleInterface;
+use App\Modules\ErpCore\Roles;
 use App\Modules\ErpCore\Sequence;
 use Core\Database\Connection;
 
@@ -106,6 +107,7 @@ class Module implements ModuleInterface
             $db->execute();
         }
         Sequence::register($db, Ledger::SEQUENCE, 'Journals', 'JV/{YYYY}/{SEQ:5}', 'year');
+        Roles::grant($db, 'erp-accounting');
     }
 
     /** Books have to be kept, so the module stays once something was posted. */

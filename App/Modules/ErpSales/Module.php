@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\ErpSales;
 
 use App\CMS\ModuleInterface;
+use App\Modules\ErpCore\Controllers\Api\ErpApiController;
+use App\Modules\ErpCore\Roles;
 use App\Modules\ErpCore\Sequence;
 use Core\Database\Connection;
 
@@ -95,6 +97,7 @@ class Module implements ModuleInterface
         foreach (self::SEQUENCES as $code => [$name, $pattern]) {
             Sequence::register($db, $code, $name, $pattern, 'year');
         }
+        Roles::grant($db, 'erp-sales');
     }
 
     public function canUninstall(Connection $db): ?string
@@ -164,5 +167,13 @@ class Module implements ModuleInterface
         $router->get( "{$base}/payments/{$id}",                    $payments, 'show');
         $router->get( "{$base}/payments/{$id}/reverse",            $payments, 'reversal');
         $router->post("{$base}/payments/{$id}/reverse",            $payments, 'reverse');
+
+        $api = 'App\\Modules\\ErpSales\\Controllers\\Api\\';
+        $id  = ErpApiController::ID;
+        $router->get( '/api/v1/erp/sales-orders',        $api . 'OrdersController', 'index');
+        $router->post('/api/v1/erp/sales-orders',        $api . 'OrdersController', 'store');
+        $router->get( "/api/v1/erp/sales-orders/{$id}", $api . 'OrdersController', 'show');
+        $router->get( '/api/v1/erp/invoices',            $api . 'InvoicesController', 'index');
+        $router->get( "/api/v1/erp/invoices/{$id}",     $api . 'InvoicesController', 'show');
     }
 }

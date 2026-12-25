@@ -51,6 +51,8 @@ are git-pull-based, and always require running pending migrations.
   offered these events but never sent them.
 - If your own module calls `WebhookDispatcher::dispatch()`, it keeps working and is now retried, but
   its events are only offered for subscription once declared under `"events"` in its `module.json`.
+- The ERP is not installed by the update. To use it, install the ERP Suite under Admin > Module Manager and read
+  [ERP Suite](erp/overview.md) first. PHP needs the extension `bcmath`.
 
 ### Upgrading to 0.1.8a
 

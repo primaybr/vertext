@@ -1,13 +1,17 @@
 {
     "name": "ERP Sales",
     "slug": "erp-sales",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "description": "Quotes, sales orders with approval and credit limits, deliveries and returns, invoices and credit notes, and customer payments, booked into stock and accounting.",
     "author": "Vertext",
     "category": "ERP",
     "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
     "nav_routes": [],
     "events": { "erp.sales.confirmed": "ERP Sales Order Confirmed", "erp.invoice.posted": "ERP Invoice Posted", "erp.invoice.paid": "ERP Invoice Paid" },
+    "api_scopes": {
+        "erp.sales.read": { "label": "Read ERP sales orders and invoices", "permission": "erp.sales.view" },
+        "erp.sales.write": { "label": "Add draft ERP sales orders", "permission": "erp.sales.orders" }
+    },
     "erp_cards": "Cards::all",
     "approvals": { "sales-order": { "label": "Sales orders", "permission": "erp.sales.approve", "decided": "Orders::approvalDecided" } },
     "nav": {

@@ -6,7 +6,7 @@ $facts  = array_filter([
     'Country' => $contact['country'], 'Your reference' => $contact['reference'],
     'Payment due' => (int) $contact['payment_terms_days'] === 0 ? 'At once' : $contact['payment_terms_days'] . ' days',
     'Credit limit' => $contact['credit_limit'] === null ? 'None' : \App\Modules\ErpCore\Money::withSymbol($contact['credit_limit']),
-    'Added' => date('M j, Y', (int) strtotime($contact['created_at'])) . (['import' => ' by import', 'form' => ' from a form', 'contact' => ' from the contact form'][$contact['source']] ?? ''),
+    'Added' => date('M j, Y', (int) strtotime($contact['created_at'])) . (['import' => ' by import', 'form' => ' from a form', 'contact' => ' from the contact form', 'api' => ' through the API'][$contact['source']] ?? ''),
 ], static fn(string $value): bool => $value !== '');
 ?>
 <div class="vtx-page-head" id="erp-contact-head" data-ajax-refreshable>

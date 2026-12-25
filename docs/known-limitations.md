@@ -1,6 +1,6 @@
 # Known Limitations
 
-Vertext 0.1.0 is a **public self-host beta** - good enough for a stranger to install on their own
+Vertext is a **public self-host beta** - good enough for a stranger to install on their own
 server and use for real, but not enterprise-hardened. This is the honest list of what it does not
 cover yet. None of these are secret or "coming very soon" promises - they're explicit trade-offs
 for this release.
@@ -24,6 +24,9 @@ for this release.
   environment variables. This is a deliberate choice for this release, not a bug, and is not being
   rearchitected for 0.1.0.
 - **PostgreSQL only.** No MySQL or SQLite support, by design.
+- **The ERP is new.** It has been tested by its developers, not yet by an accountant, an auditor or a payroll
+  practitioner. Run it next to your present way of working for a while, and compare. What it does not cover is listed
+  under [ERP Suite](erp/overview.md#what-it-does-not-do).
 - **Test coverage is representative, not exhaustive.** The automated test suite covers the
   framework layer and the highest-risk CMS flows (install, login/2FA, Blog CRUD, Forms submission,
   REST API + rate limiting) to establish the pattern - it does not cover every module or every edge

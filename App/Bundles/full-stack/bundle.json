@@ -1,8 +1,8 @@
 {
     "name": "Full Stack",
     "slug": "full-stack",
-    "version": "1.0.0",
-    "description": "Everything installed - all available add-on modules for a fully-featured Vertext site.",
+    "version": "1.0.1",
+    "description": "Every website module, for a fully-featured Vertext site. The ERP modules come with the ERP Suite.",
     "icon": "pi-layers",
     "category": "Complete",
     "builtin": true,
@@ -21,6 +21,7 @@
         { "slug": "theme-customizer", "required": true },
         { "slug": "forms",            "required": true },
         { "slug": "newsletter",       "required": true },
-        { "slug": "events",           "required": true }
+        { "slug": "events",           "required": true },
+        { "slug": "members",          "required": true }
     ]
 }
