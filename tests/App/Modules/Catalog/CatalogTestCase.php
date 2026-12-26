@@ -14,7 +14,11 @@ use App\Modules\ErpContacts\Module as ContactsModule;
 use App\Modules\ErpCore\Company;
 use App\Modules\ErpCore\Module as CoreModule;
 use App\Modules\ErpCore\Setup;
+use App\Modules\ErpHr\Module as HrModule;
 use App\Modules\ErpInventory\Module as InventoryModule;
+use App\Modules\ErpPayroll\Module as PayrollModule;
+use App\Modules\ErpPurchasing\Module as PurchasingModule;
+use App\Modules\ErpSales\Module as SalesModule;
 use Core\Database\Connection;
 use Core\Model;
 use Tests\App\Support\DatabaseTestCase;
@@ -37,8 +41,9 @@ abstract class CatalogTestCase extends DatabaseTestCase
         $this->erp = [new CoreModule(), new ContactsModule(), new AccountingModule(), new InventoryModule()];
         if (self::$cleanFor !== static::class) {
             // A table may be missing after another test class, so first complete, then remove everything
-            $this->install(new Module(), ...$this->erp);
-            $this->uninstall(new Module(), ...$this->erp);
+            $all = [new Module(), ...$this->erp, new PurchasingModule(), new SalesModule(), new HrModule(), new PayrollModule()];
+            $this->install(...$all);
+            $this->uninstall(...$all);
             self::$cleanFor = static::class;
         } else {
             $this->uninstall(new Module()); // tearDown() removed the rest

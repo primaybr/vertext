@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Controllers\Admin;
 
+use App\CMS\Publication;
 use App\Modules\Catalog\Categories;
 use App\Modules\Catalog\Details;
 use Core\Database\Connection;
@@ -40,7 +41,7 @@ class CategoriesController extends CatalogController
                 'name' => $name, 'parent_id' => $this->text('parent_id') ?: null, 'position' => (int) $this->text('position'), 'slug' => $this->text('slug', 100),
             ] + ($images === null ? [] : ['image_id' => array_values(array_filter($images))[0] ?? null]));
 
-            return ['message' => "Category \"{$name}\" saved.", 'id' => $id, 'details' => ['name' => $name]];
+            return ['message' => "Category \"{$name}\" saved.", 'id' => $id, 'details' => ['name' => $name], 'after' => static fn() => Publication::changed('erp_product_categories', [$id])];
         });
     }
 
@@ -49,7 +50,7 @@ class CategoriesController extends CatalogController
         $this->act('catalog.manage', 'catalog.category.delete', static function (Connection $db) use ($id): array {
             Categories::delete($db, $id);
 
-            return ['message' => 'Category deleted.', 'id' => $id];
+            return ['message' => 'Category deleted.', 'id' => $id, 'after' => static fn() => Publication::changed('erp_product_categories', [$id])];
         });
     }
 

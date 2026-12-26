@@ -43,6 +43,7 @@ class ContactFormController extends Controller
             'baseUrl'    => $this->baseUrl,
             'csrf_token' => $this->csrf->getToken(),
             'page_title' => 'Contact',
+            'subject'    => mb_substr($this->text('subject'), 0, 200), // other pages can link here with a subject
         ];
 
         // A just-consumed success flash hides the form (and its CSRF token) in
@@ -183,6 +184,14 @@ class ContactFormController extends Controller
         } catch (\Throwable) {
             // Auto-reply failure must not break the user flow
         }
+    }
+
+    /** A text from the address; anything else counts as none. */
+    private function text(string $name): string
+    {
+        $value = $this->input->get($name, false);
+
+        return is_string($value) ? trim(mb_scrub($value)) : '';
     }
 
     private function getIp(): string

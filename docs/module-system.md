@@ -498,8 +498,9 @@ Scans `App/Bundles/*/bundle.json`. Annotates each module entry with `installed` 
 | Content Portal | `content-portal` | Blog, Search, Navigation (req); Analytics, Contact, Sitemap (opt) |
 | Media Showcase | `media-showcase` | Media, Gallery, Videos, Navigation (req); Analytics (opt) |
 | Business Site | `business-site` | Pages, Contact, Navigation (req); Analytics, Sitemap (opt) |
-| Full Stack | `full-stack` | All website modules (all req) |
+| Full Stack | `full-stack` | All website modules except the shop (all req) |
 | ERP Suite | `erp-suite` | Catalog and all ERP modules (req), HR and Payroll (opt) |
+| Online Shop | `online-shop` | Catalog, Shop, Media, Navigation, Theme Customizer (req); Contact, Search, Sitemap, Analytics, Newsletter, Webhooks (opt) |
 
 ### Creating a Custom Bundle
 

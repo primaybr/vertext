@@ -1,7 +1,7 @@
 {
     "name": "Catalog",
     "slug": "catalog",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "description": "Products and services with variants, images, categories, units and prices, with import and export. Other modules build on it: the ERP adds stock, cost and taxes.",
     "author": "Vertext",
     "category": "Commerce",

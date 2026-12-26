@@ -230,6 +230,16 @@ class ThemeEngine
         return self::copyAssets($srcDir, $dstDir);
     }
 
+    /**
+     * A part of a page without the layout, such as a card that several views show. A theme can replace it like any view.
+     *
+     * @param string $view Such as 'modules/shop/front/_card'
+     */
+    public static function partial(string $view, array $data = []): string
+    {
+        return self::renderView($view, $data, self::activeTheme());
+    }
+
     // -- Internal helpers -------------------------------------------------------
 
     private static function renderView(string $view, array $data, string $theme): string

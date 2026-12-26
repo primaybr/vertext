@@ -206,6 +206,11 @@ class HTML
                 $attributes = $matches[1];
                 $js = $matches[2];
 
+                // Data such as application/ld+json is not JavaScript: its texts would lose spaces
+                if (preg_match('#\btype\s*=\s*["\']?[\w.+/-]*json#i', $attributes)) {
+                    return $matches[0];
+                }
+
                 // Simple JS minification for script blocks
                 $minifiedJS = $this->minifySimpleJS($js);
 

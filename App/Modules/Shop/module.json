@@ -1,0 +1,61 @@
+{
+    "name": "Shop",
+    "slug": "shop",
+    "version": "0.0.1",
+    "description": "Shows the products of the catalogue as an online shop, with prices, sales and collections, and links to buy them on marketplaces.",
+    "author": "Vertext",
+    "category": "Commerce",
+    "requires": { "vertext": ">=0.1.9", "modules": ["catalog"], "extensions": ["bcmath"] },
+    "permissions": {
+        "shop.view": { "label": "Shop - View", "description": "See the products of the shop and its reports" },
+        "shop.listings": { "label": "Shop - Products", "description": "Publish products, edit their texts, and manage collections" },
+        "shop.prices": { "label": "Shop - Prices", "description": "Set shop prices and sales" },
+        "shop.channels": { "label": "Shop - Marketplaces", "description": "Manage marketplaces and the links to them" },
+        "shop.settings": { "label": "Shop - Settings", "description": "Change the settings of the shop" }
+    },
+    "roles": {
+        "shop-manager": {
+            "label": "Shop Manager",
+            "description": "Runs the online shop and its catalogue",
+            "permissions": ["dashboard.view", "shop.*", "catalog.*", "media.*"]
+        },
+        "shop-editor": {
+            "label": "Shop Editor",
+            "description": "Publishes products and maintains texts and marketplace links",
+            "permissions": ["dashboard.view", "shop.view", "shop.listings", "shop.channels", "catalog.view", "media.view", "media.upload"]
+        }
+    },
+    "nav_routes": [
+        { "label": "Shop", "path": "/shop", "priority": 20 }
+    ],
+    "listeners": { "catalog.product.changed": "Listings::onProductsChanged" },
+    "search": [
+        { "type": "product", "table": "shop_listings", "label": "Product", "items": "Content::searchItems", "visible": "Content::visible" }
+    ],
+    "sitemap": { "label": "Shop", "handler": "Content::sitemap" },
+    "media_usage": [
+        { "label": "Shop collection", "table": "shop_collections", "title": "name", "id": "image_id" }
+    ],
+    "trash": [
+        { "table": "shop_collections", "label": "Shop collections", "title": "name", "permission": "shop.listings", "slug": true }
+    ],
+    "assets": {
+        "css": ["shop.css"],
+        "js": ["shop.js"],
+        "admin": { "css": ["shop-admin.css"] }
+    },
+    "nav": {
+        "label": "Shop",
+        "icon": "pi-shopping-cart",
+        "path": "/admin/shop",
+        "active": "shop",
+        "permission": "shop.view",
+        "subnav": [
+            { "label": "Products", "path": "/admin/shop", "icon": "pi-package", "permission": "shop.view" },
+            { "label": "Collections", "path": "/admin/shop/collections", "icon": "pi-layers", "permission": "shop.view" },
+            { "label": "Marketplaces", "path": "/admin/shop/channels", "icon": "pi-external-link", "permission": "shop.view" },
+            { "label": "Reports", "path": "/admin/shop/reports", "icon": "pi-chart-bar", "permission": "shop.view" },
+            { "label": "Settings", "path": "/admin/shop/settings", "icon": "pi-settings", "permission": "shop.settings" }
+        ]
+    }
+}

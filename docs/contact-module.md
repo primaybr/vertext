@@ -52,6 +52,8 @@ Go to **Admin → Modules** and click **Install** next to Contact. A "Mail" tab 
 | GET | `/contact` | Public contact form |
 | POST | `/contact` | Submit the form |
 
+A link such as `/contact?subject=Question%20about%20a%20chair` opens the form with the subject filled in.
+
 ## Settings
 
 Managed via **Admin → Contact → Settings**:

@@ -220,6 +220,8 @@ The Module Manager derives each bundle's status from the installed state of its 
 | Content Portal | `content-portal` | Blog, Search, Navigation |
 | Media Showcase | `media-showcase` | Media, Gallery, Videos, Navigation |
 | Business Site | `business-site` | Pages, Contact, Navigation |
-| Full Stack | `full-stack` | All available add-on modules |
+| Full Stack | `full-stack` | All website modules except the shop |
 | Marketing Suite | `marketing-suite` | Newsletter, Forms Builder |
 | Events Portal | `events-portal` | Events, Contact, Navigation |
+| ERP Suite | `erp-suite` | Catalog, ERP Core, Contacts, Accounting, Inventory, Purchasing, Sales |
+| Online Shop | `online-shop` | Catalog, Shop, Media, Navigation, Theme Customizer |

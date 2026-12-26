@@ -1,0 +1,22 @@
+{
+    "name": "Online Shop",
+    "slug": "online-shop",
+    "version": "1.0.0",
+    "description": "Show your products with prices, sales and collections, and send customers to your marketplaces to buy. Works with or without the ERP Suite.",
+    "icon": "pi-shopping-cart",
+    "category": "Business",
+    "builtin": true,
+    "modules": [
+        { "slug": "catalog",          "required": true },
+        { "slug": "shop",             "required": true },
+        { "slug": "media",            "required": true },
+        { "slug": "navigation",       "required": true },
+        { "slug": "theme-customizer", "required": true },
+        { "slug": "contact",          "required": false },
+        { "slug": "search",           "required": false },
+        { "slug": "sitemap",          "required": false },
+        { "slug": "analytics",        "required": false },
+        { "slug": "newsletter",       "required": false },
+        { "slug": "webhooks",         "required": false }
+    ]
+}

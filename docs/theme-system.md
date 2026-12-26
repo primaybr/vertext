@@ -128,6 +128,9 @@ use App\Theme\ThemeEngine;
 // Render a front-end view inside the active theme layout
 ThemeEngine::render(string $view, array $data = []): void
 
+// The same view without a layout, as a string - for parts of a page such as a product card
+ThemeEngine::partial(string $view, array $data = []): string
+
 // Get the active theme slug (reads settings, defaults to 'default')
 ThemeEngine::activeTheme(): string
 

@@ -27,7 +27,7 @@
 
                 <div class="form-group">
                     <label for="cf-subject">Subject</label>
-                    <input type="text" id="cf-subject" name="subject" maxlength="200"
+                    <input type="text" id="cf-subject" name="subject" maxlength="200" value="<?= htmlspecialchars($subject ?? '') ?>"
                            placeholder="What's this about?">
                 </div>
 

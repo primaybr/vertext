@@ -1,0 +1,7 @@
+/* Shop Module - tables with input fields in the admin */
+.shop-lines td { padding: .35rem; vertical-align: top; }
+.shop-lines td.cell-primary, .shop-lines td.cell-muted { padding-top: .7rem; }
+.shop-lines input { min-width: 7rem; }
+.shop-line-select { min-width: 10rem; }
+.shop-line-wide { min-width: 18rem; width: 50%; }
+.shop-line-end { width: 1%; }

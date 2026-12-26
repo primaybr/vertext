@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog;
 
 use App\CMS\Auth;
+use App\CMS\Currency;
 use App\CMS\Hooks;
 use App\CMS\ModuleLoader;
 use App\CMS\Money;
@@ -24,6 +25,7 @@ use Core\Model;
  *   number(Connection): string                    The next product code
  *   delete(Connection, array $product): void      Refuses with a \DomainException
  *   csv(Connection): array                        Columns for the import and export, see Import::columns()
+ *   price(string $alias): string                  SQL for what customers pay, such as the price with tax, see priceSql()
  *
  * Every change is announced once it is saved, as the event "catalog.product.changed" with
  * ['products' => [['id' => ..., 'code' => ..., 'action' => 'saved' or 'deleted'], ...]].
@@ -207,6 +209,19 @@ final class Products
         }
 
         return $handlers;
+    }
+
+    /**
+     * SQL for the price customers pay today, rounded to the currency. The sales price, unless another module has more to
+     * say: with the ERP it is without tax, which is added here.
+     *
+     * @param string $alias Of erp_products in the query
+     */
+    public static function priceSql(string $alias = 'p'): string
+    {
+        $handler = self::handlers('price')[0] ?? null;
+
+        return $handler ? $handler($alias) : "ROUND({$alias}.sales_price, " . (int) Currency::current()['currency_decimals'] . ')';
     }
 
     private static function announce(string $id, string $code, string $action): void

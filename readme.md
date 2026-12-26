@@ -145,7 +145,7 @@ Install a module: **Admin → Module Manager → Install**
 | Media | 0.1.1 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails and a medium size, bulk move/delete |
 | Gallery | 0.0.8 | Media | Photo albums with lightbox, backed by Media library |
 | Videos | 0.0.8 | Media | YouTube/Vimeo embed management with poster thumbnails |
-| Contact | 0.0.7 | Communication | Public contact form with admin inbox and email notifications |
+| Contact | 0.0.8 | Communication | Public contact form with admin inbox and email notifications |
 | Navigation | 0.0.4 | Navigation | Front-end menu builder; Module Route type; auto-registration of module nav routes on install |
 | Analytics | 0.0.7 | Analytics | Privacy-friendly page-view tracking; unique visitors; device breakdown; date range filter; search term tracking; CSV + JSON export |
 | Search | 0.0.4 | Content | Search at `/search` across the content of all enabled modules; the index follows every change |
@@ -156,11 +156,12 @@ Install a module: **Admin → Module Manager → Install**
 | Newsletter | 0.0.8 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
 | Events | 0.0.9 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
-| Catalog | 0.0.3 | Commerce | Products and services with variants, images and specifications, category tree, units, CSV import and export, read API; used by the ERP and usable without it |
+| Catalog | 0.0.4 | Commerce | Products and services with variants, images and specifications, category tree, units, CSV import and export, read API; shared by the ERP and the shop |
+| Shop | 0.0.1 | Commerce | Product pages with variants, prices and sales, collections, filters, comparison, links to Shopee, Tokopedia, TikTok Shop, Lazada and Blibli, visit reports; works without the ERP |
 | ERP Core | 0.1.1 | ERP | Company profile and currency, taxes with dated rates, gapless document numbers, accounting periods, approvals; Indonesia preset |
 | ERP Contacts | 0.0.5 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
 | ERP Accounting | 0.0.6 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
-| ERP Inventory | 0.0.7 | ERP | Warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
+| ERP Inventory | 0.0.8 | ERP | Warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
 | ERP Purchasing | 0.0.4 | ERP | Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, payments |
 | ERP Sales | 0.0.3 | ERP | Quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, payments |
 | ERP HR | 0.0.3 | ERP | Employees, contracts, encrypted personal data, attendance, leave with quotas and approval |
@@ -208,6 +209,7 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [i18n Guide](docs/i18n.md) | Translation files, `__()` helper, locale routing, Translations admin |
 | [Members Module](docs/members.md) | Front-end accounts, email verification, SiteAuth |
 | [Catalog](docs/catalog.md) | Products, variants, categories and units, with or without the ERP; import and export; currency |
+| [Online Shop](docs/shop/overview.md) | Showing the catalogue as a shop, prices and sales, marketplace links, collections, reports |
 | [ERP Suite](docs/erp/overview.md) | What the ERP covers, installing it, ready-made roles, limits |
 | [ERP Core](docs/erp/core.md) | Company, currency, taxes, document numbers, periods, approvals |
 | [ERP Contacts](docs/erp/contacts.md) | Customers, suppliers, leads, activities, import and export |

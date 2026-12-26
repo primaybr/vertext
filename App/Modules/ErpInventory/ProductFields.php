@@ -6,6 +6,7 @@ namespace App\Modules\ErpInventory;
 
 use App\CMS\Auth;
 use App\Modules\Catalog\Products as Catalog;
+use App\Modules\ErpCore\Company;
 use App\Modules\ErpCore\Money;
 use App\Modules\ErpCore\Sequence;
 use Core\Database\Connection;
@@ -101,6 +102,16 @@ final class ProductFields
             'purchase_tax'   => $tax('purchase_tax_id'),
             'min_stock'      => ['export' => static fn(array $product): string => $number($product['min_stock']), 'import' => static fn(string $cell): array => ['min_stock' => $cell === '' ? null : Money::parse($cell)]],
         ];
+    }
+
+    /** SQL for the sales price with the sales tax of today, as Tax::calculate() adds it. A tax without a rate yet adds nothing. */
+    public static function priceSql(string $alias): string
+    {
+        $decimals = (int) Company::current()['currency_decimals'];
+        $net      = "ROUND({$alias}.sales_price, {$decimals})";
+
+        return "({$net} + COALESCE((SELECT ROUND({$net} * r.base_numerator * r.rate / (r.base_denominator * 100), {$decimals}) FROM erp_tax_rates r
+            WHERE r.tax_id = {$alias}.sales_tax_id AND r.valid_from <= '" . date('Y-m-d') . "' ORDER BY r.valid_from DESC LIMIT 1), 0))";
     }
 
     /** The next code, following Admin > ERP > Document Numbers. */

@@ -1,6 +1,6 @@
 # Vertext 0.2.0 - working anchor
 
-**Milestone:** 0.2.0 "Online Shop", checkpoints CP0-CP8. Done: CP0 (reuse rule, ERP Suite installed on this site, permissions and roles in module.json), CP1 (six ERP fixes, Gallery requires Media), CP2 (`Catalog` owns products, categories and units; currency setting), CP3 (variants, images and details, category tree, CSV, event and read API in `Catalog`), CP4 (`search`, `sitemap`, `media_usage` and `layout` keys in module.json, theme views, medium images, theme and dark mode fixes). Next: CP5, module `Shop`, which needs only `Catalog`. The `customizer` key comes with its first user in CP6.
+**Milestone:** 0.2.0 "Online Shop", checkpoints CP0-CP8. Done: CP0 (reuse rule, ERP Suite installed on this site, permissions and roles in module.json), CP1 (six ERP fixes, Gallery requires Media), CP2 (`Catalog` owns products, categories and units; currency setting), CP3 (variants, images and details, category tree, CSV, event and read API in `Catalog`), CP4 (`search`, `sitemap`, `media_usage` and `layout` keys in module.json, theme views, medium images, theme and dark mode fixes), CP5 (module `Shop`, package `online-shop`, `docs/shop/overview.md`). Next: CP6, the shop customizer inside `ThemeCustomizer`, with the `customizer` key, the permission `shop.customize` and the role Shop Designer; it replaces the fixed sections of the shop home page.
 Outside work: payroll review of sample payslips; official sources for the BPJS JP limit 2026 and Perpres 59/2024. On hold: marketplace connection, shop stock, CRM.
 
 ## Invariants
@@ -17,7 +17,7 @@ Outside work: payroll review of sample payslips; official sources for the BPJS J
 
 ## Next actions
 
-- At release: raise `requires.vertext` to `>=0.2.0` together with `Version.php` for Catalog, the ERP modules, Blog, Pages, Media, Search, Sitemap, Gallery, Events, Videos, Newsletter and Theme Customizer. After changing public content call `Publication::changed($table, $ids)`. Write products only through `Products::save()` and `Groups`; product fields of another module go through the `catalog` handlers in its module.json, see `docs/catalog.md`.
+- At release: raise `requires.vertext` to `>=0.2.0` together with `Version.php` for Catalog, the ERP modules, Blog, Pages, Media, Search, Sitemap, Gallery, Events, Videos, Newsletter, Theme Customizer, Contact and Shop. After changing public content call `Publication::changed($table, $ids)`. Write products only through `Products::save()` and `Groups`; product fields of another module go through the `catalog` handlers in its module.json, see `docs/catalog.md`.
 - New ERP permission: list it under `permissions` in module.json, and in the `roles` there that need it. A test compares it with install().
 - Document forms: `vtx-lines` for items, `rows()` with `form_end`, `/admin/erp/contacts/search`, `/admin/erp/inventory/products/search`. Never name a line field like a header field: PHP merges `x` and `x[]`.
 - `DocumentLines` and `Money::parse()` read numbers as typed; pass database values through `Money::plain()`.
@@ -26,5 +26,5 @@ Outside work: payroll review of sample payslips; official sources for the BPJS J
 
 - `Model::where()` accepts string or int only; use 1/0 for booleans. Call `whereIn()` once per query, with all columns: a second call builds invalid SQL.
 - Raw `INSERT/UPDATE ... RETURNING`: `query()` + `arrayBind()` + `single()`; `execute()` + `result()` runs it twice. Raw writes do not clear the query cache; add such tables to `exclude_tables` in Config/Database.php.
-- A controller's `$baseUrl` is only a path. Links in emails need `Site::url($this->baseUrl)`.
+- A controller's `$baseUrl` is only a path. Links in emails need `Site::url($this->baseUrl)`. Every POST needs a CSRF token, and a page with one is not cached. PHPUnit does not run this middleware; test new endpoints over HTTP.
 - Never edit App/Views/modules/; change the module source and redeploy.

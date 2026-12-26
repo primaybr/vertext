@@ -1,8 +1,8 @@
 # Catalog
 
 Products and services, their categories, and the units they are counted in. The module works on its own; the
-[ERP](erp/overview.md) builds on it and adds stock, cost and taxes. Install it from **Admin > Module Manager**, or with
-the ERP Suite package. It needs the PHP extension `bcmath` and appears in the sidebar as **Catalog**.
+[ERP](erp/overview.md) builds on it and adds stock, cost and taxes, and the [Online Shop](shop/overview.md) shows it to
+customers. Install it from **Admin > Module Manager**, or with the ERP Suite or Online Shop package. It needs the PHP extension `bcmath` and appears in the sidebar as **Catalog**.
 
 ## Products
 
@@ -97,7 +97,7 @@ Other programs can read the catalogue with a key that has the scope `catalog.rea
 
 ## Uninstalling
 
-Catalog cannot be uninstalled while another module, such as ERP Inventory, requires it. Uninstalling it deletes all products.
+Catalog cannot be uninstalled while another module, such as ERP Inventory or Shop, requires it. Uninstalling it deletes all products.
 Uninstalling the ERP leaves them in place.
 
 ---
@@ -136,8 +136,8 @@ variant changed. One action sends one event, even an import of 2,000 products:
 { "products": [ { "id": "...", "code": "P00001", "action": "saved" }, { "id": "...", "code": "P00002", "action": "deleted" } ] }
 ```
 
-Listen to it in `module.json`, or receive it through a [webhook](webhooks-module.md). Changes to categories are not
-announced.
+Listen to it in `module.json`, or receive it through a [webhook](webhooks-module.md). Changes to categories
+are sent as `content.changed` for the table `erp_product_categories`.
 
 ### Adding to a product
 
@@ -147,7 +147,8 @@ and names its handlers in `module.json`. All of them are optional:
 ```json
 "catalog": {
   "fields": "ProductFields::fields", "input": "ProductFields::input", "check": "ProductFields::check",
-  "number": "ProductFields::number", "delete": "ProductFields::delete", "csv": "ProductFields::csv"
+  "number": "ProductFields::number", "delete": "ProductFields::delete", "csv": "ProductFields::csv",
+  "price": "ProductFields::priceSql"
 }
 ```
 
@@ -159,6 +160,7 @@ and names its handlers in `module.json`. All of them are optional:
 | `number` | Connection | The next product code |
 | `delete` | Connection, product | Nothing, or throws `\DomainException` to refuse |
 | `csv` | Connection | Columns of the file: name => `['export' => fn(array $product): string, 'import' => fn(string $cell): array]`. `import` returns column => value, or throws `\DomainException` |
+| `price` | The alias of `erp_products` in a query | SQL for the price customers pay, for example with tax. `Products::priceSql()` returns it, or else the column `sales_price` |
 
 Check the permission in `fields`, `input` and `csv`, so that somebody without it neither sees nor changes the values. When your module
 counts something in the unit of a product, set `has_history` on it: its type and unit are then fixed, even while your module is

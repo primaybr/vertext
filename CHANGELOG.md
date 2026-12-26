@@ -9,6 +9,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **An online shop.** Show your catalogue at `/shop`, with a page for each product, category and collection, search, filters, sorting and a comparison. Buttons lead to your products on Shopee, Tokopedia, TikTok Shop, Lazada and Blibli. It works with or without the ERP. Install the Online Shop package; see `docs/shop/overview.md`.
+- **Prices and sales for the shop.** Set a price for the shop only, put single products on sale with a beginning and an end, or give a whole category or collection a discount.
+- **Marketplace links for many products at once**, as a CSV file. A link can stand for all variants of a product or for one of them.
+- **Reports for the shop:** views and marketplace clicks per product, and products that still lack a price, an image or a link.
+- **Roles for the shop:** Shop Manager and Shop Editor. Both come with the Shop module.
+- **Links can open the contact form with a subject filled in**, such as `/contact?subject=Question`.
 - **Catalog, a module for products, categories and units that works without the ERP.** The ERP builds on it and adds stock, cost and taxes. See `docs/catalog.md`.
 - **Variants.** Enter options such as size and colour once and create a product for each combination, with its own code, price and stock. Products you already have can become variants too.
 - **More about each product:** several images, brand, weight, dimensions and specifications.
@@ -37,6 +43,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **Structured data on public pages keeps its text as written.** Several spaces or line breaks in it could be lost when the page was compressed.
 - **An open order can be finished after its product or its customer was deactivated or moved to the trash.** Delivery, invoice, credit note and payment were refused before, and so were goods receipts, bills and payments for a supplier.
 - **Orders with free goods can be closed.** They waited for an invoice or bill that could not be written.
 - **A new theme shows at once to all visitors.** Cached pages kept the old one for up to ten minutes.

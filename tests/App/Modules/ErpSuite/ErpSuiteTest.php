@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\App\Modules\ErpSuite;
 
 use App\CMS\ModuleInterface;
+use App\CMS\ModuleLoader;
 use App\CMS\ModuleManager;
 use App\Modules\Catalog\Module as CatalogModule;
 use App\Modules\ErpAccounting\Module as AccountingModule;
@@ -21,6 +22,7 @@ use App\Modules\ErpSales\Module as SalesModule;
 use Core\Database\Connection;
 use Core\Model;
 use Tests\App\Support\DatabaseTestCase;
+use Tests\App\Support\FixtureModule;
 
 /** What the ERP modules only have together: the bundle, the ready-made roles, and the API's way of reading values. */
 final class ErpSuiteTest extends DatabaseTestCase
@@ -45,6 +47,7 @@ final class ErpSuiteTest extends DatabaseTestCase
     protected function tearDown(): void
     {
         $this->install(...array_keys($this->modules));
+        ModuleLoader::refresh();
         parent::tearDown();
     }
 
@@ -75,7 +78,8 @@ final class ErpSuiteTest extends DatabaseTestCase
 
         $isErp = static fn(string $slug): bool => str_starts_with($slug, 'erp-') || $slug === 'catalog';
         $this->assertEqualsCanonicalizing(array_filter(array_keys($manifests), $isErp), array_keys($bundles['erp-suite']));
-        $this->assertEqualsCanonicalizing(array_filter(array_keys($manifests), static fn(string $slug): bool => !$isErp($slug)), array_keys($bundles['full-stack']));
+        $this->assertEqualsCanonicalizing(array_filter(array_keys($manifests), static fn(string $slug): bool => !$isErp($slug) && $slug !== 'shop'), array_keys($bundles['full-stack']));
+        $this->assertSame([], array_filter(array_keys($bundles['online-shop']), static fn(string $slug): bool => str_starts_with($slug, 'erp-')), 'the shop does not need the ERP');
         $this->assertSame(['erp-hr', 'erp-payroll'], array_keys(array_filter($bundles['erp-suite'], static fn(bool $required): bool => !$required)));
     }
 
@@ -157,6 +161,7 @@ final class ErpSuiteTest extends DatabaseTestCase
     {
         $this->install('erp-core');
         Tx::run(static fn(Connection $db) => Setup::run($db, 'indonesia', ['legal_name' => 'PT Maju', 'fiscal_start_month' => 1], 2026));
+        FixtureModule::load('ErpCore'); // its currency applies once it is enabled
 
         $read = static fn(mixed $value): string => ErpApiController::number(['n' => $value], 'n');
         $this->assertSame(['1.500', '1,5', '1,5', '12.500.000,25', '0', ''], array_map($read, ['1500', '1.500', 1.5, '12500000.25', 0, null]));

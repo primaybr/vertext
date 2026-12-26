@@ -1,7 +1,7 @@
 {
     "name": "ERP Inventory",
     "slug": "erp-inventory",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "description": "Warehouses, stock received, issued, transferred and counted, moving-average cost, and low-stock warnings, booked straight into ERP Accounting.",
     "author": "Vertext",
     "category": "ERP",
@@ -29,7 +29,7 @@
     "erp_cards": "LowStock::cards",
     "catalog": {
         "fields": "ProductFields::fields", "input": "ProductFields::input", "check": "ProductFields::check",
-        "number": "ProductFields::number", "delete": "ProductFields::delete", "csv": "ProductFields::csv"
+        "number": "ProductFields::number", "delete": "ProductFields::delete", "csv": "ProductFields::csv", "price": "ProductFields::priceSql"
     },
     "nav": {
         "label": "Inventory",
