@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\CMS\Auth;
+use App\CMS\Currency;
+use App\CMS\ModuleLoader;
 use Core\Folder\Path;
 use App\Mail\Mailer;
 use App\Mail\MailerConfig;
@@ -60,6 +62,8 @@ class SettingsController extends BaseController
             'cacheFileCount' => $this->countCacheFiles(),
             'cacheStats'     => \App\CMS\PageCache::stats(),
             'timezoneOptions' => \DateTimeZone::listIdentifiers(),
+            'currency'       => Currency::current(),
+            'currencyModule' => ModuleLoader::manifests()[Currency::module() ?? '']['name'] ?? null,
         ], 'Settings', 'settings');
     }
 
@@ -72,6 +76,16 @@ class SettingsController extends BaseController
         if (!$this->csrf->validateToken($token)) {
             $this->flash('error', 'Security token invalid.');
             $this->redirect($this->baseUrl . '/admin/settings');
+        }
+
+        if ($this->input->has('currency_code', 'POST') && Currency::module() === null) {
+            try {
+                Currency::save($this->db('settings')->db, Currency::fromForm(fn(string $field): string => trim((string) $this->input->post($field, false))));
+            } catch (\DomainException $e) {
+                if ($this->isAjax()) { $this->json(['success' => false, 'message' => $e->getMessage()], 422); }
+                $this->flash('error', $e->getMessage());
+                $this->redirect($this->baseUrl . '/admin/settings');
+            }
         }
 
         $allowed = ['site_name', 'site_url', 'site_description', 'admin_email', 'default_language', 'timezone', 'date_format', 'time_format', 'ga_measurement_id'];

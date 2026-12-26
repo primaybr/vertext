@@ -1,13 +1,13 @@
 <?php
 use App\CMS\Auth;
 use App\Modules\ErpCore\Money;
-$url     = $baseUrl . '/admin/erp/inventory/products/' . $product['id'];
+$url     = $baseUrl . '/admin/catalog/products/' . $product['id'];
 $isStock = $product['type'] === 'stock';
 $unit    = ' ' . $product['unit'];
 $facts   = array_filter([
     'Type' => $isStock ? 'Goods in stock' : 'Service', 'Category' => $product['category_name'] ?? '', 'Barcode' => $product['barcode'],
     'Sales price' => Money::withSymbol($product['sales_price']) . (isset($taxes[$product['sales_tax_id']]) ? ', ' . $taxes[$product['sales_tax_id']] : ''),
-    'Purchase price' => Money::withSymbol($product['purchase_price']) . (isset($taxes[$product['purchase_tax_id']]) ? ', ' . $taxes[$product['purchase_tax_id']] : ''),
+    'Purchase price' => ($product['purchase_price'] === null ? 'Not entered yet' : Money::withSymbol($product['purchase_price'])) . (isset($taxes[$product['purchase_tax_id']]) ? ', ' . $taxes[$product['purchase_tax_id']] : ''),
     'Reorder at' => $product['min_stock'] === null ? '' : Money::plain($product['min_stock']) . $unit, 'Description' => $product['description'],
 ], static fn(string $value): bool => $value !== '');
 ?>
@@ -19,7 +19,7 @@ $facts   = array_filter([
     </div>
     <div class="d-flex flex-wrap gap-2">
       <a class="btn btn-outline-secondary" href="{{baseUrl}}/admin/erp/inventory">All Products</a>
-      <?php if (Auth::can('erp.inventory.products')): ?>
+      <?php if (Auth::can('catalog.manage')): ?>
       <button type="button" class="btn btn-primary" data-form-url="<?php echo htmlspecialchars($url); ?>/form" data-form-title="Edit Product"><i class="pi pi-edit me-1"></i> Edit</button>
       <?php endif; ?>
     </div>

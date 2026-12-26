@@ -1,12 +1,13 @@
 {
     "name": "ERP Suite",
     "slug": "erp-suite",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Run the business behind the site - contacts, accounting, inventory, purchasing and sales, with HR and payroll if you have employees.",
     "icon": "pi-building",
     "category": "Business",
     "builtin": true,
     "modules": [
+        { "slug": "catalog",        "required": true },
         { "slug": "erp-core",       "required": true },
         { "slug": "erp-contacts",   "required": true },
         { "slug": "erp-accounting", "required": true },

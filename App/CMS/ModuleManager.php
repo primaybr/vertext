@@ -579,8 +579,9 @@ class ModuleManager
      *  2. Call Module::upgrade($db, $fromVersion) if the module defines it - this is a
      *     duck-typed, optional convention (see ModuleInterface's class docblock), not
      *     part of the interface itself, so existing modules need no changes to keep working
-     *  3. Update the modules.version DB column
-     *  4. Redeploy views/assets in case the new version ships updated ones
+     *  3. Install modules the new version requires in addition
+     *  4. Update the modules.version DB column
+     *  5. Redeploy views/assets in case the new version ships updated ones
      */
     public static function upgrade(string $slug): array
     {
@@ -624,6 +625,12 @@ class ModuleManager
         $moduleFile = $modDir . DS . 'Module.php';
         if (!file_exists($moduleFile)) {
             return ['success' => false, 'message' => "Module.php is missing in \"{$dirName}\"."];
+        }
+
+        $added = [];
+        $error = self::installRequired($manifest, $added);
+        if ($error !== null) {
+            return ['success' => false, 'message' => "Cannot update: {$error}"];
         }
 
         // Same borrowed-connection transaction pattern as install() above.
@@ -672,7 +679,34 @@ class ModuleManager
         self::clearRouteCache();
         self::syncCoreModuleVersions();
 
-        return ['success' => true, 'name' => $manifest['name'] ?? $dirName, 'from' => $update['from'], 'to' => $update['to']];
+        return ['success' => true, 'name' => $manifest['name'] ?? $dirName, 'from' => $update['from'], 'to' => $update['to'], 'installed' => $added];
+    }
+
+    /**
+     * Install the modules a new version requires and that are not there yet, their own requirements first.
+     *
+     * @param array<string, string> $added Receives slug => name of each module that was installed
+     * @return ?string Why it failed
+     */
+    private static function installRequired(array $manifest, array &$added): ?string
+    {
+        foreach ($manifest['requires']['modules'] ?? [] as $slug) {
+            if ((new \Core\Model('modules'))->select('id')->where('slug', $slug)->get(1)) {
+                continue;
+            }
+            $needed = self::findBySlug($slug);
+            $error  = $needed === null ? null : self::installRequired($needed[0], $added);
+            if ($error !== null) {
+                return $error;
+            }
+            $result = self::install($slug);
+            if (!$result['success']) {
+                return "it needs the module \"{$slug}\". {$result['message']}";
+            }
+            $added[$slug] = $result['name'];
+        }
+
+        return null;
     }
 
     /**

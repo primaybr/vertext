@@ -75,7 +75,7 @@ These endpoints belong to the [ERP modules](erp/overview.md) and always need a k
 | GET | `/api/v1/erp/contacts/{id}` | `erp.contacts.read` | With notes and addresses |
 | POST | `/api/v1/erp/contacts` | `erp.contacts.write` | Add a contact |
 | PUT | `/api/v1/erp/contacts/{id}` | `erp.contacts.write` | Change the fields that are sent |
-| GET | `/api/v1/erp/products` | `erp.products.read` | Filters: `filter` (active, stock, service, low, inactive), `search` |
+| GET | `/api/v1/erp/products` | `erp.products.read` | Filters: `filter` (active, stock, service, low, incomplete, inactive), `search` |
 | GET | `/api/v1/erp/products/{id}` | `erp.products.read` | With the stock per warehouse |
 | GET | `/api/v1/erp/stock` | `erp.products.read` | Quantity per product and warehouse. Filters: `product_id`, `warehouse` (code) |
 | GET | `/api/v1/erp/sales-orders` | `erp.sales.read` | Filters: `status`, `customer_id`, `reference`, `changed_since` |

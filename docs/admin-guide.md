@@ -147,6 +147,9 @@ Permissions follow the pattern `resource.action`:
 
 Edit core site settings: site name, URL, description, admin email, timezone, date/time format, maintenance mode. Only whitelisted keys are accepted.
 
+**Currency** decides how prices are written: code, symbol, decimals and separators. While ERP Core is installed, its
+company profile decides this instead.
+
 ### Mail tab
 
 Configure the mail transport (PHP `mail()` or SMTP). SMTP fields: host, port, encryption, username, password, from address, from name. **Send Test Email** button verifies the config by sending a test to your account address.

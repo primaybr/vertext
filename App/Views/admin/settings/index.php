@@ -239,6 +239,20 @@
       </div>
       <?php endif; ?>
 
+      <!-- Currency -->
+      <div class="vtx-panel mb-4">
+        <div class="vtx-panel-head">
+          <h2 class="vtx-panel-title"><i class="pi pi-tag me-1 text-primary"></i> Currency</h2>
+        </div>
+        <div class="vtx-panel-body">
+          <?php if ($currencyModule !== null): ?>
+          <p class="vtx-help mb-0"><?php echo htmlspecialchars("Amounts are in {$currency['currency_code']}. The module {$currencyModule} decides about the currency."); ?></p>
+          <?php else: ?>
+          <div class="row g-3"><?php $locked = false; require dirname(__DIR__) . '/_currency_fields.php'; ?></div>
+          <?php endif; ?>
+        </div>
+      </div>
+
       <!-- Analytics -->
       <?php if (!empty($grouped['analytics'])): ?>
       <div class="vtx-panel mb-4">

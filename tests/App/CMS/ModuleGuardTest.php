@@ -132,6 +132,8 @@ final class ModuleGuardTest extends DatabaseTestCase
             $specs = array_merge(
                 array_values($manifest['jobs'] ?? []),
                 array_column($manifest['schedule'] ?? [], 'handler'),
+                array_values($manifest['catalog'] ?? []),
+                (array) ($manifest['currency'] ?? []),
                 array_merge(...array_map(static fn ($specs) => (array) $specs, array_values($manifest['listeners'] ?? [])))
             );
             foreach ($specs as $spec) {

@@ -101,6 +101,8 @@ Not part of `ModuleInterface` - this is a duck-typed convention, checked with `m
 
 Module Manager compares the installed DB version against `module.json`'s `version` on every **Admin → Modules** load. When the manifest is newer, an "Update available" badge and button appear next to that module; clicking it runs `upgrade()` (if present) inside a transaction, then updates the stored version - same idempotency contract as `uninstall()`: safe to re-run if a previous attempt failed partway.
 
+When the new manifest requires modules that are not installed yet, the update installs them first (0.2.0).
+
 ```php
 public function upgrade(Connection $db, string $fromVersion): void
 {
@@ -158,6 +160,8 @@ public function canUninstall(Connection $db): ?string
 | `category` | Groups the module in the Module Manager UI (e.g. Content, Media, Communication, Analytics, Navigation). Defaults to "Other" if omitted. |
 | `permissions` | What `install()` adds to the Roles page, as `"items.view": { "label": "View Items", "description": "..." }`. Shown in the Module Manager before installation. Declaring it does not create the permission; `install()` does. |
 | `roles` | Ready-made roles, as `"slug": { "label", "description", "permissions": [...] }`, where `*` ends a prefix. Only the ERP modules create them so far. |
+| `catalog` | Handlers that add fields to the product form and take part in saving, see [Catalog](catalog.md#for-module-authors). |
+| `currency` | Handler that returns the currency of the site in place of the one under Admin > Settings. Only ERP Core uses it. |
 | `nav.icon` | CSS class from the `pi-*` icon system. Always check existing icons in `styles.css` before choosing; add missing ones to grow the icon library. |
 | `nav.active` | String matched against the current URL to highlight the nav item |
 | `nav.section` | Sidebar heading the item appears under. Defaults to "Modules". |
@@ -458,7 +462,7 @@ Scans `App/Bundles/*/bundle.json`. Annotates each module entry with `installed` 
 | Media Showcase | `media-showcase` | Media, Gallery, Videos, Navigation (req); Analytics (opt) |
 | Business Site | `business-site` | Pages, Contact, Navigation (req); Analytics, Sitemap (opt) |
 | Full Stack | `full-stack` | All website modules (all req) |
-| ERP Suite | `erp-suite` | All ERP modules (req), HR and Payroll (opt) |
+| ERP Suite | `erp-suite` | Catalog and all ERP modules (req), HR and Payroll (opt) |
 
 ### Creating a Custom Bundle
 

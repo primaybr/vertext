@@ -9,11 +9,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **Catalog, a module for products, categories and units that works without the ERP.** The ERP builds on it and adds stock, cost and taxes. See `docs/catalog.md`.
+- **A currency setting** under Admin > Settings. The company profile decides instead while ERP Core is installed.
+- **A "To complete" list in ERP Inventory** for products that were entered without the ERP and have no purchase price yet.
 - **The Module Manager shows which permissions and roles a module or package adds** before you install it.
 - **The next fiscal year is added on its own**, 60 days before the last one ends, so posting no longer stops on its first day.
 
 ### Changed
 
+- **Products, categories and units of the ERP are now edited in the Catalog.** Your data stays as it is. Open Admin > Modules right after updating and apply the pending updates: until then, products cannot be edited and stock cannot be posted.
+- **Editing products, categories and units needs the permission `catalog.manage`.** Roles that could edit products receive it. `erp.inventory.products` is now for the purchase price, taxes and reorder level, and `erp.settings` no longer covers units.
+- **Updating a module also installs the modules it newly requires.**
 - **The webhook for a paid invoice is sent once per invoice, however it was settled:** by a payment, a match in Accounting, or a credit note. Before, only the payment screen sent it.
 - **Gallery now asks for the Media module** instead of failing with a database error during installation. Media cannot be uninstalled while Gallery needs it.
 

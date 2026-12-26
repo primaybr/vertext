@@ -2,29 +2,36 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\ErpInventory\Controllers\Admin;
+namespace App\Modules\Catalog\Controllers\Admin;
 
-use App\Modules\ErpCore\Controllers\Admin\ErpController;
+use App\Controllers\Admin\CrudController;
 use Core\Database\Connection;
 use Core\Model;
 
-/** Product categories, listed on the warehouses page. */
-class CategoriesController extends ErpController
+class CategoriesController extends CrudController
 {
-    protected string $module = 'erp-inventory';
+    protected string $module = 'catalog';
+
+    public function index(): void
+    {
+        $this->requirePermission('catalog.view');
+        $this->adminRender('modules/catalog/admin/categories', [
+            'categories' => $this->db('erp_product_categories')->select('erp_product_categories.*, (SELECT COUNT(*) FROM erp_products p WHERE p.category_id = erp_product_categories.id AND p.deleted_at IS NULL) AS products')->orderBy('name', 'ASC')->get() ?: [],
+        ], 'Categories', 'catalog.categories');
+    }
 
     public function form(string $id = ''): void
     {
-        $this->requirePermission('erp.inventory.products');
-        $this->renderPartial('modules/erp-inventory/admin/_category_form', [
-            'category' => $id === '' ? null : $this->find('erp_product_categories', $id),
-            'action'   => $this->baseUrl . '/admin/erp/inventory/categories/' . ($id === '' ? 'store' : "{$id}/update"),
+        $this->requirePermission('catalog.manage');
+        $category = $id === '' ? [] : $this->find('erp_product_categories', $id);
+        $this->ask('/admin/catalog/categories/' . ($id === '' ? 'store' : "{$id}/update"), [
+            'name' => ['label' => 'Name', 'value' => $category['name'] ?? '', 'attrs' => ['maxlength' => 100, 'required' => true]],
         ]);
     }
 
     public function store(string $id = ''): void
     {
-        $this->act('erp.inventory.products', $id === '' ? 'erp.category.create' : 'erp.category.update', function (Connection $db) use ($id): array {
+        $this->act('catalog.manage', $id === '' ? 'catalog.category.create' : 'catalog.category.update', function (Connection $db) use ($id): array {
             $name = $this->text('name', 100);
             if ($name === '') {
                 throw new \DomainException('The name is required.');
@@ -45,7 +52,7 @@ class CategoriesController extends ErpController
 
     public function delete(string $id): void
     {
-        $this->act('erp.inventory.products', 'erp.category.delete', static function (Connection $db) use ($id): array {
+        $this->act('catalog.manage', 'catalog.category.delete', static function (Connection $db) use ($id): array {
             if (Model::on($db, 'erp_products')->select('id')->where('category_id', $id)->get(1)) {
                 throw new \DomainException('There are products in this category, or in the trash. Move them to another one first.');
             }

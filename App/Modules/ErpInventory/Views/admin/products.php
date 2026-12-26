@@ -1,7 +1,7 @@
 <?php
 use App\CMS\Auth;
 use App\Modules\ErpCore\Money;
-$manage = Auth::can('erp.inventory.products');
+$manage = Auth::can('catalog.manage');
 $link   = static fn(array $query): string => '?' . htmlspecialchars(http_build_query(array_filter($query, static fn($v): bool => $v !== '' && $v !== 1)));
 ?>
 <div class="vtx-page-head">
@@ -9,21 +9,11 @@ $link   = static fn(array $query): string => '?' . htmlspecialchars(http_build_q
     <h1 class="vtx-page-title"><i class="pi pi-package me-2 text-primary"></i>Products</h1>
     <p class="vtx-page-desc">Goods you keep in stock, and services.</p>
   </div>
-  <?php if ($manage && $hasUnits): ?>
-  <button type="button" class="btn btn-primary" data-form-url="{{baseUrl}}/admin/erp/inventory/products/form" data-form-title="New Product"><i class="pi pi-plus me-1"></i> Add Product</button>
+  <?php if ($manage): ?>
+  <button type="button" class="btn btn-primary" data-form-url="{{baseUrl}}/admin/catalog/products/form" data-form-title="New Product"><i class="pi pi-plus me-1"></i> Add Product</button>
   <?php endif; ?>
 </div>
 
-<?php if (!$hasUnits): ?>
-<div class="vtx-panel">
-  <div class="vtx-empty">
-    <div class="vtx-empty-ico"><i class="pi pi-package"></i></div>
-    <div class="vtx-empty-title">Finish the company setup first</div>
-    <div class="vtx-empty-desc">Products are counted in units, such as pieces or kilograms, which the setup adds.</div>
-    <a href="{{baseUrl}}/admin/erp" class="btn btn-primary erp-hint">Open ERP Overview</a>
-  </div>
-</div>
-<?php else: ?>
 <div class="vtx-panel mb-3">
   <div class="vtx-panel-body">
     <form method="GET" action="{{baseUrl}}/admin/erp/inventory" data-ajax-panel="erp-products" class="d-flex flex-wrap gap-2">
@@ -44,7 +34,7 @@ $link   = static fn(array $query): string => '?' . htmlspecialchars(http_build_q
 
 <div class="vtx-panel" id="erp-products" data-ajax-refreshable>
   <div class="vtx-filter-tabs">
-    <?php foreach (\App\Modules\ErpInventory\Products::FILTERS as $key => $label): ?>
+    <?php foreach (\App\Modules\ErpInventory\Products::FILTERS as $key => $label): if ($key === 'incomplete' && $counts[$key] === 0 && $filter !== $key) { continue; } ?>
     <a href="{{baseUrl}}/admin/erp/inventory<?php echo $link(['filter' => $key]); ?>" class="vtx-filter-tab <?php echo $key === $filter ? 'active' : ''; ?>"><?php echo $label; ?> <span class="count"><?php echo $counts[$key]; ?></span></a>
     <?php endforeach; ?>
   </div>
@@ -70,8 +60,8 @@ $link   = static fn(array $query): string => '?' . htmlspecialchars(http_build_q
           <td>
             <?php if ($manage): ?>
             <div class="cell-actions">
-              <button type="button" class="vtx-icon-btn" title="Edit" data-form-url="{{baseUrl}}/admin/erp/inventory/products/<?php echo $id; ?>/form" data-form-title="Edit Product"><i class="pi pi-edit"></i></button>
-              <form id="del-product-<?php echo $id; ?>" method="POST" action="{{baseUrl}}/admin/erp/inventory/products/<?php echo $id; ?>/delete" hidden>
+              <button type="button" class="vtx-icon-btn" title="Edit" data-form-url="{{baseUrl}}/admin/catalog/products/<?php echo $id; ?>/form" data-form-title="Edit Product"><i class="pi pi-edit"></i></button>
+              <form id="del-product-<?php echo $id; ?>" method="POST" action="{{baseUrl}}/admin/catalog/products/<?php echo $id; ?>/delete" hidden>
                 <input type="hidden" name="csrf_token" value="{{csrf_token}}">
               </form>
               <button type="button" class="vtx-icon-btn danger" title="Delete" data-confirm-form="del-product-<?php echo $id; ?>"
@@ -96,4 +86,3 @@ $link   = static fn(array $query): string => '?' . htmlspecialchars(http_build_q
   <?php endif; ?>
   <?php endif; ?>
 </div>
-<?php endif; ?>

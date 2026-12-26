@@ -143,7 +143,7 @@ Install a module: **Admin → Module Manager → Install**
 | Blog | 0.1.5 | Content | Posts, categories, tags, threaded comments, post series with prev/next nav, related posts, reading list (localStorage), dynamic URL routing, RSS feed, scheduled/expired publishing, content revisions |
 | Pages | 0.0.8 | Content | Static page CRUD, page templates (default/full-width/sidebar/landing), custom fields, scheduled/expired publishing, content revisions |
 | Media | 0.0.9 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails, bulk move/delete |
-| Gallery | 0.0.6 | Media | Photo albums with lightbox, backed by Media library |
+| Gallery | 0.0.7 | Media | Photo albums with lightbox, backed by Media library |
 | Videos | 0.0.7 | Media | YouTube/Vimeo embed management with poster thumbnails |
 | Contact | 0.0.7 | Communication | Public contact form with admin inbox and email notifications |
 | Navigation | 0.0.4 | Navigation | Front-end menu builder; Module Route type; auto-registration of module nav routes on install |
@@ -156,12 +156,13 @@ Install a module: **Admin → Module Manager → Install**
 | Newsletter | 0.0.7 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
 | Events | 0.0.8 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
-| ERP Core | 0.0.9 | ERP | Company profile and currency, taxes with dated rates, units, gapless document numbers, accounting periods, approvals; Indonesia preset |
-| ERP Contacts | 0.0.4 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
-| ERP Accounting | 0.0.5 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
-| ERP Inventory | 0.0.4 | ERP | Products and services, warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
-| ERP Purchasing | 0.0.3 | ERP | Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, payments |
-| ERP Sales | 0.0.2 | ERP | Quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, payments |
+| Catalog | 0.0.1 | Commerce | Products and services, categories and units; used by the ERP and usable without it |
+| ERP Core | 0.1.1 | ERP | Company profile and currency, taxes with dated rates, gapless document numbers, accounting periods, approvals; Indonesia preset |
+| ERP Contacts | 0.0.5 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
+| ERP Accounting | 0.0.6 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
+| ERP Inventory | 0.0.6 | ERP | Warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
+| ERP Purchasing | 0.0.4 | ERP | Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, payments |
+| ERP Sales | 0.0.3 | ERP | Quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, payments |
 | ERP HR | 0.0.3 | ERP | Employees, contracts, encrypted personal data, attendance, leave with quotas and approval |
 | ERP Payroll | 0.0.3 | ERP | Monthly payrolls with allowances, social security, income tax, approval, payslips and bookings; Indonesia preset with PPh 21 and BPJS. Not yet reviewed by a practitioner |
 | Two-Factor Auth | 0.0.1 | Security | TOTP authenticator app support; backup codes; trusted-device cookie |
@@ -206,11 +207,12 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [Events Module](docs/events.md) | Event listings, RSVP, Canvas calendar |
 | [i18n Guide](docs/i18n.md) | Translation files, `__()` helper, locale routing, Translations admin |
 | [Members Module](docs/members.md) | Front-end accounts, email verification, SiteAuth |
+| [Catalog](docs/catalog.md) | Products, categories and units, with or without the ERP; currency |
 | [ERP Suite](docs/erp/overview.md) | What the ERP covers, installing it, ready-made roles, limits |
 | [ERP Core](docs/erp/core.md) | Company, currency, taxes, document numbers, periods, approvals |
 | [ERP Contacts](docs/erp/contacts.md) | Customers, suppliers, leads, activities, import and export |
 | [ERP Accounting](docs/erp/accounting.md) | Accounts, journals, cash and bank, open items, financial reports |
-| [ERP Inventory](docs/erp/inventory.md) | Products, warehouses, stock movements, counts, stock value |
+| [ERP Inventory](docs/erp/inventory.md) | Warehouses, stock movements, counts, stock value |
 | [ERP Purchasing](docs/erp/purchasing.md) | Purchase orders, goods receipts, supplier bills, payments |
 | [ERP Sales](docs/erp/sales.md) | Quotes, orders, deliveries, invoices, payments |
 | [ERP HR](docs/erp/hr.md) | Employees, contracts, attendance, leave |

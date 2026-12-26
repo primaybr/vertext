@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ErpCore;
 
+use App\CMS\Currency;
 use Core\Database\Connection;
 use Core\Model;
 
@@ -74,16 +75,7 @@ final class Company
         if (trim((string) $company['legal_name']) === '') {
             $fail('The company name is required.');
         }
-        if (preg_match('/^[A-Z]{3}$/', (string) $company['currency_code']) !== 1) {
-            $fail('The currency is a three-letter code, such as IDR.');
-        }
-        if (!in_array((int) $company['currency_decimals'], range(0, Money::SCALE), true)) {
-            $fail('A currency has 0 to ' . Money::SCALE . ' decimals.');
-        }
-        if (!in_array($company['decimal_separator'], ['.', ','], true) || !in_array($company['thousands_separator'], ['.', ',', ' ', "'", ''], true)
-            || $company['decimal_separator'] === $company['thousands_separator']) {
-            $fail('Choose two different separators for thousands and decimals.');
-        }
+        Currency::check($company);
         if ((int) $company['fiscal_start_month'] < 1 || (int) $company['fiscal_start_month'] > 12) {
             $fail('Choose the month in which the fiscal year starts.');
         }

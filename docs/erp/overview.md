@@ -1,14 +1,15 @@
 # ERP Suite
 
-Eight modules for running the business behind the site. They share one set of contacts, products and books, and
+Eight modules for running the business behind the site, on top of the [Catalog](../catalog.md). They share one set of contacts, products and books, and
 each step is booked as it happens: a delivery lowers the stock, an invoice raises what the customer owes.
 
 | Module | For | Needs |
 |--------|-----|-------|
+| [Catalog](../catalog.md) | Products, categories, units; also works without the ERP | - |
 | [ERP Core](core.md) | Company, currency, taxes, document numbers, periods, approvals | - |
 | [ERP Contacts](contacts.md) | Customers, suppliers and leads | Core |
 | [ERP Accounting](accounting.md) | Accounts, journals, cash and bank, reports | Core, Contacts |
-| [ERP Inventory](inventory.md) | Products, warehouses, stock | Core, Accounting |
+| [ERP Inventory](inventory.md) | Warehouses, stock and its value | Catalog, Core, Accounting |
 | [ERP Purchasing](purchasing.md) | Orders, receipts, bills and payments to suppliers | Contacts, Accounting, Inventory |
 | [ERP Sales](sales.md) | Quotes, orders, deliveries, invoices, customer payments | Contacts, Accounting, Inventory |
 | [ERP HR](hr.md) | Employees, contracts, attendance, leave | Core |
@@ -70,3 +71,4 @@ somebody who knows payroll at the first payslips.
 
 Modules are removed in the opposite order, Payroll and Sales first. A module that holds posted records refuses;
 disable it instead. The ready-made roles go together with ERP Core, except those somebody still has.
+The Catalog and its products stay until you uninstall it as well.

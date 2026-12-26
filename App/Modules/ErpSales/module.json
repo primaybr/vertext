@@ -19,7 +19,7 @@
         "erp-sales": {
             "label": "ERP Sales",
             "description": "Customers, quotes and sales orders",
-            "permissions": ["erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.sales.view", "erp.sales.orders"]
+            "permissions": ["dashboard.view", "erp.view", "erp.hr.self", "erp.payroll.self", "catalog.view", "erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.sales.view", "erp.sales.orders"]
         }
     },
     "nav_routes": [],

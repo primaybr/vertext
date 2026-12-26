@@ -20,22 +20,14 @@ class Module implements ModuleInterface
         $audit = self::AUDIT;
         $kinds = "'" . implode("', '", array_keys(Documents::KINDS)) . "'";
         foreach ([
-            "CREATE TABLE IF NOT EXISTS erp_product_categories (
-                id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name VARCHAR(100) NOT NULL UNIQUE, {$audit})",
             "CREATE TABLE IF NOT EXISTS erp_warehouses (
                 id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                 code VARCHAR(20) NOT NULL UNIQUE, name VARCHAR(100) NOT NULL, address VARCHAR(255) NOT NULL DEFAULT '', is_active BOOLEAN NOT NULL DEFAULT TRUE, {$audit})",
 
-            "CREATE TABLE IF NOT EXISTS erp_products (
-                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                code VARCHAR(40) NOT NULL UNIQUE, name VARCHAR(200) NOT NULL, type VARCHAR(10) NOT NULL DEFAULT 'stock' CHECK (type IN ('stock', 'service')),
-                category_id UUID REFERENCES erp_product_categories(id) ON DELETE RESTRICT, unit_id UUID NOT NULL REFERENCES erp_units(id) ON DELETE RESTRICT,
-                barcode VARCHAR(60) NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
-                sales_price NUMERIC(19,4) NOT NULL DEFAULT 0 CHECK (sales_price >= 0), purchase_price NUMERIC(19,4) NOT NULL DEFAULT 0 CHECK (purchase_price >= 0),
-                sales_tax_id UUID REFERENCES erp_taxes(id) ON DELETE RESTRICT, purchase_tax_id UUID REFERENCES erp_taxes(id) ON DELETE RESTRICT,
-                min_stock NUMERIC(18,4) CHECK (min_stock > 0), low_announced_at TIMESTAMP, is_active BOOLEAN NOT NULL DEFAULT TRUE, {$audit})",
-            'CREATE INDEX IF NOT EXISTS erp_products_name_idx ON erp_products (name) WHERE deleted_at IS NULL',
-            "CREATE UNIQUE INDEX IF NOT EXISTS erp_products_barcode_uidx ON erp_products (barcode) WHERE barcode <> '' AND deleted_at IS NULL",
+            // Columns on the products of the catalogue. A product entered without the ERP has no purchase price until somebody completes it
+            'ALTER TABLE erp_products ADD COLUMN IF NOT EXISTS purchase_price NUMERIC(19,4) CHECK (purchase_price >= 0),
+                ADD COLUMN IF NOT EXISTS sales_tax_id UUID REFERENCES erp_taxes(id) ON DELETE RESTRICT, ADD COLUMN IF NOT EXISTS purchase_tax_id UUID REFERENCES erp_taxes(id) ON DELETE RESTRICT,
+                ADD COLUMN IF NOT EXISTS min_stock NUMERIC(18,4) CHECK (min_stock > 0), ADD COLUMN IF NOT EXISTS low_announced_at TIMESTAMP',
 
             // One cost per product for the whole company; the row is also the lock for every movement of the product
             'CREATE TABLE IF NOT EXISTS erp_stock_totals (
@@ -83,7 +75,7 @@ class Module implements ModuleInterface
             "INSERT INTO erp_warehouses (code, name) SELECT 'MAIN', 'Main warehouse' WHERE NOT EXISTS (SELECT 1 FROM erp_warehouses)",
             "INSERT INTO permissions (name, slug, description, module) VALUES
                 ('ERP Inventory - View', 'erp.inventory.view', 'See products, stock and its value', 'erp-inventory'),
-                ('ERP Inventory - Products', 'erp.inventory.products', 'Create, edit and delete products and product categories', 'erp-inventory'),
+                ('ERP Inventory - Products', 'erp.inventory.products', 'See and change the purchase price, taxes and reorder level of products', 'erp-inventory'),
                 ('ERP Inventory - Draft', 'erp.inventory.draft', 'Prepare stock movements and counts for someone else to post', 'erp-inventory'),
                 ('ERP Inventory - Post', 'erp.inventory.post', 'Post and reverse stock movements and counts', 'erp-inventory'),
                 ('ERP Inventory - Warehouses', 'erp.inventory.warehouses', 'Create and edit warehouses', 'erp-inventory')
@@ -94,9 +86,30 @@ class Module implements ModuleInterface
             $db->query($sql);
             $db->execute();
         }
-        Sequence::register($db, Products::SEQUENCE, 'Products', 'P{SEQ:5}', 'never');
+        Sequence::register($db, ProductFields::SEQUENCE, 'Products', 'P{SEQ:5}', 'never');
         Sequence::register($db, Documents::SEQUENCE, 'Stock movements', 'SM/{YYYY}/{SEQ:5}', 'year');
         Roles::grant($db, 'erp-inventory');
+        Roles::grant($db, 'catalog'); // for the ERP roles that were there before the catalogue
+    }
+
+    public function upgrade(Connection $db, string $fromVersion): void
+    {
+        if (version_compare($fromVersion, '0.0.6', '>=')) {
+            return;
+        }
+        // Products moved to the Catalog module, which was installed just now. Everybody keeps what they could do
+        foreach ([
+            'ALTER TABLE erp_products ALTER COLUMN purchase_price DROP NOT NULL, ALTER COLUMN purchase_price DROP DEFAULT',
+            'UPDATE erp_products SET has_history = TRUE WHERE id IN (SELECT product_id FROM erp_stock_moves)',
+            "INSERT INTO role_permissions (role_id, permission_id)
+                SELECT DISTINCT held.role_id, new.id FROM role_permissions held JOIN permissions p ON p.id = held.permission_id
+                JOIN permissions new ON new.slug = 'catalog.view' AND p.slug IN ('erp.inventory.view', 'erp.inventory.products') OR new.slug = 'catalog.manage' AND p.slug = 'erp.inventory.products'
+                ON CONFLICT DO NOTHING",
+            "UPDATE permissions SET description = 'See and change the purchase price, taxes and reorder level of products' WHERE slug = 'erp.inventory.products'",
+        ] as $sql) {
+            $db->query($sql);
+            $db->execute();
+        }
     }
 
     /** Stock is part of the books, so its history has to be kept with them. */
@@ -111,15 +124,16 @@ class Module implements ModuleInterface
     {
         foreach ([
             'DROP TABLE IF EXISTS erp_stock_document_lines', 'DROP TABLE IF EXISTS erp_stock_documents', 'DROP TABLE IF EXISTS erp_stock_moves',
-            'DROP TABLE IF EXISTS erp_stock_balances', 'DROP TABLE IF EXISTS erp_stock_totals', 'DROP TABLE IF EXISTS erp_products',
-            'DROP TABLE IF EXISTS erp_warehouses', 'DROP TABLE IF EXISTS erp_product_categories', 'DROP FUNCTION IF EXISTS erp_guard_stock_move()',
+            'DROP TABLE IF EXISTS erp_stock_balances', 'DROP TABLE IF EXISTS erp_stock_totals', 'DROP TABLE IF EXISTS erp_warehouses',
+            'ALTER TABLE IF EXISTS erp_products DROP COLUMN IF EXISTS purchase_price, DROP COLUMN IF EXISTS sales_tax_id, DROP COLUMN IF EXISTS purchase_tax_id, DROP COLUMN IF EXISTS min_stock, DROP COLUMN IF EXISTS low_announced_at',
+            'DROP FUNCTION IF EXISTS erp_guard_stock_move()',
             "DELETE FROM role_permissions WHERE permission_id IN (SELECT id FROM permissions WHERE module = 'erp-inventory')",
             "DELETE FROM permissions WHERE module = 'erp-inventory'",
         ] as $sql) {
             $db->query($sql);
             $db->execute();
         }
-        Sequence::remove($db, Products::SEQUENCE);
+        Sequence::remove($db, ProductFields::SEQUENCE);
         Sequence::remove($db, Documents::SEQUENCE);
     }
 
@@ -129,20 +143,15 @@ class Module implements ModuleInterface
         $products   = $c . 'ProductsController';
         $documents  = $c . 'DocumentsController';
         $warehouses = $c . 'WarehousesController';
-        $categories = $c . 'CategoriesController';
         $id         = '([a-f0-9\-]{36})';
         $kind       = '(' . implode('|', array_keys(Documents::KINDS)) . ')';
         $base       = '/admin/erp/inventory';
 
         $router->get( $base,                               $products, 'index');
+        $router->get( '/admin/erp/units',                   $products, 'units'); // until 0.1.9
         $router->get( "{$base}/value",                     $products, 'value');
         $router->get( "{$base}/products/search",           $products, 'search');
-        $router->get( "{$base}/products/form",             $products, 'form');
-        $router->post("{$base}/products/store",            $products, 'store');
         $router->get( "{$base}/products/{$id}",            $products, 'show');
-        $router->get( "{$base}/products/{$id}/form",       $products, 'form');
-        $router->post("{$base}/products/{$id}/update",     $products, 'store');
-        $router->post("{$base}/products/{$id}/delete",     $products, 'delete');
 
         $router->get( "{$base}/documents",                 $documents, 'index');
         $router->get( "{$base}/documents/new/{$kind}",     $documents, 'form');
@@ -161,12 +170,6 @@ class Module implements ModuleInterface
         $router->get( "{$base}/warehouses/{$id}/form",     $warehouses, 'form');
         $router->post("{$base}/warehouses/{$id}/update",   $warehouses, 'store');
         $router->post("{$base}/warehouses/{$id}/delete",   $warehouses, 'delete');
-
-        $router->get( "{$base}/categories/form",           $categories, 'form');
-        $router->post("{$base}/categories/store",          $categories, 'store');
-        $router->get( "{$base}/categories/{$id}/form",     $categories, 'form');
-        $router->post("{$base}/categories/{$id}/update",   $categories, 'store');
-        $router->post("{$base}/categories/{$id}/delete",   $categories, 'delete');
 
         $api = 'App\\Modules\\ErpInventory\\Controllers\\Api\\';
         $id  = ErpApiController::ID;

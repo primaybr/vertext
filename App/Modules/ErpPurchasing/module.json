@@ -18,7 +18,7 @@
         "erp-purchasing": {
             "label": "ERP Purchasing",
             "description": "Suppliers, products and purchase orders",
-            "permissions": ["erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.inventory.products", "erp.purchasing.view", "erp.purchasing.orders"]
+            "permissions": ["dashboard.view", "erp.view", "erp.hr.self", "erp.payroll.self", "catalog.*", "erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.inventory.products", "erp.purchasing.view", "erp.purchasing.orders"]
         }
     },
     "nav_routes": [],

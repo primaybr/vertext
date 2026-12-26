@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\App\Modules\ErpCore;
 
+use App\CMS\Currency;
 use App\CMS\ModuleLoader;
 use App\CMS\Trash;
+use App\Modules\Catalog\Module as CatalogModule;
 use App\Modules\ErpCore\Approvals;
 use App\Modules\ErpCore\Company;
 use App\Modules\ErpCore\Module;
@@ -34,7 +36,15 @@ final class ErpCoreTest extends DatabaseTestCase
     {
         parent::setUp();
         $db = $this->db();
+        // The catalogue holds the units. A table may be missing after another test class, so first complete, then start afresh
+        foreach ([new CatalogModule(), new Module()] as $module) {
+            $module->install($db);
+        }
         (new Module())->uninstall($db);
+        (new CatalogModule())->uninstall($db);
+        (new Model('settings'))->where('grp', 'currency')->delete(); // the company leaves its currency to the site
+        Currency::forget();
+        (new CatalogModule())->install($db);
         (new Module())->install($db);
         self::$decided = [];
         self::$refuse  = null;
@@ -370,7 +380,7 @@ final class ErpCoreTest extends DatabaseTestCase
     public function testTrashKeepsWhatIsStillInUse(): void
     {
         $this->setUpIndonesia();
-        FixtureModule::set(['erp-core' => json_decode(file_get_contents(ROOT . 'App/Modules/ErpCore/module.json'), true)], ['erp-core' => 'ErpCore']);
+        FixtureModule::load('Catalog', 'ErpCore');
         $db = $this->db();
         $db->query('CREATE TABLE erp_test_lines (unit_id UUID REFERENCES erp_units(id) ON DELETE RESTRICT)');
         $db->execute();

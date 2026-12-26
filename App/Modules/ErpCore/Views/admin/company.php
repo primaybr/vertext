@@ -1,6 +1,5 @@
 <?php
 $locked  = $company['currency_locked_at'] !== null;
-$format  = ['.' => 'dot', ',' => 'comma', ' ' => 'space', '' => 'none'][$company['thousands_separator']] ?? 'comma';
 $field   = static fn(string $name): string => htmlspecialchars((string) ($company[$name] ?? ''));
 ?>
 <div class="vtx-page-head">
@@ -65,27 +64,7 @@ $field   = static fn(string $name): string => htmlspecialchars((string) ($compan
       <div class="vtx-alert vtx-alert-info mb-3">Amounts have been posted, so the currency and its decimals are fixed.</div>
       <?php endif; ?>
       <div class="row g-3">
-        <div class="vtx-field col-md-3">
-          <label class="vtx-label" for="co-currency">Currency code</label>
-          <input class="form-control" type="text" id="co-currency" name="currency_code" maxlength="3" value="<?php echo $field('currency_code'); ?>" <?php echo $locked ? 'disabled' : 'required'; ?>>
-        </div>
-        <div class="vtx-field col-md-3">
-          <label class="vtx-label" for="co-symbol">Symbol</label>
-          <input class="form-control" type="text" id="co-symbol" name="currency_symbol" maxlength="8" value="<?php echo $field('currency_symbol'); ?>">
-        </div>
-        <div class="vtx-field col-md-3">
-          <label class="vtx-label" for="co-decimals">Decimals</label>
-          <input class="form-control" type="number" id="co-decimals" name="currency_decimals" min="0" max="4" value="<?php echo $field('currency_decimals'); ?>" <?php echo $locked ? 'disabled' : 'required'; ?>>
-          <div class="vtx-help">Amounts are rounded to this.</div>
-        </div>
-        <div class="vtx-field col-md-3">
-          <label class="vtx-label" for="co-format">Numbers look like</label>
-          <select class="form-select" id="co-format" name="number_format" data-vtx-select>
-            <?php foreach (['dot' => '1.234.567,89', 'comma' => '1,234,567.89', 'space' => '1 234 567,89', 'none' => '1234567.89'] as $key => $example): ?>
-            <option value="<?php echo $key; ?>" <?php echo $key === $format ? 'selected' : ''; ?>><?php echo $example; ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
+        <?php $currency = $company; require dirname(__DIR__, 3) . '/admin/_currency_fields.php'; ?>
         <div class="vtx-field col-md-6">
           <label class="vtx-label" for="co-month">Fiscal year starts in</label>
           <select class="form-select" id="co-month" name="fiscal_start_month" data-vtx-select <?php echo $hasPeriods ? 'disabled' : ''; ?>>

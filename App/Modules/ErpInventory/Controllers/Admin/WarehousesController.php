@@ -12,13 +12,11 @@ class WarehousesController extends ErpController
 {
     protected string $module = 'erp-inventory';
 
-    /** Warehouses, and the product categories next to them. */
     public function index(): void
     {
         $this->requirePermission('erp.inventory.view');
         $this->adminRender('modules/erp-inventory/admin/warehouses', [
             'warehouses' => $this->db('erp_warehouses')->select('erp_warehouses.*, (SELECT COUNT(*) FROM erp_stock_balances b WHERE b.warehouse_id = erp_warehouses.id AND b.quantity > 0) AS products')->orderBy('code', 'ASC')->get() ?: [],
-            'categories' => $this->db('erp_product_categories')->select('erp_product_categories.*, (SELECT COUNT(*) FROM erp_products p WHERE p.category_id = erp_product_categories.id AND p.deleted_at IS NULL) AS products')->orderBy('name', 'ASC')->get() ?: [],
         ], 'Warehouses', 'erp-inventory.warehouses');
     }
 

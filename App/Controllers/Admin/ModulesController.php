@@ -273,7 +273,10 @@ class ModulesController extends BaseController
         if ($result['success']) {
             $name = $result['name'] ?? $slug;
             Auth::audit('module.upgrade', 'modules', '', ['slug' => $slug, 'from' => $result['from'], 'to' => $result['to']]);
-            $message = "Module \"{$name}\" updated to v{$result['to']}.";
+            foreach (array_keys($result['installed']) as $added) {
+                Auth::audit('module.install', 'modules', '', ['slug' => $added]);
+            }
+            $message = "Module \"{$name}\" updated to v{$result['to']}." . ($result['installed'] === [] ? '' : ' It needs "' . implode('", "', $result['installed']) . '", which has been installed.');
             if ($this->isAjax()) {
                 $this->json(['success' => true, 'message' => $message, 'version' => $result['to']]);
             }

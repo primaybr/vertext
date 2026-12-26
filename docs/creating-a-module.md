@@ -275,3 +275,11 @@ Tables are created, permissions seeded, views deployed, and the Portfolio nav it
 | `$this->audit($action, $resource, $id, $details)` | Write an audit log entry |
 | `$this->db` | Database connection instance |
 | `$this->input` | Input helper (sanitized GET/POST) |
+
+## Lists with Forms in a Modal
+
+Extend `App\Controllers\Admin\CrudController` instead when your module mostly edits rows in a modal. `act()` checks the
+permission and the token, runs the work in one transaction and answers with JSON; `ask()` answers with a form. It also has
+`text()`, `rows()`, `csv()` and `pager()`. `App\CMS\Money` calculates with amounts as strings and writes them in the
+currency of the site, and `App\CMS\Tx` runs work in one transaction. `App/Modules/Catalog/Controllers/Admin/` shows all
+of it in use.

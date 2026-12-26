@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ErpCore;
 
+use App\CMS\Currency;
 use App\CMS\ModuleInterface;
 use Core\Database\Connection;
 use Core\Model;
@@ -42,12 +43,6 @@ class Module implements ModuleInterface
                 base_numerator INT NOT NULL DEFAULT 1 CHECK (base_numerator > 0), base_denominator INT NOT NULL DEFAULT 1 CHECK (base_denominator > 0),
                 valid_from DATE NOT NULL, source VARCHAR(255) NOT NULL DEFAULT '', {$audit}, UNIQUE (tax_id, valid_from))",
 
-            "CREATE TABLE IF NOT EXISTS erp_units (
-                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                code VARCHAR(20) NOT NULL, name VARCHAR(100) NOT NULL,
-                decimals SMALLINT NOT NULL DEFAULT 0 CHECK (decimals BETWEEN 0 AND 4), {$audit})",
-            'CREATE UNIQUE INDEX IF NOT EXISTS erp_units_code_uidx ON erp_units (code) WHERE deleted_at IS NULL',
-
             "CREATE TABLE IF NOT EXISTS erp_sequences (
                 id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                 code VARCHAR(40) NOT NULL UNIQUE, name VARCHAR(100) NOT NULL, pattern VARCHAR(60) NOT NULL,
@@ -75,7 +70,7 @@ class Module implements ModuleInterface
 
             "INSERT INTO permissions (name, slug, description, module) VALUES
                 ('ERP - View', 'erp.view', 'See the ERP overview and the approvals waiting for you', 'erp-core'),
-                ('ERP - Settings', 'erp.settings', 'Change the company profile, taxes, units, document numbers, and approval rules', 'erp-core'),
+                ('ERP - Settings', 'erp.settings', 'Change the company profile, taxes, document numbers, and approval rules', 'erp-core'),
                 ('ERP - Accounting periods', 'erp.periods', 'Add fiscal years, close and reopen periods', 'erp-core')
                 ON CONFLICT (slug) DO NOTHING",
             "INSERT INTO role_permissions (role_id, permission_id)
@@ -84,6 +79,8 @@ class Module implements ModuleInterface
             $db->query($sql);
             $db->execute();
         }
+        // A site that already sells keeps its currency, until the company setup chooses one
+        Model::on($db, 'erp_company')->whereNull('setup_at')->update(Currency::site());
         Roles::grant($db, 'erp-core');
         Company::forget();
     }
@@ -91,6 +88,8 @@ class Module implements ModuleInterface
     public function upgrade(Connection $db, string $fromVersion): void
     {
         $db->query("ALTER TABLE erp_company ADD COLUMN IF NOT EXISTS payment_details VARCHAR(500) NOT NULL DEFAULT ''");
+        $db->execute();
+        $db->query("UPDATE permissions SET description = 'Change the company profile, taxes, document numbers, and approval rules' WHERE slug = 'erp.settings'");
         $db->execute();
         if (version_compare($fromVersion, '0.0.9', '<')) {
             $db->query("SELECT slug FROM modules WHERE slug LIKE 'erp-%' ORDER BY slug");
@@ -111,10 +110,17 @@ class Module implements ModuleInterface
 
     public function uninstall(Connection $db): void
     {
-        foreach (['erp_approval_rules', 'erp_approvals', 'erp_periods', 'erp_sequence_counters', 'erp_sequences', 'erp_units', 'erp_tax_rates', 'erp_taxes', 'erp_company'] as $table) {
+        // What stays, such as a shop, goes on with the currency of the company
+        if (Company::current()['setup_at'] !== null) {
+            Currency::save($db, Company::current());
+        }
+        foreach (['erp_approval_rules', 'erp_approvals', 'erp_periods', 'erp_sequence_counters', 'erp_sequences', 'erp_tax_rates', 'erp_taxes', 'erp_company'] as $table) {
             $db->query("DROP TABLE IF EXISTS {$table}");
             $db->execute();
         }
+        // Units belong to the Catalog module; until 0.1.9 they were created here
+        $db->query("DO $$ BEGIN IF to_regclass('erp_products') IS NULL THEN DROP TABLE IF EXISTS erp_units; END IF; END $$");
+        $db->execute();
         $db->query("DELETE FROM role_permissions WHERE permission_id IN (SELECT id FROM permissions WHERE module = 'erp-core')");
         $db->execute();
         $db->query("DELETE FROM permissions WHERE module = 'erp-core'");
@@ -143,13 +149,6 @@ class Module implements ModuleInterface
         $router->get( "/admin/erp/taxes/{$id}/rate",         $c . 'TaxesController', 'rateForm');
         $router->post("/admin/erp/taxes/{$id}/rate",         $c . 'TaxesController', 'storeRate');
         $router->post("/admin/erp/taxes/rates/{$id}/delete", $c . 'TaxesController', 'deleteRate');
-
-        $router->get( '/admin/erp/units',                    $c . 'UnitsController', 'index');
-        $router->get( '/admin/erp/units/form',               $c . 'UnitsController', 'form');
-        $router->post('/admin/erp/units/store',              $c . 'UnitsController', 'store');
-        $router->get( "/admin/erp/units/{$id}/form",         $c . 'UnitsController', 'form');
-        $router->post("/admin/erp/units/{$id}/update",       $c . 'UnitsController', 'store');
-        $router->post("/admin/erp/units/{$id}/delete",       $c . 'UnitsController', 'delete');
 
         $router->get( '/admin/erp/sequences',                $c . 'SequencesController', 'index');
         $router->get( "/admin/erp/sequences/{$id}/form",     $c . 'SequencesController', 'form');

@@ -1,7 +1,7 @@
 # ERP Core
 
-ERP Core holds what the other ERP modules share: the company profile and its currency, taxes, units,
-document numbers, accounting periods, and approvals. Install it from Admin > Module Manager. It needs the
+ERP Core holds what the other ERP modules share: the company profile and its currency, taxes, document
+numbers, accounting periods, and approvals. Install it from Admin > Module Manager. It needs the
 PHP extension `bcmath` and appears in the sidebar under **ERP > Company**.
 
 The [ERP Suite](overview.md) page shows the modules that build on it, the ready-made roles, and what the ERP does
@@ -17,10 +17,10 @@ year, and choose a preset:
 | General | US dollar, change it under Company Profile | None |
 | Indonesia | Rupiah without decimals, written 1.234.567 | PPN, PPN luxury goods, PPN export |
 
-Both add common units and the twelve months of the fiscal year. Everything can be changed afterwards,
-with these exceptions:
+Both add the twelve months of the fiscal year. Everything can be changed afterwards, with these exceptions:
 
-- The currency and its decimals are fixed once an amount has been posted. There is one currency per site.
+- The currency and its decimals are fixed once an amount has been posted. There is one currency per site:
+  while ERP Core is installed, the company profile decides it instead of **Admin > Settings**.
 - The start of the fiscal year is fixed once accounting periods exist.
 
 ## Taxes
@@ -68,7 +68,7 @@ Some types, such as leave, always need approval; for those the rule only decides
 | Permission | Allows |
 |------------|--------|
 | `erp.view` | Overview, and the approvals the person may decide |
-| `erp.settings` | Company profile, taxes, units, document numbers, approval rules |
+| `erp.settings` | Company profile, taxes, document numbers, approval rules |
 | `erp.periods` | Add fiscal years, close and reopen periods |
 
 Administrators receive all three on installation. The other ERP modules add their own, and
@@ -86,7 +86,9 @@ it instead.
 Require `"erp-core"` in `requires.modules`, set `"section": "ERP"` in `nav`, and prefix tables with `erp_`,
 which keeps them out of the query cache. Controllers extend
 `App\Modules\ErpCore\Controllers\Admin\ErpController`; its `act()` checks permission and token, runs the
-work in one transaction, and answers with JSON.
+work in one transaction, and answers with JSON. Most of it comes from `App\Controllers\Admin\CrudController`, and
+`Money`, `Tx` and `Roles` extend the classes of the same name in `App\CMS`. A module that works without the ERP uses
+those directly.
 
 ```php
 use App\Modules\ErpCore\{Approvals, Money, Period, Sequence, Tax, Tx};

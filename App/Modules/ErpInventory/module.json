@@ -1,14 +1,14 @@
 {
     "name": "ERP Inventory",
     "slug": "erp-inventory",
-    "version": "0.0.5",
-    "description": "Products and services, warehouses, stock received, issued, transferred and counted, moving-average cost, and low-stock warnings, booked straight into ERP Accounting.",
+    "version": "0.0.6",
+    "description": "Warehouses, stock received, issued, transferred and counted, moving-average cost, and low-stock warnings, booked straight into ERP Accounting.",
     "author": "Vertext",
     "category": "ERP",
-    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-accounting"], "extensions": ["bcmath"] },
+    "requires": { "vertext": ">=0.1.9", "modules": ["catalog", "erp-core", "erp-accounting"], "extensions": ["bcmath"] },
     "permissions": {
         "erp.inventory.view": { "label": "ERP Inventory - View", "description": "See products, stock and its value" },
-        "erp.inventory.products": { "label": "ERP Inventory - Products", "description": "Create, edit and delete products and product categories" },
+        "erp.inventory.products": { "label": "ERP Inventory - Products", "description": "See and change the purchase price, taxes and reorder level of products" },
         "erp.inventory.draft": { "label": "ERP Inventory - Draft", "description": "Prepare stock movements and counts for someone else to post" },
         "erp.inventory.post": { "label": "ERP Inventory - Post", "description": "Post and reverse stock movements and counts" },
         "erp.inventory.warehouses": { "label": "ERP Inventory - Warehouses", "description": "Create and edit warehouses" }
@@ -17,7 +17,7 @@
         "erp-warehouse": {
             "label": "ERP Warehouse",
             "description": "Stock, goods receipts and deliveries",
-            "permissions": ["erp.inventory.view", "erp.inventory.draft", "erp.inventory.post", "erp.purchasing.view", "erp.purchasing.receive", "erp.sales.view", "erp.sales.deliver"]
+            "permissions": ["dashboard.view", "erp.view", "erp.hr.self", "erp.payroll.self", "catalog.view", "erp.inventory.view", "erp.inventory.draft", "erp.inventory.post", "erp.purchasing.view", "erp.purchasing.receive", "erp.sales.view", "erp.sales.deliver"]
         }
     },
     "nav_routes": [],
@@ -27,9 +27,10 @@
         "erp.products.read": { "label": "Read ERP products and stock", "permission": "erp.inventory.view" }
     },
     "erp_cards": "LowStock::cards",
-    "trash": [
-        { "table": "erp_products", "label": "ERP products", "title": "name", "permission": "erp.inventory.products", "unique": ["code"] }
-    ],
+    "catalog": {
+        "fields": "ProductFields::fields", "input": "ProductFields::input", "check": "ProductFields::check",
+        "number": "ProductFields::number", "delete": "ProductFields::delete"
+    },
     "nav": {
         "label": "Inventory",
         "icon": "pi-package",

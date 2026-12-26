@@ -35,6 +35,17 @@ namespace Tests\App\Support {
             self::set(['fixture' => $manifest] + $others, ['fixture' => 'Fixture'] + array_combine(array_keys($others), array_map(ucfirst(...), array_keys($others))));
         }
 
+        /** Report these real modules as enabled, by directory. */
+        public static function load(string ...$directories): void
+        {
+            $manifests = [];
+            foreach ($directories as $directory) {
+                $manifest = json_decode((string) file_get_contents(ROOT . "App/Modules/{$directory}/module.json"), true, flags: JSON_THROW_ON_ERROR);
+                $manifests[$manifest['slug']] = $manifest;
+            }
+            self::set($manifests, array_combine(array_keys($manifests), $directories));
+        }
+
         public static function set(array $manifests, array $directories): void
         {
             ModuleLoader::refresh();

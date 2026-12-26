@@ -147,7 +147,7 @@ final class Stock
     /** Cost of a piece that comes in without a price. */
     private static function costPerUnit(array $product): string
     {
-        return Money::isZero($product['average_cost']) ? $product['purchase_price'] : $product['average_cost'];
+        return Money::isZero($product['average_cost']) ? $product['purchase_price'] ?? '0' : $product['average_cost'];
     }
 
     /** Write one movement and the balances after it. $product is brought up to date. */
@@ -177,6 +177,11 @@ final class Stock
         $db->query('UPDATE erp_stock_totals SET quantity = :quantity, value = :value, average_cost = :cost, last_move = :move WHERE product_id = :id');
         $db->arrayBind([':quantity' => $total, ':value' => $worth, ':cost' => $product['average_cost'], ':move' => $product['last_move'], ':id' => $product['id']]);
         $db->execute();
+        if ($product['last_move'] === 1) {
+            $db->query('UPDATE erp_products SET has_history = TRUE WHERE id = :id'); // its unit is fixed from now on
+            $db->arrayBind([':id' => $product['id']]);
+            $db->execute();
+        }
         $db->query('INSERT INTO erp_stock_balances (product_id, warehouse_id, quantity) VALUES (:product, :warehouse, :quantity)
                     ON CONFLICT (product_id, warehouse_id) DO UPDATE SET quantity = EXCLUDED.quantity');
         $db->arrayBind([':product' => $product['id'], ':warehouse' => $warehouseId, ':quantity' => $after]);

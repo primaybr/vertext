@@ -16,7 +16,7 @@
         "erp-accountant": {
             "label": "ERP Accountant",
             "description": "Books, periods, invoices, bills and payments",
-            "permissions": ["erp.periods", "erp.accounting.*", "erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.purchasing.view", "erp.purchasing.bills", "erp.purchasing.pay", "erp.sales.view", "erp.sales.invoices", "erp.sales.payments"]
+            "permissions": ["dashboard.view", "erp.view", "erp.hr.self", "erp.payroll.self", "catalog.view", "erp.periods", "erp.accounting.*", "erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.purchasing.view", "erp.purchasing.bills", "erp.purchasing.pay", "erp.sales.view", "erp.sales.invoices", "erp.sales.payments"]
         }
     },
     "nav_routes": [],

@@ -1,5 +1,5 @@
 <?php
-/* A form for a modal, described by ErpController::ask() */
+/* A form for a modal, described by CrudController::ask() */
 $e = static fn(mixed $value): string => htmlspecialchars((string) $value);
 ?>
 <form method="POST" action="<?php echo $e($action); ?>" data-crud-form>
@@ -34,7 +34,7 @@ $e = static fn(mixed $value): string => htmlspecialchars((string) $value);
       <?php else: ?>
       <label class="vtx-label" for="<?php echo $id; ?>"><?php echo $e($field['label']); ?><?php if (!empty($field['attrs']['required'])): ?> <span class="text-danger">*</span><?php endif; ?></label>
       <?php if ($type === 'select'): ?>
-      <select class="form-select" id="<?php echo $id; ?>" name="<?php echo $name; ?>" data-vtx-select<?php echo isset($field['ajax']) ? ' data-searchable data-ajax-url="' . $e($baseUrl . $field['ajax']) . '"' : ''; ?>>
+      <select class="form-select" id="<?php echo $id; ?>" name="<?php echo $name; ?>" data-vtx-select<?php echo !empty($field['searchable']) ? ' data-searchable' : ''; ?><?php echo isset($field['ajax']) ? ' data-searchable data-ajax-url="' . $e($baseUrl . $field['ajax']) . '"' : ''; ?>>
         <?php foreach ($field['options'] ?? [] as $key => $label): ?>
         <option value="<?php echo $e($key); ?>"<?php echo (string) $key === (string) $value ? ' selected' : ''; ?>><?php echo $e($label); ?></option>
         <?php endforeach; ?>
@@ -49,7 +49,7 @@ $e = static fn(mixed $value): string => htmlspecialchars((string) $value);
     </div>
     <?php endforeach; ?>
   </div>
-  <div class="erp-form-foot">
+  <div class="d-flex justify-content-end gap-2 mt-3">
     <button type="button" class="btn btn-outline-secondary btn-sm" data-action="close-modal">Cancel</button>
     <button type="submit" class="btn btn-primary btn-sm"><?php echo $e($submit); ?></button>
   </div>

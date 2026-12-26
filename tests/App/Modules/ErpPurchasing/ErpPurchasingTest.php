@@ -6,6 +6,9 @@ namespace Tests\App\Modules\ErpPurchasing;
 
 use App\CMS\BackupManager;
 use App\CMS\Hooks;
+use App\CMS\ModuleLoader;
+use App\Modules\Catalog\Module as CatalogModule;
+use App\Modules\Catalog\Products as Catalog;
 use App\Modules\ErpAccounting\Accounts;
 use App\Modules\ErpAccounting\Module as AccountingModule;
 use App\Modules\ErpAccounting\Reports;
@@ -18,7 +21,6 @@ use App\Modules\ErpCore\Money;
 use App\Modules\ErpCore\Setup;
 use App\Modules\ErpCore\Tx;
 use App\Modules\ErpInventory\Module as InventoryModule;
-use App\Modules\ErpInventory\Products;
 use App\Modules\ErpInventory\Stock;
 use App\Modules\ErpPurchasing\Bills;
 use App\Modules\ErpPurchasing\Module;
@@ -45,13 +47,14 @@ final class ErpPurchasingTest extends DatabaseTestCase
     {
         parent::setUp();
         $db      = $this->db();
-        $modules = [new CoreModule(), new ContactsModule(), new AccountingModule(), new InventoryModule(), new Module()];
+        $modules = [new CatalogModule(), new CoreModule(), new ContactsModule(), new AccountingModule(), new InventoryModule(), new Module()];
         // A table may be missing after another test class, so first complete, then start afresh from the top down
         foreach ([...$modules, ...array_reverse($modules), ...$modules] as $i => $module) {
-            $i >= 5 && $i < 10 ? $module->uninstall($db) : $module->install($db);
+            $i >= 6 && $i < 12 ? $module->uninstall($db) : $module->install($db);
         }
         Company::forget();
         Hooks::reset();
+        FixtureModule::load('Catalog', 'ErpInventory');
         Tx::run(static fn(Connection $db) => Setup::run($db, 'indonesia', ['legal_name' => 'PT Maju', 'fiscal_start_month' => 1], 2026));
         Tx::run(static fn(Connection $db) => Accounts::loadChart($db, 'general'));
         $this->warehouse = (new Model('erp_warehouses'))->get(1)['id'];
@@ -66,6 +69,7 @@ final class ErpPurchasingTest extends DatabaseTestCase
             $module->uninstall($this->db());
         }
         Company::forget();
+        ModuleLoader::refresh();
         Hooks::reset();
         parent::tearDown();
     }
@@ -414,7 +418,7 @@ final class ErpPurchasingTest extends DatabaseTestCase
     {
         $unit = (new Model('erp_units'))->where('decimals', 0)->orderBy('code', 'ASC')->get(1)['id'];
 
-        return Tx::run(static fn(Connection $db): string => Products::save($db, null, ['code' => '', 'name' => $name, 'type' => 'stock', 'unit_id' => $unit, 'sales_price' => '0', 'purchase_price' => '750', 'min_stock' => null]));
+        return Tx::run(static fn(Connection $db): string => Catalog::save($db, null, ['code' => '', 'name' => $name, 'type' => 'stock', 'unit_id' => $unit, 'sales_price' => '0', 'purchase_price' => '750', 'min_stock' => null]));
     }
 
     private function goods(string $quantity, string $price, array $data = []): array

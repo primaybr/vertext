@@ -7,7 +7,7 @@ namespace App\Modules\ErpCore;
 use Core\Database\Connection;
 use Core\Model;
 
-/** First setup: company, currency, taxes and units from a preset, and the first fiscal year. */
+/** First setup: company, currency and taxes from a preset, and the first fiscal year. */
 final class Setup
 {
     /** @return array<string, string> Preset key => label */
@@ -45,11 +45,6 @@ final class Setup
                 foreach ($tax['rates'] as $rate) {
                     Tax::setRate($db, $id, $rate);
                 }
-            }
-        }
-        foreach ($data['units'] as $unit) {
-            if (!Model::on($db, 'erp_units')->select('id')->where('code', $unit['code'])->whereNull('deleted_at')->get(1)) {
-                Model::on($db, 'erp_units')->save($unit);
             }
         }
         if (!Model::on($db, 'erp_periods')->select('id')->get(1)) {

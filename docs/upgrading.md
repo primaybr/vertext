@@ -38,6 +38,15 @@ are git-pull-based, and always require running pending migrations.
 
 ## Version-specific notes
 
+### Upgrading to 0.2.0
+
+- With the ERP installed, open Admin > Modules right after updating the files and apply the pending updates. Until then,
+  products cannot be edited and stock cannot be posted.
+- The update of ERP Inventory also installs the new [Catalog](catalog.md) module. It takes over your products, categories
+  and units with everything in them. The ready-made ERP roles receive its permissions.
+- A role you made yourself keeps seeing products. To edit them it now needs `catalog.manage`, which the update gives to
+  roles that had `erp.inventory.products`. Units need it too, instead of `erp.settings`.
+
 ### Upgrading to 0.1.9
 
 - Run `php vertext migrate up`. Webhooks are not sent until the `jobs` table it creates exists.

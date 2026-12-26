@@ -1,7 +1,7 @@
 # ERP Inventory
 
-Products and services, warehouses, stock movements and counts. The value of the stock is booked into
-[ERP Accounting](accounting.md) as it changes, so the module requires it. Install it from
+Warehouses, stock movements and counts for the products in the [Catalog](../catalog.md). The value of the stock is
+booked into [ERP Accounting](accounting.md) as it changes, so the module requires both. Install it from
 Admin > Module Manager; it appears in the sidebar under **ERP > Inventory**.
 
 ## First steps
@@ -15,8 +15,11 @@ Admin > Module Manager; it appears in the sidebar under **ERP > Inventory**.
 
 ## Products
 
-A product is either goods kept in stock or a service, which has no stock. Its code, such as P00001, is given
-out when you leave it empty. Prices are entered without tax and are suggestions for documents.
+Products, categories and units belong to the [Catalog](../catalog.md). This module adds the purchase price, taxes and
+reorder level to the product form, and shows the stock of each product under **Inventory > Products**. Prices are
+entered without tax and are suggestions for documents. A service has no stock.
+
+The tab **To complete** lists products that were entered without the ERP and still have no purchase price.
 
 Type and unit are fixed once there is a stock movement. A product that is still in stock cannot be deleted;
 deactivate it instead, so it is no longer offered in new documents.
@@ -67,20 +70,24 @@ Batches, serial numbers, expiry dates, product variants and purchase prices per 
 | Permission | Allows |
 |------------|--------|
 | `erp.inventory.view` | See products, stock and its value |
-| `erp.inventory.products` | Create, edit and delete products and categories |
+| `erp.inventory.products` | See and change the purchase price, taxes and reorder level of products |
 | `erp.inventory.draft` | Prepare movements and counts |
 | `erp.inventory.post` | Post and reverse them |
 | `erp.inventory.warehouses` | Create and edit warehouses |
 
-Whoever may post here also creates the journal; no accounting permission is needed.
+Creating and editing products, categories and units needs `catalog.manage`. Whoever may post here also creates the
+journal; no accounting permission is needed.
 
 ## Uninstalling
 
-Once goods have moved, the module refuses to be uninstalled. Disable it instead.
+Once goods have moved, the module refuses to be uninstalled. Disable it instead. Before that, uninstalling removes the
+purchase prices, taxes and reorder levels; the products stay in the Catalog.
 
 ---
 
 ## For module authors
+
+Products are saved with `App\Modules\Catalog\Products::save()`, see [Catalog](../catalog.md#for-module-authors).
 
 ```php
 use App\Modules\ErpInventory\Stock;

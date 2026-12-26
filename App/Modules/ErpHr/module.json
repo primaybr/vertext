@@ -21,7 +21,7 @@
         "erp-hr": {
             "label": "ERP HR",
             "description": "Employees, attendance, leave, and preparing payrolls",
-            "permissions": ["erp.hr.*", "erp.payroll.view", "erp.payroll.manage", "erp.payroll.settings"]
+            "permissions": ["dashboard.view", "erp.view", "erp.hr.self", "erp.payroll.self", "erp.hr.*", "erp.payroll.view", "erp.payroll.manage", "erp.payroll.settings"]
         }
     },
     "nav_routes": [],

@@ -1,6 +1,6 @@
 # Vertext 0.2.0 - working anchor
 
-**Milestone:** 0.2.0 "Online Shop", checkpoints CP0-CP8. Done: CP0 (reuse rule, ERP Suite installed on this site, permissions and roles in module.json), CP1 (six ERP fixes, Gallery requires Media). Next: CP2, move products, categories and units into `Catalog`.
+**Milestone:** 0.2.0 "Online Shop", checkpoints CP0-CP8. Done: CP0 (reuse rule, ERP Suite installed on this site, permissions and roles in module.json), CP1 (six ERP fixes, Gallery requires Media), CP2 (`Catalog` owns products, categories and units; currency setting). Next: CP3, catalogue features inside `Catalog`.
 Outside work: payroll review of sample payslips; official sources for the BPJS JP limit 2026 and Perpres 59/2024. On hold: marketplace connection, shop stock, CRM.
 
 ## Invariants
@@ -17,6 +17,7 @@ Outside work: payroll review of sample payslips; official sources for the BPJS J
 
 ## Next actions
 
+- At release: raise `requires.vertext` of Catalog and the ERP modules to `>=0.2.0` together with `Version.php`. Product fields of another module go through the `catalog` handlers in its module.json, see `docs/catalog.md`.
 - New ERP permission: list it under `permissions` in module.json, and in the `roles` there that need it. A test compares it with install().
 - Document forms: `vtx-lines` for items, `rows()` with `form_end`, `/admin/erp/contacts/search`, `/admin/erp/inventory/products/search`. Never name a line field like a header field: PHP merges `x` and `x[]`.
 - `DocumentLines` and `Money::parse()` read numbers as typed; pass database values through `Money::plain()`.
@@ -24,7 +25,6 @@ Outside work: payroll review of sample payslips; official sources for the BPJS J
 ## Known traps
 
 - `Model::where()` accepts string or int only; use 1/0 for booleans.
-- Raw `INSERT/UPDATE ... RETURNING`: `query()` + `arrayBind()` + `single()`; `execute()` + `result()` runs it twice.
-- Raw SQL writes do not clear the query cache; add such tables to `exclude_tables` in Config/Database.php.
+- Raw `INSERT/UPDATE ... RETURNING`: `query()` + `arrayBind()` + `single()`; `execute()` + `result()` runs it twice. Raw writes do not clear the query cache; add such tables to `exclude_tables` in Config/Database.php.
 - A controller's `$baseUrl` is only a path. Links in emails need `Site::url($this->baseUrl)`.
 - Never edit App/Views/modules/; change the module source and redeploy.

@@ -6,6 +6,7 @@ namespace Tests\App\Modules\ErpSuite;
 
 use App\CMS\ModuleInterface;
 use App\CMS\ModuleManager;
+use App\Modules\Catalog\Module as CatalogModule;
 use App\Modules\ErpAccounting\Module as AccountingModule;
 use App\Modules\ErpContacts\Module as ContactsModule;
 use App\Modules\ErpCore\Controllers\Api\ErpApiController;
@@ -31,7 +32,7 @@ final class ErpSuiteTest extends DatabaseTestCase
     {
         parent::setUp();
         $this->modules = [
-            'erp-core' => new CoreModule(), 'erp-contacts' => new ContactsModule(), 'erp-accounting' => new AccountingModule(), 'erp-inventory' => new InventoryModule(),
+            'catalog' => new CatalogModule(), 'erp-core' => new CoreModule(), 'erp-contacts' => new ContactsModule(), 'erp-accounting' => new AccountingModule(), 'erp-inventory' => new InventoryModule(),
             'erp-purchasing' => new PurchasingModule(), 'erp-sales' => new SalesModule(), 'erp-hr' => new HrModule(), 'erp-payroll' => new PayrollModule(),
         ];
         // A table may be missing after another test class, so first complete, then remove everything
@@ -72,7 +73,7 @@ final class ErpSuiteTest extends DatabaseTestCase
             $this->assertSame([], array_diff_key($bundles[$bundle['slug']], $manifests), $bundle['slug']);
         }
 
-        $isErp = static fn(string $slug): bool => str_starts_with($slug, 'erp-');
+        $isErp = static fn(string $slug): bool => str_starts_with($slug, 'erp-') || $slug === 'catalog';
         $this->assertEqualsCanonicalizing(array_filter(array_keys($manifests), $isErp), array_keys($bundles['erp-suite']));
         $this->assertEqualsCanonicalizing(array_filter(array_keys($manifests), static fn(string $slug): bool => !$isErp($slug)), array_keys($bundles['full-stack']));
         $this->assertSame(['erp-hr', 'erp-payroll'], array_keys(array_filter($bundles['erp-suite'], static fn(bool $required): bool => !$required)));
@@ -83,10 +84,10 @@ final class ErpSuiteTest extends DatabaseTestCase
         $this->install('erp-core', 'erp-hr');
         $this->assertSame(['erp-hr', 'erp-manager'], $this->roles());
 
-        $this->install('erp-contacts', 'erp-accounting', 'erp-inventory', 'erp-purchasing', 'erp-sales', 'erp-payroll');
+        $this->install('erp-contacts', 'erp-accounting', 'catalog', 'erp-inventory', 'erp-purchasing', 'erp-sales', 'erp-payroll');
         $this->assertEqualsCanonicalizing(array_keys($this->declared()), $this->roles());
 
-        $all = array_column($this->sql("SELECT slug FROM permissions WHERE module LIKE 'erp-%'"), 'slug');
+        $all = array_column($this->sql("SELECT slug FROM permissions WHERE module LIKE 'erp-%' OR module = 'catalog'"), 'slug');
         foreach ($this->declared() as $slug => $role) {
             $wanted   = [...$role['permissions'], 'dashboard.view', 'erp.view', 'erp.hr.self', 'erp.payroll.self'];
             $expected = array_filter([...$all, 'dashboard.view'], static fn(string $p): bool => array_filter($wanted, static fn(string $w): bool => fnmatch($w, $p)) !== []);
@@ -105,7 +106,7 @@ final class ErpSuiteTest extends DatabaseTestCase
     public function testChangesByAnAdministratorLast(): void
     {
         $this->sql("INSERT INTO roles (name, slug) VALUES ('ERP Purchasing', 'erp-purchasing')");
-        $this->install('erp-core', 'erp-contacts', 'erp-accounting', 'erp-inventory');
+        $this->install('catalog', 'erp-core', 'erp-contacts', 'erp-accounting', 'erp-inventory');
         $this->sql("DELETE FROM role_permissions WHERE role_id = (SELECT id FROM roles WHERE slug = 'erp-accountant') AND permission_id = (SELECT id FROM permissions WHERE slug = 'erp.periods')");
         $this->sql("DELETE FROM roles WHERE slug = 'erp-warehouse'");
         $this->sql("UPDATE roles SET name = 'Books', slug = 'books' WHERE slug = 'erp-accountant'");
@@ -134,7 +135,7 @@ final class ErpSuiteTest extends DatabaseTestCase
 
     public function testAnOlderCoreGetsTheRolesOnUpgrade(): void
     {
-        $this->install('erp-core', 'erp-contacts', 'erp-accounting', 'erp-inventory', 'erp-sales');
+        $this->install('catalog', 'erp-core', 'erp-contacts', 'erp-accounting', 'erp-inventory', 'erp-sales');
         $this->sql("DELETE FROM roles WHERE slug LIKE 'erp-%'");
         $this->sql("DELETE FROM settings WHERE key = 'erp_roles'");
         foreach (['erp-core', 'erp-contacts', 'erp-accounting', 'erp-inventory', 'erp-sales'] as $slug) {

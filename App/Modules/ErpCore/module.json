@@ -1,28 +1,28 @@
 {
     "name": "ERP Core",
     "slug": "erp-core",
-    "version": "0.1.0",
-    "description": "Foundation of the ERP suite: company profile, base currency, taxes, units, document numbers, accounting periods, and approvals.",
+    "version": "0.1.1",
+    "description": "Foundation of the ERP suite: company profile, base currency, taxes, document numbers, accounting periods, and approvals.",
     "author": "Vertext",
     "category": "ERP",
     "requires": { "vertext": ">=0.1.9", "extensions": ["bcmath"] },
     "permissions": {
         "erp.view": { "label": "ERP - View", "description": "See the ERP overview and the approvals waiting for you" },
-        "erp.settings": { "label": "ERP - Settings", "description": "Change the company profile, taxes, units, document numbers, and approval rules" },
+        "erp.settings": { "label": "ERP - Settings", "description": "Change the company profile, taxes, document numbers, and approval rules" },
         "erp.periods": { "label": "ERP - Accounting periods", "description": "Add fiscal years, close and reopen periods" }
     },
     "roles": {
         "erp-manager": {
             "label": "ERP Manager",
             "description": "Everything in the ERP, including settings, approvals and salaries",
-            "permissions": ["erp.*"]
+            "permissions": ["dashboard.view", "erp.*", "catalog.*"]
         }
     },
     "nav_routes": [],
+    "currency": "Company::current",
     "schedule": [ { "name": "fiscal-year", "handler": "Period::addUpcoming", "every_minutes": 1440 } ],
     "trash": [
-        { "table": "erp_taxes", "label": "Taxes", "title": "name", "permission": "erp.settings", "unique": ["code"] },
-        { "table": "erp_units", "label": "Units", "title": "name", "permission": "erp.settings", "unique": ["code"] }
+        { "table": "erp_taxes", "label": "Taxes", "title": "name", "permission": "erp.settings", "unique": ["code"] }
     ],
     "nav": {
         "label": "Company",
@@ -36,7 +36,6 @@
             { "label": "Approvals", "path": "/admin/erp/approvals", "icon": "pi-check-circle", "permission": "erp.view" },
             { "label": "Company Profile", "path": "/admin/erp/company", "icon": "pi-briefcase", "permission": "erp.settings" },
             { "label": "Taxes", "path": "/admin/erp/taxes", "icon": "pi-tag", "permission": "erp.settings" },
-            { "label": "Units", "path": "/admin/erp/units", "icon": "pi-package", "permission": "erp.settings" },
             { "label": "Document Numbers", "path": "/admin/erp/sequences", "icon": "pi-list", "permission": "erp.settings" },
             { "label": "Accounting Periods", "path": "/admin/erp/periods", "icon": "pi-calendar", "permission": "erp.periods" }
         ]
