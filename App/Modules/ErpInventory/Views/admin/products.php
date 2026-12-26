@@ -22,7 +22,7 @@ $link   = static fn(array $query): string => '?' . htmlspecialchars(http_build_q
       <div class="erp-line-wide">
         <select class="form-select" name="category" data-vtx-select aria-label="Category">
           <option value="">All categories</option>
-          <?php foreach ($categories as $row): ?><option value="<?php echo htmlspecialchars($row['id']); ?>" <?php echo $row['id'] === $category ? 'selected' : ''; ?>><?php echo htmlspecialchars($row['name']); ?></option><?php endforeach; ?>
+          <?php foreach ($categories as $key => $path): ?><option value="<?php echo htmlspecialchars($key); ?>" <?php echo $key === $category ? 'selected' : ''; ?>><?php echo htmlspecialchars($path); ?></option><?php endforeach; ?>
         </select>
       </div>
       <?php endif; ?>

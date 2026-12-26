@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpInventory;
 
 use App\CMS\Auth;
+use App\Modules\Catalog\Categories;
 use App\Modules\ErpAccounting\Accounts;
 use App\Modules\ErpAccounting\Ledger;
 use App\Modules\ErpCore\Money;
@@ -77,7 +78,7 @@ final class Documents
             $categoryId = '';
         }
         $db->query('SELECT b.product_id FROM erp_stock_balances b JOIN erp_products p ON p.id = b.product_id
-                    WHERE b.warehouse_id = :warehouse AND b.quantity > 0' . ($categoryId === '' ? '' : ' AND p.category_id = :category') . ' ORDER BY p.name, p.code LIMIT ' . (self::MAX_LINES + 1));
+                    WHERE b.warehouse_id = :warehouse AND b.quantity > 0' . ($categoryId === '' ? '' : ' AND p.category_id IN ' . Categories::WITHIN) . ' ORDER BY p.name, p.code LIMIT ' . (self::MAX_LINES + 1));
         $db->arrayBind([':warehouse' => $warehouse] + ($categoryId === '' ? [] : [':category' => $categoryId]));
         $products = $db->resultSet() ?: [];
         if ($products === []) {

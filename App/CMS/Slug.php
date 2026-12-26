@@ -7,7 +7,7 @@ namespace App\CMS;
 use Core\Database\Connection;
 use Core\Model;
 
-/** Slugs that are unique among the rows that are not in the trash. */
+/** Slugs that are unique among the rows that are not in the trash, and the notation of codes. */
 final class Slug
 {
     /**
@@ -24,6 +24,21 @@ final class Slug
         }
 
         return $slug;
+    }
+
+    /**
+     * A code such as an SKU, in capitals: letters, digits, dots, dashes and underscores.
+     *
+     * @throws \DomainException The message is meant for the user
+     */
+    public static function code(string $text): string
+    {
+        $code = strtoupper($text);
+        if (preg_match('/^[A-Z0-9][A-Z0-9._-]*$/D', $code) !== 1) {
+            throw new \DomainException('Use letters, digits, dots, dashes, or underscores for the code.');
+        }
+
+        return $code;
     }
 
     private static function taken(string $table, string $slug, ?string $exceptId, array $scope, ?Connection $on): bool

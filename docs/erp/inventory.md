@@ -45,7 +45,7 @@ not been entered yet, or a count is due.
 
 ### Counting
 
-**Count** lists everything that should be in a warehouse, or in one category of it, up to 300 products.
+**Count** lists everything that should be in a warehouse, or in one category and those below it, up to 300 products.
 Choose **Enter Quantities**, fill in what you counted, including 0, and post it. If stock moved between
 saving and posting, the posting is refused and names the product, so check it and save again.
 
@@ -63,7 +63,9 @@ with it, so nothing is lost by rounding.
 **Stock Value** shows quantity and value at the end of any day. It compares the total with the inventory account
 and says so when they differ, which happens when somebody books on that account by hand.
 
-Batches, serial numbers, expiry dates, product variants and purchase prices per supplier are not available.
+Each [variant](../catalog.md#variants) of a product has its own stock and cost.
+
+Batches, serial numbers, expiry dates and purchase prices per supplier are not available.
 
 ## Permissions
 

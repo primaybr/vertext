@@ -21,7 +21,6 @@ class ContactsController extends ErpController
     protected string $module = 'erp-contacts';
 
     private const PER_PAGE    = 25;
-    private const MAX_CSV     = 5 * 1024 * 1024;
     private const EXPORT_STEP = 500;
 
     public function index(): void
@@ -149,14 +148,7 @@ class ContactsController extends ErpController
     public function import(): void
     {
         $this->act('erp.contacts.manage', 'erp.contact.import', function (Connection $db): array {
-            $file = $_FILES['csv'] ?? null;
-            if (!is_array($file) || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-                throw new \DomainException('Choose a CSV file.');
-            }
-            if ($file['size'] > self::MAX_CSV) {
-                throw new \DomainException('The file can have at most 5 MB.');
-            }
-            $result = Import::run($db, (string) file_get_contents($file['tmp_name']), $this->text('role'));
+            $result = Import::run($db, $this->uploadedCsv(), $this->text('role'));
 
             return ['message' => "{$result['added']} imported, {$result['skipped']} already there.", 'details' => $result];
         });

@@ -7,11 +7,14 @@ namespace App\Controllers\Admin;
 use App\CMS\Auth;
 use App\CMS\Csv;
 use App\CMS\DbError;
+use App\CMS\Slug;
 use App\CMS\Tx;
 
 /** Base of admin controllers that save records through forms in a modal. Set $module to the slug, for the audit log. */
 abstract class CrudController extends BaseController
 {
+    private const MAX_CSV = 5 * 1024 * 1024;
+
     /**
      * Handle a POST action: check permission and token, run $work in one transaction,
      * write the audit log, and answer with JSON.
@@ -64,6 +67,14 @@ abstract class CrudController extends BaseController
         return $value;
     }
 
+    /** A posted list of texts, such as checkboxes named "x[]", or null when there is none. @return list<string>|null */
+    protected function list(string $field): ?array
+    {
+        $values = $this->input->post($field, false);
+
+        return is_array($values) ? array_values(array_map(static fn(string $value): string => trim(mb_scrub($value)), array_filter($values, is_string(...)))) : null;
+    }
+
     /**
      * The rows of a vtx-lines table, which arrive as one list per column. End its form with
      * a hidden field "form_end": PHP silently drops fields beyond max_input_vars, and then it is missing.
@@ -112,6 +123,20 @@ abstract class CrudController extends BaseController
         exit;
     }
 
+    /** The content of the file uploaded as "csv". @throws \DomainException The message is meant for the user */
+    protected function uploadedCsv(): string
+    {
+        $file = $_FILES['csv'] ?? null;
+        if (!is_array($file) || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+            throw new \DomainException('Choose a CSV file.');
+        }
+        if ($file['size'] > self::MAX_CSV) {
+            throw new \DomainException('The file can have at most 5 MB.');
+        }
+
+        return (string) file_get_contents($file['tmp_name']);
+    }
+
     /** A record for a form, or a 404 answer when it does not exist or is in the trash. */
     protected function find(string $table, string $id): array
     {
@@ -128,7 +153,8 @@ abstract class CrudController extends BaseController
      *
      * @param string $action Admin path it is posted to
      * @param array<string, array{label: string, type?: string, value?: mixed, col?: string, options?: array, ajax?: string, rows?: int, help?: string, attrs?: array<string, string|int|bool>}> $fields
-     *        "type" is that of an input, or textarea, select, check (one box, value 1) or checks (a list of boxes)
+     *        "type" is that of an input, or textarea, select, check (one box, value 1), checks (a list of boxes),
+     *        images (from the media library, with their previews by id as value; posts a list of ids) or heading (label only)
      */
     protected function ask(string $action, array $fields, string $submit = 'Save', string $intro = ''): never
     {
@@ -148,11 +174,6 @@ abstract class CrudController extends BaseController
     /** A posted code, in capitals: letters, digits, dots, dashes and underscores. */
     protected function code(string $field, int $max = 20): string
     {
-        $code = strtoupper($this->text($field, $max));
-        if (preg_match('/^[A-Z0-9][A-Z0-9._-]*$/D', $code) !== 1) {
-            throw new \DomainException('Use letters, digits, dots, dashes, or underscores for the code.');
-        }
-
-        return $code;
+        return Slug::code($this->text($field, $max));
     }
 }

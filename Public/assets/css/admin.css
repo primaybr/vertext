@@ -967,6 +967,35 @@
     margin-top: 0.25rem;
 }
 
+/* Title of a group of fields */
+.vtx-form-heading {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    margin: 0.5rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ps-border);
+}
+
+/* One level of a tree in a table */
+.vtx-tree-step {
+    display: inline-block;
+    width: 1.25rem;
+}
+
+/* Small image in a table */
+.vtx-thumb-cell { width: 3.25rem; }
+
+.vtx-thumb {
+    display: block;
+    width: 2.25rem;
+    max-width: none;
+    height: 2.25rem;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.vtx-thumb-lg { width: 5.5rem; height: 5.5rem; }
+
 .vtx-field-check {
     display: flex;
     align-items: center;

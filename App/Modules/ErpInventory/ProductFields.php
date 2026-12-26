@@ -81,6 +81,28 @@ final class ProductFields
         return $level === ($current['min_stock'] ?? null) ? $own : $own + ['low_announced_at' => null];
     }
 
+    /** Columns for the import and export of products. */
+    public static function csv(Connection $db): array
+    {
+        if (!Auth::can('erp.inventory.products')) {
+            return [];
+        }
+        $taxes  = array_column(Model::on($db, 'erp_taxes')->select('id, code')->whereNull('deleted_at')->orderBy('code', 'ASC')->get() ?: [], 'code', 'id');
+        $number = static fn(?string $value): string => $value === null ? '' : Money::plain($value);
+        $tax    = static fn(string $column): array => [
+            'export' => static fn(array $product): string => $taxes[$product[$column] ?? ''] ?? '',
+            'import' => static fn(string $code): array => [$column => $code === '' ? null : (array_search(strtoupper($code), array_map(strtoupper(...), $taxes), true)
+                ?: throw new \DomainException("There is no tax \"{$code}\". Possible are: " . implode(', ', $taxes) . '.'))],
+        ];
+
+        return [
+            'sales_tax'      => $tax('sales_tax_id'),
+            'purchase_price' => ['export' => static fn(array $product): string => $number($product['purchase_price']), 'import' => static fn(string $cell): array => $cell === '' ? [] : ['purchase_price' => Money::parse($cell)]],
+            'purchase_tax'   => $tax('purchase_tax_id'),
+            'min_stock'      => ['export' => static fn(array $product): string => $number($product['min_stock']), 'import' => static fn(string $cell): array => ['min_stock' => $cell === '' ? null : Money::parse($cell)]],
+        ];
+    }
+
     /** The next code, following Admin > ERP > Document Numbers. */
     public static function number(Connection $db): string
     {

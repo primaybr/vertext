@@ -1,8 +1,8 @@
 {
     "name": "Catalog",
     "slug": "catalog",
-    "version": "0.0.1",
-    "description": "Products and services with categories, units and prices. Other modules build on it: the ERP adds stock, cost and taxes.",
+    "version": "0.0.2",
+    "description": "Products and services with variants, images, categories, units and prices, with import and export. Other modules build on it: the ERP adds stock, cost and taxes.",
     "author": "Vertext",
     "category": "Commerce",
     "requires": { "vertext": ">=0.1.9", "extensions": ["bcmath"] },
@@ -11,8 +11,13 @@
         "catalog.manage": { "label": "Catalog - Manage", "description": "Create, edit and delete products, categories and units" }
     },
     "nav_routes": [],
+    "events": { "catalog.product.changed": "Catalog Products Changed" },
+    "api_scopes": {
+        "catalog.read": { "label": "Read products, variants and categories", "permission": "catalog.view" }
+    },
     "trash": [
-        { "table": "erp_products", "label": "Products", "title": "name", "permission": "catalog.manage", "unique": ["code"] },
+        { "table": "erp_products", "label": "Products", "title": "name", "permission": "catalog.manage", "unique": ["code"], "restored": "Products::restored" },
+        { "table": "catalog_product_groups", "label": "Products with variants", "title": "name", "permission": "catalog.manage", "unique": ["name"] },
         { "table": "erp_units", "label": "Units", "title": "name", "permission": "catalog.manage", "unique": ["code"] }
     ],
     "nav": {
@@ -23,6 +28,7 @@
         "permission": "catalog.view",
         "subnav": [
             { "label": "Products", "path": "/admin/catalog", "icon": "pi-package", "permission": "catalog.view" },
+            { "label": "Variants", "path": "/admin/catalog/groups", "icon": "pi-layers", "permission": "catalog.view" },
             { "label": "Categories", "path": "/admin/catalog/categories", "icon": "pi-folder", "permission": "catalog.view" },
             { "label": "Units", "path": "/admin/catalog/units", "icon": "pi-list", "permission": "catalog.view" }
         ]

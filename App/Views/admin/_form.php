@@ -12,6 +12,9 @@ $e = static fn(mixed $value): string => htmlspecialchars((string) $value);
         $value = $field['value'] ?? '';
         $extra = '';
         foreach ($field['attrs'] ?? [] as $attr => $setting) { $extra .= $setting === true ? " {$attr}" : ($setting === false ? '' : " {$attr}=\"{$e($setting)}\""); }
+        if ($type === 'heading') { ?>
+    <div class="col-12"><h3 class="vtx-form-heading"><?php echo $e($field['label']); ?></h3><?php if (!empty($field['help'])): ?><div class="vtx-help"><?php echo $e($field['help']); ?></div><?php endif; ?></div>
+    <?php continue; }
         if ($first && $type !== 'date') { $extra .= ' autofocus'; }
         $first = false;
     ?>
@@ -24,12 +27,24 @@ $e = static fn(mixed $value): string => htmlspecialchars((string) $value);
       <?php elseif ($type === 'checks'): ?>
       <span class="vtx-label"><?php echo $e($field['label']); ?></span>
       <div class="d-flex flex-wrap gap-3">
-        <?php foreach ($field['options'] as $key => $label): ?>
+        <?php $n = 0; foreach ($field['options'] as $key => $label): $n++; ?>
         <div class="vtx-field-check">
-          <input type="checkbox" class="form-check-input" id="<?php echo "{$id}-{$key}"; ?>" name="<?php echo $name; ?>[]" value="<?php echo $e($key); ?>"<?php echo in_array((string) $key, (array) $value, true) ? ' checked' : ''; ?>>
-          <label for="<?php echo "{$id}-{$key}"; ?>"><?php echo $e($label); ?></label>
+          <input type="checkbox" class="form-check-input" id="<?php echo "{$id}-{$n}"; ?>" name="<?php echo $name; ?>[]" value="<?php echo $e($key); ?>"<?php echo in_array((string) $key, (array) $value, true) ? ' checked' : ''; ?>>
+          <label for="<?php echo "{$id}-{$n}"; ?>"><?php echo $e($label); ?></label>
         </div>
         <?php endforeach; ?>
+      </div>
+      <?php elseif ($type === 'images'): ?>
+      <span class="vtx-label"><?php echo $e($field['label']); ?></span>
+      <div class="vtx-media-list" data-vtx-media-list data-name="<?php echo $name; ?>[]" data-max="<?php echo (int) ($field['max'] ?? 1); ?>">
+        <input type="hidden" name="<?php echo $name; ?>[]" value="">
+        <?php foreach ($value ?: [] as $picture): ?>
+        <div class="vtx-media-list-item" data-media-item>
+          <img src="<?php echo $e($picture['thumbnail_url']); ?>" alt="<?php echo $e($picture['alt']); ?>">
+          <input type="hidden" name="<?php echo $name; ?>[]" value="<?php echo $e($picture['id']); ?>">
+        </div>
+        <?php endforeach; ?>
+        <button type="button" class="vtx-media-list-add" data-media-add><i class="pi pi-plus"></i> <?php echo ($field['max'] ?? 1) > 1 ? 'Add' : 'Choose'; ?></button>
       </div>
       <?php else: ?>
       <label class="vtx-label" for="<?php echo $id; ?>"><?php echo $e($field['label']); ?><?php if (!empty($field['attrs']['required'])): ?> <span class="text-danger">*</span><?php endif; ?></label>

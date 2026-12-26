@@ -1,6 +1,6 @@
 # REST API
 
-Vertext has a JSON API under `/api/v1/`. Published content can be read by anybody; the [ERP](#erp) needs a key.
+Vertext has a JSON API under `/api/v1/`. Published content can be read by anybody; the [catalogue](#catalog) and the [ERP](#erp) need a key.
 
 ## Endpoints
 
@@ -64,6 +64,26 @@ A key can carry scopes, chosen when it is created. The endpoints listed above ne
 endpoint that does answers `401` without a key and `403` when the key lacks the scope. Scopes come
 from the enabled modules, and you can only give a key what your own role allows. Keys created before 0.1.9
 have none and stay read-only. A key keeps its scopes when the person who made it leaves, so revoke keys nobody uses.
+
+## Catalog
+
+These endpoints belong to the [Catalog](catalog.md) module and need a key with the scope `catalog.read`.
+
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| GET | `/api/v1/catalog/products` | Filters: `filter` (active, stock, service, inactive), `search`, `category_id` (with the categories below it), `changed_since` |
+| GET | `/api/v1/catalog/products/{id}` | One product |
+| GET | `/api/v1/catalog/groups` | Products with variants. Filter: `search` |
+| GET | `/api/v1/catalog/groups/{id}` | With its `variants`, which are products |
+| GET | `/api/v1/catalog/categories` | The whole tree, parents before their children, without pages |
+
+- `filter` is `active` when it is left out.
+- `sales_price`, `weight` in grams, and `length`, `width` and `height` in centimetres are strings such as `"12.5000"`, or
+  null when a measure is unknown.
+- A variant has the `group_id` it belongs to and its `options`, such as `{"Size": "M", "Colour": "Red"}`. Both are null for
+  other products.
+- `images` have a complete `url`, a `thumbnail_url` and an `alt` text, the main image first.
+- Purchase prices are never sent. Stock is only part of the ERP endpoints.
 
 ## ERP
 

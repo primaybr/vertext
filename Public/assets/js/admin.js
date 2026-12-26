@@ -159,7 +159,7 @@
                 if (document.querySelector('[data-vtx-tags]'))          needed.push('tags');
                 if (document.querySelector('canvas[data-vtx-chart]'))   needed.push('chart');
                 if (document.querySelector('[data-vtx-upload]'))        needed.push('upload');
-                if (document.querySelector('[data-vtx-media-picker]'))  needed.push('media-picker');
+                if (document.querySelector('[data-vtx-media-picker], [data-vtx-media-list]')) needed.push('media-picker');
                 if (document.querySelector('[data-vtx-slug-target]'))   needed.push('slug');
                 if (document.querySelector('[data-vtx-tooltip]'))       needed.push('tooltip');
                 if (document.querySelector('[data-vtx-lines]'))         needed.push('lines');
@@ -478,8 +478,9 @@
                 }
                 // Component scripts only scan the DOM once, when they load, so wire up
                 // whatever this modal introduced.
-                if (body.querySelector('[data-vtx-media-picker]')) {
+                if (body.querySelector('[data-vtx-media-picker], [data-vtx-media-list]')) {
                     Vtx.load(['media-picker'], function () {
+                        body.querySelectorAll('[data-vtx-media-list]').forEach(VtxMediaPicker.list);
                         body.querySelectorAll('[data-vtx-media-picker]').forEach(function (el) {
                             if (!el._vtxMediaPicker) el._vtxMediaPicker = new VtxMediaPicker({ btn: el });
                         });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ErpContacts;
 
+use App\CMS\Csv;
 use App\Modules\ErpCore\Money;
 use Core\Database\Connection;
 
@@ -21,8 +22,6 @@ final class Import
 
     public const MAX_ROWS = 2000;
 
-    private const MAX_ERRORS_SHOWN = 5;
-
     /**
      * @param  string $defaultRole customer, supplier or lead: for rows without the column "roles"
      * @return array{added: int, skipped: int} Skipped rows are already there, by email, tax number, or name
@@ -33,7 +32,7 @@ final class Import
         if (!isset(Contacts::ROLES[$defaultRole])) {
             throw new \DomainException('Choose customer, supplier, or lead.');
         }
-        $rows  = self::rows($csv);
+        $rows  = Csv::read($csv, self::COLUMNS, 'name', self::MAX_ROWS, 'contacts');
         $known = self::known($db);
         $added = $skipped = 0;
         $errors = [];
@@ -49,14 +48,11 @@ final class Import
                 $known += $keys + self::nameKey($row);
                 $added++;
             } catch (\DomainException $e) {
-                $errors[] = "Row {$line}: " . $e->getMessage();
+                $errors[$line] = $e->getMessage();
             }
         }
 
-        if ($errors !== []) {
-            $more = count($errors) - self::MAX_ERRORS_SHOWN;
-            throw new \DomainException('Nothing was imported. ' . implode(' ', array_slice($errors, 0, self::MAX_ERRORS_SHOWN)) . ($more > 0 ? " And {$more} more." : ''));
-        }
+        Csv::refuse($errors);
 
         return ['added' => $added, 'skipped' => $skipped];
     }
@@ -84,48 +80,6 @@ final class Import
         if (($row['address'] ?? '') !== '') {
             Addresses::save($db, $id, null, array_intersect_key($row, Addresses::TEXTS));
         }
-    }
-
-    /** @return array<int, array<string, string>> Line number in the file => column => value */
-    private static function rows(string $csv): array
-    {
-        $csv = (string) preg_replace('/^\xEF\xBB\xBF/', '', $csv);
-        if (!mb_check_encoding($csv, 'UTF-8')) {
-            $csv = mb_convert_encoding($csv, 'UTF-8', 'Windows-1252'); // what Excel writes unless told otherwise
-        }
-        // Excel separates with ";" where "," is the decimal separator, as in Indonesia
-        $first     = (string) strtok($csv, "\r\n");
-        $separator = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
-
-        $stream = fopen('php://temp', 'r+');
-        fwrite($stream, $csv);
-        rewind($stream);
-        $header = array_map(static fn(?string $name): string => str_replace(' ', '_', strtolower(trim((string) $name))), fgetcsv($stream, null, $separator, '"', '') ?: []);
-        if (!in_array('name', $header, true)) {
-            throw new \DomainException('The first row has to name the columns, and one of them has to be "name".');
-        }
-
-        $rows = [];
-        for ($line = 2; ($cells = fgetcsv($stream, null, $separator, '"', '')) !== false; $line++) {
-            if (trim(implode('', $cells)) === '') {
-                continue;
-            }
-            if (count($rows) === self::MAX_ROWS) {
-                throw new \DomainException('A file can have at most ' . self::MAX_ROWS . ' contacts. Split it into several.');
-            }
-            $row = [];
-            foreach ($header as $i => $column) {
-                // The export puts an apostrophe before text that looks like a formula, such as +62...
-                $row[$column] = trim((string) preg_replace("/^'(?=\\s*[=+\\-@])/", '', (string) ($cells[$i] ?? '')));
-            }
-            $rows[$line] = array_intersect_key($row, array_flip(self::COLUMNS));
-        }
-        fclose($stream);
-        if ($rows === []) {
-            throw new \DomainException('The file has no contacts.');
-        }
-
-        return $rows;
     }
 
     /** @return array<string, true> */

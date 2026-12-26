@@ -79,7 +79,7 @@ final class Trash
     public static function restore(array $type, string $id): ?array
     {
         $table = $type['table'];
-        $row   = (new Model($table))->transaction(static function (Model $orm) use ($type, $table, $id): ?array {
+        $work  = static function (Model $orm) use ($type, $table, $id): ?array {
             $row = self::lock($orm->db, $table, $id);
             if ($row === null) {
                 return null;
@@ -105,7 +105,12 @@ final class Trash
             }
 
             return $back + $row;
-        });
+        };
+        try {
+            $row = (new Model($table))->transaction($work);
+        } catch (\Throwable $e) {
+            throw DbError::isDuplicate($e) ? new \DomainException('Cannot restore: another entry has taken its place. Change or remove that one first.', 0, $e) : $e;
+        }
 
         if ($row !== null) {
             PageCache::flushPages();

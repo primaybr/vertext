@@ -121,6 +121,25 @@ Media library picker modal. Activated by `data-vtx-media-picker` (NOT `data-comp
 
 Also exposes a static, buttonless API for programmatic use (e.g. building a custom multi-image grid): `VtxMediaPicker.open(function (url, id, thumbnailUrl) { ... })` opens the same picker and invokes the callback with the selected image's URL, id, and thumbnail URL on selection. `VtxMediaPicker.loadInto(element, pickerUrl)` renders the picker inside an element you own; set `window.__vtxMediaPickerCallback` to receive selections.
 
+### List of images
+
+`data-vtx-media-list` on a `<div>` makes a list of images that can be added, ordered and removed. The field type `images` of
+`CrudController::ask()` writes this for you:
+
+```html
+<div class="vtx-media-list" data-vtx-media-list data-name="images[]" data-max="12">
+    <input type="hidden" name="images[]" value="">
+    <div class="vtx-media-list-item" data-media-item>
+        <img src="..." alt="">
+        <input type="hidden" name="images[]" value="{media id}">
+    </div>
+    <button type="button" class="vtx-media-list-add" data-media-add>Add</button>
+</div>
+```
+
+The empty input lets the server notice that all images were removed. With `data-max="1"`, a new image takes the place of the
+old one. In content that is added later, call `VtxMediaPicker.list(element)`; modals opened by `admin.js` do it themselves.
+
 **CSS classes** (in `media.css`):
 
 | Class | Purpose |

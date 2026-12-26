@@ -17,6 +17,12 @@
      *
      * @param {object} opts  { btn: Element }
      *
+     * A list of images, with buttons to order and remove them, is a <div> with:
+     *   data-vtx-media-list
+     *   data-name="images[]"                  name of the hidden input with the id of each image
+     *   data-max="12"                         how many there can be; with 1, a new image takes the place of the old one
+     * It holds one [data-media-item] per image, with an <img> and that input, and a [data-media-add] button.
+     *
      * Static API:
      *   VtxMediaPicker.open(function(url, id) { ... })
      *   - opens the picker without a button; calls cb on selection.
@@ -203,6 +209,88 @@
         openPickerOverlay(pickerUrl);
     };
 
+    // -- Static: a list of images ----------------------------------------------
+    VtxMediaPicker.list = function (el) {
+        if (el._vtxMediaList) return;
+        el._vtxMediaList = true;
+
+        var addButton = el.querySelector('[data-media-add]');
+        var max       = parseInt(el.dataset.max || '1', 10);
+
+        function items() { return Array.prototype.slice.call(el.querySelectorAll('[data-media-item]')); }
+
+        function button(icon, label, action) {
+            var btn = document.createElement('button');
+            btn.type       = 'button';
+            btn.title      = label;
+            btn.setAttribute('aria-label', label);
+            btn.dataset.mediaAction = action;
+            var ico = document.createElement('i');
+            ico.className = 'pi pi-' + icon;
+            btn.appendChild(ico);
+            return btn;
+        }
+
+        function equip(item) {
+            var bar = document.createElement('div');
+            bar.className = 'vtx-media-list-bar';
+            if (max > 1) {
+                bar.appendChild(button('chevron-left', 'Move left', 'left'));
+                bar.appendChild(button('chevron-right', 'Move right', 'right'));
+            }
+            bar.appendChild(button('x', 'Remove', 'remove'));
+            item.appendChild(bar);
+        }
+
+        function update() {
+            var all = items();
+            all.forEach(function (item, i) {
+                var left  = item.querySelector('[data-media-action=left]');
+                var right = item.querySelector('[data-media-action=right]');
+                if (left)  left.disabled  = i === 0;
+                if (right) right.disabled = i === all.length - 1;
+            });
+            addButton.hidden = max > 1 && all.length >= max;
+        }
+
+        function add(url, id, thumbnailUrl) {
+            var known = items().some(function (item) { return item.querySelector('input').value === id; });
+            if (known) return;
+            if (max === 1) items().forEach(function (item) { item.remove(); });
+
+            var item  = document.createElement('div');
+            item.className = 'vtx-media-list-item';
+            item.setAttribute('data-media-item', '');
+            var img   = document.createElement('img');
+            img.src   = thumbnailUrl || url;
+            img.alt   = '';
+            var input = document.createElement('input');
+            input.type  = 'hidden';
+            input.name  = el.dataset.name;
+            input.value = id;
+            item.appendChild(img);
+            item.appendChild(input);
+            equip(item);
+            el.insertBefore(item, addButton);
+            update();
+        }
+
+        addButton.addEventListener('click', function () { VtxMediaPicker.open(add); });
+        el.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-media-action]');
+            if (!btn) return;
+            var item = btn.closest('[data-media-item]');
+            if (btn.dataset.mediaAction === 'remove') item.remove();
+            if (btn.dataset.mediaAction === 'left')   item.parentNode.insertBefore(item, item.previousElementSibling);
+            if (btn.dataset.mediaAction === 'right')  item.parentNode.insertBefore(item.nextElementSibling, item);
+            update();
+            if (item.isConnected && !btn.disabled) btn.focus();
+        });
+
+        items().forEach(equip);
+        update();
+    };
+
     // -- Static: load the picker into a caller-owned panel (used by Gallery) ---
     VtxMediaPicker.loadInto = loadPanel;
 
@@ -213,5 +301,6 @@
     document.querySelectorAll('[data-vtx-media-picker]').forEach(function (btn) {
         if (!btn._vtxMediaPicker) btn._vtxMediaPicker = new VtxMediaPicker({ btn: btn });
     });
+    document.querySelectorAll('[data-vtx-media-list]').forEach(VtxMediaPicker.list);
 
 }(window));

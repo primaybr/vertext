@@ -60,7 +60,7 @@ and draft orders. See [REST API](../api.md#erp).
 - **Tax filing:** no e-Faktur, no Coretax files, no withholding tax on purchases and sales. See
   [Taxes](core.md#taxes) and [Payroll](payroll.md) for the rest.
 - **Accounting:** no fixed assets with depreciation, no budgets, no bank import. Enter depreciation as a journal.
-- **Stock:** one average cost per product. No serial numbers, batches, expiry dates, variants or production.
+- **Stock:** one average cost per product. No serial numbers, batches, expiry dates or production.
 - **Selling:** no online shop, card payments or point of sale. No price lists; a discount is given per line.
 - **PDF and email:** documents are printed, or saved as PDF, from the browser. They are not emailed.
 

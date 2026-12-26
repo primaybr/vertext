@@ -10,6 +10,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - **Catalog, a module for products, categories and units that works without the ERP.** The ERP builds on it and adds stock, cost and taxes. See `docs/catalog.md`.
+- **Variants.** Enter options such as size and colour once and create a product for each combination, with its own code, price and stock. Products you already have can become variants too.
+- **More about each product:** several images, brand, weight, dimensions and specifications.
+- **Categories inside categories**, with an image, an order of your own and a name for web addresses. Filtering by a category includes those below it.
+- **Import and export of products as CSV**, with variants and categories. A file with a mistake changes nothing and names the rows to correct.
+- **An API to read the catalogue**, with the new scope `catalog.read`, and an event for webhooks when products change. See `docs/api.md`.
 - **A currency setting** under Admin > Settings. The company profile decides instead while ERP Core is installed.
 - **A "To complete" list in ERP Inventory** for products that were entered without the ERP and have no purchase price yet.
 - **The Module Manager shows which permissions and roles a module or package adds** before you install it.

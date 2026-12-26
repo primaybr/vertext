@@ -279,7 +279,9 @@ Since 0.1.9 modules can work together without naming each other in code. All of 
 ```
 
 **Events.** `Hooks::dispatch('item.sold', $payload)` calls every listener with `(array $payload, string
-$event)`. The listener key `"*"` receives all events. Dispatch after the change is committed. A
+$event)`. The listener key `"*"` receives all events. Dispatch after the change is committed: inside `Tx::run()`,
+`Tx::afterCommit($callback)` waits for that, and `Tx::collect($name, $item, $callback)` does it once for all items
+collected under a name, so that an import of a thousand records is one event. A
 listener that throws is written to the PHP error log and does not affect the caller. Listeners run
 inside the request, so queue a job for anything slow.
 

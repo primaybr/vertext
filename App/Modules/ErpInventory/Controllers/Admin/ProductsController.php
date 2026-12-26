@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ErpInventory\Controllers\Admin;
 
+use App\Modules\Catalog\Categories;
 use App\Modules\ErpAccounting\Accounts;
 use App\Modules\ErpAccounting\Reports;
 use App\Modules\ErpCore\Company;
@@ -38,7 +39,7 @@ class ProductsController extends ErpController
 
         $this->adminRender('modules/erp-inventory/admin/products', [
             'products'   => Products::list($db, $filter, $search, $category, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
-            'categories' => $this->db('erp_product_categories')->select('id, name')->orderBy('name', 'ASC')->get() ?: [], 'counts' => $counts,
+            'categories' => Categories::options($db), 'counts' => $counts,
             'filter' => $filter, 'search' => $search, 'category' => $category, 'total' => $total, 'page' => $page, 'pages' => $pages,
         ], 'Products', 'erp-inventory.dashboard');
     }

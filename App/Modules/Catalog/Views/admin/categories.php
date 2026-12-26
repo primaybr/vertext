@@ -2,7 +2,7 @@
 <div class="vtx-page-head">
   <div>
     <h1 class="vtx-page-title"><i class="pi pi-folder me-2 text-primary"></i>Categories</h1>
-    <p class="vtx-page-desc">How products are grouped.</p>
+    <p class="vtx-page-desc">How products are grouped. A category can be inside another one.</p>
   </div>
   <?php if ($manage): ?>
   <button type="button" class="btn btn-primary" data-form-url="{{baseUrl}}/admin/catalog/categories/form" data-form-title="New Category" data-form-size="modal-md"><i class="pi pi-plus me-1"></i> Add Category</button>
@@ -18,11 +18,12 @@
   <?php else: ?>
   <div class="vtx-table-wrap">
     <table class="vtx-table">
-      <thead><tr><th>Name</th><th class="text-end">Products</th><th></th></tr></thead>
+      <thead><tr><th></th><th>Name</th><th class="text-end">Products</th><th></th></tr></thead>
       <tbody>
         <?php foreach ($categories as $category): $id = htmlspecialchars($category['id']); ?>
         <tr>
-          <td class="cell-primary"><a href="{{baseUrl}}/admin/catalog?category=<?php echo $id; ?>"><?php echo htmlspecialchars($category['name']); ?></a></td>
+          <td class="vtx-thumb-cell"><?php foreach ($category['pictures'] as $picture): ?><img class="vtx-thumb" src="<?php echo htmlspecialchars($picture['thumbnail_url']); ?>" alt="" loading="lazy"><?php endforeach; ?></td>
+          <td class="cell-primary"><?php echo str_repeat('<span class="vtx-tree-step"></span>', (int) $category['depth']); ?><a href="{{baseUrl}}/admin/catalog?category=<?php echo $id; ?>"><?php echo htmlspecialchars($category['name']); ?></a></td>
           <td class="text-end"><?php echo (int) $category['products']; ?></td>
           <td>
             <?php if ($manage): ?>

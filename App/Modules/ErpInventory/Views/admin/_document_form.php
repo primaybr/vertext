@@ -36,7 +36,7 @@
     <label class="vtx-label" for="sd-category">Category</label>
     <select class="form-select" id="sd-category" name="category_id" data-vtx-select>
       <option value="">Everything in the warehouse</option>
-      <?php foreach ($categories as $category): ?><option value="<?php echo htmlspecialchars($category['id']); ?>"><?php echo htmlspecialchars($category['name']); ?></option><?php endforeach; ?>
+      <?php foreach ($categories as $key => $path): ?><option value="<?php echo htmlspecialchars($key); ?>"><?php echo htmlspecialchars($path); ?></option><?php endforeach; ?>
     </select>
   </div>
   <?php endif; ?>

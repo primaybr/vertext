@@ -1,6 +1,6 @@
 # Vertext 0.2.0 - working anchor
 
-**Milestone:** 0.2.0 "Online Shop", checkpoints CP0-CP8. Done: CP0 (reuse rule, ERP Suite installed on this site, permissions and roles in module.json), CP1 (six ERP fixes, Gallery requires Media), CP2 (`Catalog` owns products, categories and units; currency setting). Next: CP3, catalogue features inside `Catalog`.
+**Milestone:** 0.2.0 "Online Shop", checkpoints CP0-CP8. Done: CP0 (reuse rule, ERP Suite installed on this site, permissions and roles in module.json), CP1 (six ERP fixes, Gallery requires Media), CP2 (`Catalog` owns products, categories and units; currency setting), CP3 (variants, images and details, category tree, CSV, event and read API in `Catalog`). Next: CP4, shared platform work: `search`, `sitemap`, `media_usage` and `customizer` keys in module.json, theme views, medium images, dark mode when only the system asks for it (admin too).
 Outside work: payroll review of sample payslips; official sources for the BPJS JP limit 2026 and Perpres 59/2024. On hold: marketplace connection, shop stock, CRM.
 
 ## Invariants
@@ -17,7 +17,7 @@ Outside work: payroll review of sample payslips; official sources for the BPJS J
 
 ## Next actions
 
-- At release: raise `requires.vertext` of Catalog and the ERP modules to `>=0.2.0` together with `Version.php`. Product fields of another module go through the `catalog` handlers in its module.json, see `docs/catalog.md`.
+- At release: raise `requires.vertext` of Catalog and the ERP modules to `>=0.2.0` together with `Version.php`. Write products only through `Products::save()` and `Groups`; product fields of another module go through the `catalog` handlers in its module.json, see `docs/catalog.md`.
 - New ERP permission: list it under `permissions` in module.json, and in the `roles` there that need it. A test compares it with install().
 - Document forms: `vtx-lines` for items, `rows()` with `form_end`, `/admin/erp/contacts/search`, `/admin/erp/inventory/products/search`. Never name a line field like a header field: PHP merges `x` and `x[]`.
 - `DocumentLines` and `Money::parse()` read numbers as typed; pass database values through `Money::plain()`.

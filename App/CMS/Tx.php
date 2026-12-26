@@ -10,8 +10,11 @@ use Core\Model;
 /** One user action: everything it writes shares one connection and one transaction. */
 class Tx
 {
-    /** @var list<callable> */
+    /** @var array<int|string, callable> */
     private static array $afterCommit = [];
+
+    /** @var array<string, list<mixed>> */
+    private static array $collected = [];
 
     /**
      * Run $work in a transaction and return its result. Inside, use only the given
@@ -23,12 +26,13 @@ class Tx
      */
     public static function run(callable $work): mixed
     {
-        [$outer, self::$afterCommit] = [self::$afterCommit, []];
+        [$outer, self::$afterCommit, $outerCollected, self::$collected] = [self::$afterCommit, [], self::$collected, []];
         try {
             $result = (new Model('settings'))->transaction(static fn(Model $orm): mixed => $work($orm->db));
             $after  = self::$afterCommit;
         } finally {
             self::$afterCommit = $outer;
+            self::$collected   = $outerCollected;
         }
         foreach ($after as $callback) {
             try {
@@ -45,6 +49,19 @@ class Tx
     public static function afterCommit(callable $callback): void
     {
         self::$afterCommit[] = $callback;
+    }
+
+    /**
+     * Like afterCommit(), but once for everything collected under this name, so that an import of a thousand
+     * records is announced as one event.
+     *
+     * @param callable(list<mixed>): void $callback
+     */
+    public static function collect(string $name, mixed $item, callable $callback): void
+    {
+        self::$collected[$name][] = $item;
+        $items                    = self::$collected[$name];
+        self::$afterCommit[$name] = static fn() => $callback($items);
     }
 
     /** Refuse to go on outside a transaction, where a lock would be released at once. */

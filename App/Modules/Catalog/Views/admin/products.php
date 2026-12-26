@@ -7,9 +7,13 @@ $manage = \App\CMS\Auth::can('catalog.manage');
     <h1 class="vtx-page-title"><i class="pi pi-package me-2 text-primary"></i>Products</h1>
     <p class="vtx-page-desc">The goods and services you sell.</p>
   </div>
-  <?php if ($manage): ?>
-  <button type="button" class="btn btn-primary" data-form-url="{{baseUrl}}/admin/catalog/products/form" data-form-title="New Product"><i class="pi pi-plus me-1"></i> Add Product</button>
-  <?php endif; ?>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{{baseUrl}}/admin/catalog/export?<?php echo htmlspecialchars(http_build_query(array_filter(['filter' => $filter, 'category' => $category, 'search' => $search]))); ?>"><i class="pi pi-download me-1"></i> Export</a>
+    <?php if ($manage): ?>
+    <button type="button" class="btn btn-outline-secondary" data-form-url="{{baseUrl}}/admin/catalog/import" data-form-title="Import Products"><i class="pi pi-upload me-1"></i> Import</button>
+    <button type="button" class="btn btn-primary" data-form-url="{{baseUrl}}/admin/catalog/products/form" data-form-title="New Product"><i class="pi pi-plus me-1"></i> Add Product</button>
+    <?php endif; ?>
+  </div>
 </div>
 
 <div class="vtx-panel mb-3">
@@ -20,12 +24,12 @@ $manage = \App\CMS\Auth::can('catalog.manage');
       <div class="col-md-4">
         <select class="form-select" name="category" data-vtx-select data-searchable aria-label="Category">
           <option value="">All categories</option>
-          <?php foreach ($categories as $row): ?><option value="<?php echo htmlspecialchars($row['id']); ?>" <?php echo $row['id'] === $category ? 'selected' : ''; ?>><?php echo htmlspecialchars($row['name']); ?></option><?php endforeach; ?>
+          <?php foreach ($categories as $key => $path): ?><option value="<?php echo htmlspecialchars($key); ?>" <?php echo $key === $category ? 'selected' : ''; ?>><?php echo htmlspecialchars($path); ?></option><?php endforeach; ?>
         </select>
       </div>
       <?php endif; ?>
       <div class="<?php echo $categories === [] ? 'col-12' : 'col-md-8'; ?> d-flex gap-2">
-        <input class="form-control form-control-sm" type="search" name="search" value="<?php echo htmlspecialchars($search); ?>" placeholder="Name, code, or barcode" aria-label="Search products">
+        <input class="form-control form-control-sm" type="search" name="search" value="<?php echo htmlspecialchars($search); ?>" placeholder="Name, code, barcode, or brand" aria-label="Search products">
         <button type="submit" class="btn btn-outline-secondary btn-sm">Search</button>
       </div>
     </form>
@@ -46,12 +50,14 @@ $manage = \App\CMS\Auth::can('catalog.manage');
   <?php else: ?>
   <div class="vtx-table-wrap">
     <table class="vtx-table">
-      <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Unit</th><th class="text-end">Sales price</th><th></th></tr></thead>
+      <thead><tr><th></th><th>Code</th><th>Name</th><th>Category</th><th>Unit</th><th class="text-end">Sales price</th><th></th></tr></thead>
       <tbody>
         <?php foreach ($products as $product): $id = htmlspecialchars($product['id']); ?>
         <tr>
+          <td class="vtx-thumb-cell"><?php foreach ($product['pictures'] as $picture): ?><img class="vtx-thumb" src="<?php echo htmlspecialchars($picture['thumbnail_url']); ?>" alt="" loading="lazy"><?php endforeach; ?></td>
           <td class="cell-muted text-nowrap"><?php echo htmlspecialchars($product['code']); ?></td>
           <td class="cell-primary"><?php echo htmlspecialchars($product['name']); ?>
+            <?php if ($product['group_id'] !== null): ?><a class="vtx-tag ms-2" href="{{baseUrl}}/admin/catalog/groups/<?php echo htmlspecialchars($product['group_id']); ?>">Variant</a><?php endif; ?>
             <?php if ($product['type'] === 'service'): ?><span class="vtx-tag ms-2">Service</span><?php endif; ?>
             <?php if (!$product['is_active']): ?><span class="vtx-tag ms-2">Inactive</span><?php endif; ?></td>
           <td class="cell-muted"><?php echo htmlspecialchars($product['category_name'] ?? ''); ?></td>

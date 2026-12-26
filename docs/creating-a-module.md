@@ -280,6 +280,16 @@ Tables are created, permissions seeded, views deployed, and the Portfolio nav it
 
 Extend `App\Controllers\Admin\CrudController` instead when your module mostly edits rows in a modal. `act()` checks the
 permission and the token, runs the work in one transaction and answers with JSON; `ask()` answers with a form. It also has
-`text()`, `rows()`, `csv()` and `pager()`. `App\CMS\Money` calculates with amounts as strings and writes them in the
+`text()`, `list()`, `rows()`, `csv()`, `uploadedCsv()` and `pager()`. `App\CMS\Money` calculates with amounts as strings and writes them in the
 currency of the site, and `App\CMS\Tx` runs work in one transaction. `App/Modules/Catalog/Controllers/Admin/` shows all
 of it in use.
+
+Besides inputs, `ask()` knows the field types `heading`, a title between fields with an optional `help`, and `images`, a list
+of images from the media library. `images` takes the pictures as `Catalog\Details::withPictures()` returns them and posts
+their ids; `max` is how many there can be. It needs the Media module.
+
+`App\CMS\Csv` writes files that are safe to open in a spreadsheet and reads them back. `Csv::read()` finds the separator and
+the encoding by itself and returns rows by column name, and `Csv::refuse()` reports the mistakes of an import by line.
+
+For API endpoints with business data, extend `App\Controllers\Api\V1\ScopedApiController`. It checks the scope, the body and
+the filters, and saves in one transaction with an entry in the audit log.

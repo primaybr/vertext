@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpInventory\Controllers\Admin;
 
 use App\CMS\Auth;
+use App\Modules\Catalog\Categories;
 use App\Modules\ErpAccounting\Accounts;
 use App\Modules\ErpCore\Company;
 use App\Modules\ErpCore\Controllers\Admin\ErpController;
@@ -83,7 +84,7 @@ class DocumentsController extends ErpController
             'document'   => $document,
             'lines'      => $lines, 'accounts' => $accounts, 'company' => Company::current(),
             'warehouses' => $this->db('erp_warehouses')->where('is_active', 1)->orderBy('code', 'ASC')->get() ?: [],
-            'categories' => $document['kind'] === 'count' && !isset($document['id']) ? ($this->db('erp_product_categories')->orderBy('name', 'ASC')->get() ?: []) : [],
+            'categories' => $document['kind'] === 'count' && !isset($document['id']) ? Categories::options($orm->db) : [],
             'action'     => $this->baseUrl . '/admin/erp/inventory/documents' . $action,
         ]);
     }

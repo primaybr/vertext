@@ -5,53 +5,23 @@ declare(strict_types=1);
 namespace Tests\App\Modules\Catalog;
 
 use App\CMS\Currency;
-use App\CMS\ModuleLoader;
 use App\CMS\Money;
 use App\CMS\Trash;
 use App\CMS\Tx;
 use App\Modules\Catalog\Module;
 use App\Modules\Catalog\Products;
-use App\Modules\ErpAccounting\Module as AccountingModule;
-use App\Modules\ErpContacts\Module as ContactsModule;
 use App\Modules\ErpCore\Company;
-use App\Modules\ErpCore\Module as CoreModule;
 use App\Modules\ErpCore\Money as ErpMoney;
-use App\Modules\ErpCore\Setup;
 use App\Modules\ErpInventory\Module as InventoryModule;
 use App\Modules\ErpInventory\Products as Stocked;
 use App\Modules\ErpInventory\Stock;
 use Core\Database\Connection;
 use Core\Model;
-use Tests\App\Support\DatabaseTestCase;
 use Tests\App\Support\FixtureModule;
 
 /** The catalogue without the ERP, and what happens when one joins or leaves the other. */
-final class CatalogTest extends DatabaseTestCase
+final class CatalogTest extends CatalogTestCase
 {
-    /** Of the ERP, in the order of installation */
-    private array $erp;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->erp = [new CoreModule(), new ContactsModule(), new AccountingModule(), new InventoryModule()];
-        // A table may be missing after another test class, so first complete, then remove everything
-        $this->install(new Module(), ...$this->erp);
-        $this->uninstall(new Module(), ...$this->erp);
-        $this->forgetCurrency();
-        $this->install(new Module());
-        FixtureModule::load('Catalog');
-    }
-
-    protected function tearDown(): void
-    {
-        $this->install(new Module(), ...$this->erp);
-        $this->uninstall(...$this->erp);
-        $this->forgetCurrency();
-        ModuleLoader::refresh();
-        parent::tearDown();
-    }
-
     // -- Without the ERP -----------------------------------------------------------
 
     public function testProductsNeedNoErp(): void
@@ -232,91 +202,5 @@ final class CatalogTest extends DatabaseTestCase
         $this->assertSame([['catalog.manage', 'catalog.view'], ['catalog.view'], []], array_map($rights, ['buyer', 'looker', 'nobody']));
         $this->assertCount(8, $this->rows('SELECT 1 FROM erp_units'), 'no second set of units');
         $this->sql("DELETE FROM roles WHERE slug IN ('buyer', 'looker', 'nobody')");
-    }
-
-    // -- Helpers -----------------------------------------------------------------------
-
-    private function product(string $name, array $data = [], ?string $id = null): string
-    {
-        $data += ['name' => $name] + ($id === null ? ['unit_id' => $this->unit('PCS')] : []);
-
-        return Tx::run(static fn(Connection $db): string => Products::save($db, $id, $data));
-    }
-
-    private function unit(string $code): string
-    {
-        return $this->rows("SELECT id FROM erp_units WHERE code = '{$code}'")[0]['id'];
-    }
-
-    private function find(string $id): array
-    {
-        return (new Model('erp_products'))->where('id', $id)->get(1);
-    }
-
-    /** @return list<array> Of the tables of the catalogue, without their order */
-    private function columns(): array
-    {
-        return $this->rows("SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns
-            WHERE table_schema = 'public' AND table_name IN ('erp_products', 'erp_product_categories', 'erp_units') ORDER BY table_name, column_name");
-    }
-
-    private function setUpCompany(): void
-    {
-        Tx::run(static fn(Connection $db) => Setup::run($db, 'indonesia', ['legal_name' => 'PT Maju', 'fiscal_start_month' => 1], 2026));
-    }
-
-    private function forgetCurrency(): void
-    {
-        $this->sql("DELETE FROM settings WHERE grp = 'currency'");
-        (new Model('settings'))->clearAllCache();
-        Currency::forget();
-        Company::forget();
-    }
-
-    private function install(object ...$modules): void
-    {
-        foreach ($modules as $module) {
-            $module->install($this->db());
-        }
-    }
-
-    private function uninstall(object ...$modules): void
-    {
-        foreach (array_reverse($modules) as $module) {
-            $module->uninstall($this->db());
-        }
-    }
-
-    private function sql(string ...$statements): void
-    {
-        foreach ($statements as $sql) {
-            $this->db()->query($sql);
-            $this->db()->execute();
-        }
-    }
-
-    private function rows(string $sql): array
-    {
-        $this->db()->query($sql);
-
-        return $this->db()->resultSet() ?: [];
-    }
-
-    private function assertRefused(string $message, callable $work): void
-    {
-        try {
-            Tx::run($work);
-        } catch (\DomainException $e) {
-            $this->assertStringContainsString($message, $e->getMessage());
-            return;
-        }
-        $this->fail("Not refused: {$message}");
-    }
-
-    private function db(): Connection
-    {
-        static $orm = null; // keeps the connection out of the pool
-
-        return ($orm ??= new Model('settings'))->db;
     }
 }
