@@ -316,6 +316,21 @@ final class ErpInventoryTest extends DatabaseTestCase
         $this->assertSame(1, Products::count($this->db(), '', 'cof'));
     }
 
+    public function testALongListOfLowProductsDoesNotHideNewOnes(): void
+    {
+        $this->db()->query("INSERT INTO erp_products (code, name, type, unit_id, min_stock, low_announced_at)
+            SELECT 'OLD-' || n, 'A ' || n, 'stock', (SELECT unit_id FROM erp_products LIMIT 1), 5, NOW() FROM generate_series(1, 1000) n");
+        $this->db()->execute();
+        $heard = [];
+        Hooks::listen('erp.stock.low', static function (array $payload) use (&$heard): void {
+            $heard[] = $payload['name'];
+        });
+        $this->product('Zinc', ['min_stock' => '5']);
+        LowStock::announce();
+        LowStock::announce();
+        $this->assertSame(['Zinc'], $heard);
+    }
+
     public function testStockValueOnADayFollowsTheBooks(): void
     {
         $this->receive($this->coffee, '10', '100');

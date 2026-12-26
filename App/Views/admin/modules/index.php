@@ -1,3 +1,28 @@
+<?php
+// The permissions and roles a module or package adds, folded away
+$bringsList = static function (array $brings): void {
+    $count = static fn (int $n, string $word): string => $n . ' ' . $word . ($n === 1 ? '' : 's');
+    $parts = array_filter([
+        $brings['permissions'] === [] ? '' : $count(count($brings['permissions']), 'permission'),
+        $brings['roles'] === [] ? '' : $count(count($brings['roles']), 'role'),
+    ]);
+    if ($parts === []) {
+        return;
+    }
+    echo '<details class="vtx-brings"><summary>Adds ', implode(' and ', $parts), '</summary>';
+    foreach (['roles' => 'Roles', 'permissions' => 'Permissions'] as $kind => $title) {
+        if ($brings[$kind] === []) {
+            continue;
+        }
+        echo '<div class="vtx-brings-title">', $title, '</div><ul>';
+        foreach ($brings[$kind] as $entry) {
+            echo '<li><strong>', htmlspecialchars($entry['label']), '</strong> ', htmlspecialchars($entry['description']), '</li>';
+        }
+        echo '</ul>';
+    }
+    echo '</details>';
+};
+?>
 <!-- Page Header -->
 <div class="vtx-page-head">
   <div>
@@ -102,6 +127,7 @@
     </span>
     <?php endforeach; ?>
   </div>
+  <?php $bringsList($bundle['brings']); ?>
 
   <div class="vtx-module-actions">
     <?php if ($bStatus === 'installed'): ?>
@@ -303,6 +329,7 @@
           <?php endforeach; ?>
         </div>
         <?php endif; ?>
+        <?php $bringsList($avail['brings']); ?>
         <div class="vtx-module-actions">
           <form id="install-<?php echo $slug; ?>" method="POST"
                 action="{{baseUrl}}/admin/modules/<?php echo $slug; ?>/install" style="display:none;">

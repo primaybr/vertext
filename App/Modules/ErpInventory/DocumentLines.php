@@ -18,10 +18,11 @@ final class DocumentLines
      * @param string $side "purchase" or "sales": which price and tax of the product apply
      * @param list<array{product_id?: string, account_id?: string, description?: string, quantity: string, unit_price: string, discount?: string, tax_id?: string}> $rows
      *        As typed. An empty price and tax come from the product; "none" means without tax.
+     * @param list<int> $ordered Positions of rows that come from an existing order: they may keep a product that was retired since
      * @return list<array{product_id: ?string, account_id: ?string, is_stock: bool, description: string, quantity: string, unit_price: string, discount: string, tax_id: ?string}>
      * @throws \DomainException The message is meant for the user
      */
-    public static function resolve(Connection $db, string $side, array $rows): array
+    public static function resolve(Connection $db, string $side, array $rows, array $ordered = []): array
     {
         if ($rows === []) {
             throw new \DomainException('Add at least one line.');
@@ -32,7 +33,7 @@ final class DocumentLines
         $lines = [];
         foreach (array_values($rows) as $i => $row) {
             try {
-                $lines[] = self::line($db, $side, $row);
+                $lines[] = self::line($db, $side, $row, in_array($i, $ordered, true));
             } catch (\DomainException $e) {
                 throw new \DomainException('Line ' . ($i + 1) . ': ' . $e->getMessage());
             }
@@ -41,12 +42,12 @@ final class DocumentLines
         return $lines;
     }
 
-    private static function line(Connection $db, string $side, array $row): array
+    private static function line(Connection $db, string $side, array $row, bool $isOrdered): array
     {
         $product = null;
         if (($row['product_id'] ?? '') !== '') {
             $product = self::row($db, 'erp_products', $row['product_id']);
-            if (!$product || $product['deleted_at'] !== null || !$product['is_active']) {
+            if (!$product || (!$isOrdered && ($product['deleted_at'] !== null || !$product['is_active']))) {
                 throw new \DomainException('This product no longer exists or is inactive.');
             }
         }

@@ -93,6 +93,11 @@ final class MakeModule
             'author'      => 'Vertext',
             'category'    => 'General',
             'requires'    => ['vertext' => '>=0.0.7'],
+            // Shown before installation; keep in step with the permissions install() adds
+            'permissions' => [
+                "{$slug}.view"   => ['label' => "{$name} - View", 'description' => "View {$slug} content"],
+                "{$slug}.manage" => ['label' => "{$name} - Manage", 'description' => "Create and edit {$slug} content"],
+            ],
             'nav_routes'  => [],
             'nav'         => [
                 'label'      => $label,

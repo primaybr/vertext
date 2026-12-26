@@ -1,13 +1,30 @@
 {
     "name": "ERP Sales",
     "slug": "erp-sales",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "description": "Quotes, sales orders with approval and credit limits, deliveries and returns, invoices and credit notes, and customer payments, booked into stock and accounting.",
     "author": "Vertext",
     "category": "ERP",
     "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
+    "permissions": {
+        "erp.sales.view": { "label": "ERP Sales - View", "description": "See quotes, orders, deliveries, invoices and customer payments" },
+        "erp.sales.orders": { "label": "ERP Sales - Orders", "description": "Write quotes and orders, and confirm them" },
+        "erp.sales.approve": { "label": "ERP Sales - Approve", "description": "Approve sales orders that need it" },
+        "erp.sales.credit": { "label": "ERP Sales - Credit", "description": "Confirm orders above the credit limit of a customer" },
+        "erp.sales.deliver": { "label": "ERP Sales - Deliver", "description": "Deliver goods and take them back" },
+        "erp.sales.invoices": { "label": "ERP Sales - Invoices", "description": "Write, post and reverse invoices and credit notes" },
+        "erp.sales.payments": { "label": "ERP Sales - Payments", "description": "Enter customer payments and reverse them" }
+    },
+    "roles": {
+        "erp-sales": {
+            "label": "ERP Sales",
+            "description": "Customers, quotes and sales orders",
+            "permissions": ["erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.sales.view", "erp.sales.orders"]
+        }
+    },
     "nav_routes": [],
     "events": { "erp.sales.confirmed": "ERP Sales Order Confirmed", "erp.invoice.posted": "ERP Invoice Posted", "erp.invoice.paid": "ERP Invoice Paid" },
+    "listeners": { "erp.items.matched": "Invoices::announcePaid" },
     "api_scopes": {
         "erp.sales.read": { "label": "Read ERP sales orders and invoices", "permission": "erp.sales.view" },
         "erp.sales.write": { "label": "Add draft ERP sales orders", "permission": "erp.sales.orders" }

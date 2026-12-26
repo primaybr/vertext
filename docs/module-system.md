@@ -134,6 +134,10 @@ public function canUninstall(Connection $db): ?string
     "author": "Your Name",
     "category": "Content",
     "requires": { "vertext": ">=0.0.1" },
+    "permissions": {
+        "items.view": { "label": "View Items", "description": "See the list of items" },
+        "items.settings": { "label": "Item Settings", "description": "Change the settings" }
+    },
     "nav": {
         "label": "My Module",
         "icon": "pi-grid",
@@ -152,6 +156,8 @@ public function canUninstall(Connection $db): ?string
 | --- | --- |
 | `slug` | Unique identifier used in routes, DB, and filesystem. Lowercase, hyphenated. |
 | `category` | Groups the module in the Module Manager UI (e.g. Content, Media, Communication, Analytics, Navigation). Defaults to "Other" if omitted. |
+| `permissions` | What `install()` adds to the Roles page, as `"items.view": { "label": "View Items", "description": "..." }`. Shown in the Module Manager before installation. Declaring it does not create the permission; `install()` does. |
+| `roles` | Ready-made roles, as `"slug": { "label", "description", "permissions": [...] }`, where `*` ends a prefix. Only the ERP modules create them so far. |
 | `nav.icon` | CSS class from the `pi-*` icon system. Always check existing icons in `styles.css` before choosing; add missing ones to grow the icon library. |
 | `nav.active` | String matched against the current URL to highlight the nav item |
 | `nav.section` | Sidebar heading the item appears under. Defaults to "Modules". |

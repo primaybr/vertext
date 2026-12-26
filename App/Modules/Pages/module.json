@@ -6,6 +6,13 @@
     "author":      "Vertext",
     "category":    "Content",
     "requires":    { "vertext": ">=0.1.9" },
+    "permissions": {
+        "pages.view": { "label": "View Pages", "description": "Browse pages list" },
+        "pages.create": { "label": "Create Pages", "description": "Create new pages" },
+        "pages.edit": { "label": "Edit Pages", "description": "Edit page content and metadata" },
+        "pages.delete": { "label": "Delete Pages", "description": "Delete pages" },
+        "pages.publish": { "label": "Publish Pages", "description": "Change page status to published" }
+    },
     "assets": {
         "css": ["pages-front.css"],
         "admin": { "js": ["pages-admin.js"] }

@@ -1,11 +1,17 @@
 {
     "name": "ERP Contacts",
     "slug": "erp-contacts",
-    "version": "0.0.4",
+    "version": "0.0.5",
     "description": "Customers, suppliers and leads with addresses, payment terms, credit limits, activities, CSV import and export, and leads from the website's forms.",
     "author": "Vertext",
     "category": "ERP",
     "requires": { "vertext": ">=0.1.9", "modules": ["erp-core"] },
+    "permissions": {
+        "erp.contacts.view": { "label": "ERP Contacts - View", "description": "See contacts and their activities" },
+        "erp.contacts.manage": { "label": "ERP Contacts - Manage", "description": "Create, edit and import contacts, addresses and activities" },
+        "erp.contacts.delete": { "label": "ERP Contacts - Delete", "description": "Move contacts to the trash, restore them, or delete them for good" },
+        "erp.contacts.export": { "label": "ERP Contacts - Export", "description": "Download all contacts as a CSV file" }
+    },
     "nav_routes": [],
     "events": { "erp.contact.created": "ERP Contact Created" },
     "listeners": { "form.submitted": "Leads::fromForm", "contact.submitted": "Leads::fromContactForm" },

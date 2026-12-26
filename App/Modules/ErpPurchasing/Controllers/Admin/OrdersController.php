@@ -44,7 +44,7 @@ class OrdersController extends PurchasingController
         $this->requirePermission('erp.purchasing.view');
         $order = $this->order($id);
         $lines = Orders::lines((new Model('erp_purchase_orders'))->db, $id);
-        $open  = static fn(string $field): bool => array_filter($lines, static fn(array $l): bool => ($field === 'billed_quantity' || $l['is_stock']) && Money::cmp($l[$field], $l['quantity']) < 0) !== [];
+        $open  = static fn(string $field): bool => array_filter($lines, static fn(array $l): bool => ($field === 'billed_quantity' ? !Money::isZero($l['net']) : $l['is_stock']) && Money::cmp($l[$field], $l['quantity']) < 0) !== [];
 
         $this->adminRender('modules/erp-purchasing/admin/order', [
             'order' => $order, 'lines' => $lines, 'toReceive' => $open('received_quantity'), 'toBill' => $open('billed_quantity'),

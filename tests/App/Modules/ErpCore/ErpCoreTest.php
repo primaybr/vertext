@@ -213,6 +213,46 @@ final class ErpCoreTest extends DatabaseTestCase
         $this->assertRefused('start of the fiscal year', static fn(Connection $db) => Company::update($db, ['fiscal_start_month' => 1]));
     }
 
+    public function testTheNextFiscalYearIsAddedInTime(): void
+    {
+        $lastDay = static fn(): ?string => (new Model('erp_periods'))->orderBy('ends_on', 'DESC')->get(1)['ends_on'] ?? null;
+        Period::addUpcoming('2026-12-31');
+        $this->assertNull($lastDay(), 'Not before the company setup');
+
+        $this->setUpIndonesia();
+        Period::addUpcoming('2026-10-31');
+        $this->assertSame('2026-12-31', $lastDay());
+        Period::addUpcoming('2026-11-01');
+        Period::addUpcoming('2026-11-02');
+        $this->assertSame('2027-12-31', $lastDay());
+        Period::addUpcoming('2029-06-01');
+        $this->assertSame('2029-12-31', $lastDay(), 'Catches up after a long break');
+        $this->assertCount(48, (new Model('erp_periods'))->get());
+    }
+
+    public function testWorkAfterTheCommitRunsOnlyWhenItWasSaved(): void
+    {
+        $ran = [];
+        $add = static function (string $name) use (&$ran): void {
+            Tx::afterCommit(static function () use ($name, &$ran): void {
+                $ran[] = $name;
+            });
+        };
+        $this->assertSame('result', Tx::run(static function (Connection $db) use ($add, &$ran): string {
+            $add('first');
+            Tx::afterCommit(static fn() => throw new \RuntimeException('A listener is broken'));
+            $add('second');
+            $ran[] = 'work';
+            return 'result';
+        }));
+        $this->assertRefused('stop', static function (Connection $db) use ($add): void {
+            $add('undone');
+            throw new \DomainException('stop');
+        });
+        Tx::run(static fn(Connection $db) => null);
+        $this->assertSame(['work', 'first', 'second'], $ran);
+    }
+
     public function testClosingWaitsForADocumentThatIsBeingPosted(): void
     {
         $this->setUpIndonesia();

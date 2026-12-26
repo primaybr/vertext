@@ -234,6 +234,39 @@ final class ErpPurchasingTest extends DatabaseTestCase
         $this->change('close', $order);
     }
 
+    public function testAnOpenOrderIsFinishedAfterItsProductAndSupplierWereRetired(): void
+    {
+        $order = $this->order([$this->goods('4', '1000')]);
+        (new Model('erp_products'))->where('id', $this->coffee)->update(['is_active' => 0]);
+        $this->receive($order, '1');
+        $first = $this->bill($order, '1');
+
+        foreach (['erp_products' => $this->coffee, 'erp_contacts' => $this->supplier] as $table => $id) {
+            (new Model($table))->where('id', $id)->update(['deleted_at' => '2026-06-05 10:00:00']);
+        }
+        $this->receive($order, '3');
+        $second = $this->bill($order, '3');
+        $this->pay([$first => '1000', $second => '3000']);
+        $this->assertBalances(['inventory' => '4000', 'cash' => '-4000']);
+        $this->change('close', $order);
+
+        $this->assertRefused('no longer exists or is inactive', fn(Connection $db) => Orders::saveDraft($db, null, $this->header(), [$this->goods('1', '1')]));
+        $this->assertRefused('contact no longer exists', fn(Connection $db) => $this->postNew($db, ['kind' => 'bill', 'supplier_id' => $this->supplier, 'bill_date' => '2026-06-10', 'reference' => 'NEW'], [['description' => 'x', 'quantity' => '1', 'unit_price' => '1', 'account_id' => $this->account('6103')]]));
+    }
+
+    public function testFreeGoodsNeedNoBill(): void
+    {
+        $order = $this->order([$this->goods('2', '0')]);
+        $this->receive($order, '2');
+        $this->change('close', $order);
+        $this->assertSame('closed', $this->row('erp_purchase_orders', $order)['status']);
+        $this->assertBalances([]);
+
+        $paid = $this->order([$this->goods('1', '500')]);
+        $this->receive($paid, '1');
+        $this->assertRefused('1 received and 0 billed', static fn(Connection $db) => Orders::close($db, $paid));
+    }
+
     public function testReversingTakesEverythingBack(): void
     {
         $order   = $this->order([$this->goods('10', '100', ['tax_id' => $this->ppn])]);

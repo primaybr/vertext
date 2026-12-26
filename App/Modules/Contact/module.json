@@ -6,6 +6,11 @@
     "author":      "Vertext",
     "category":    "Communication",
     "requires":    { "vertext": ">=0.1.9" },
+    "permissions": {
+        "contact.view": { "label": "View Contact Inbox", "description": "Read contact submissions" },
+        "contact.delete": { "label": "Delete Submissions", "description": "Delete contact submissions" },
+        "contact.settings": { "label": "Contact Settings", "description": "Configure contact form settings" }
+    },
     "assets": {
         "css": ["contact.css"],
         "admin": {

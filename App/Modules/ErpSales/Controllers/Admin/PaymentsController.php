@@ -65,14 +65,7 @@ class PaymentsController extends SalesController
             }
             $id = Payments::post($db, $invoice['customer_id'], ['date' => $this->text('date'), 'account_id' => $this->text('account_id'), 'reference' => $this->text('reference', 100)], $amounts);
 
-            return ['message' => 'The payment is booked.', 'id' => $id, 'details' => ['total' => Money::add('0', ...array_values($amounts))], 'redirect' => self::URL . "/payments/{$id}", 'after' => static function () use ($amounts): void {
-                $db = (new Model('erp_sales_invoices'))->db;
-                foreach (array_keys($amounts) as $invoiceId) {
-                    if (!Money::isZero($amounts[$invoiceId]) && Money::isZero(Invoices::open($db, $invoiceId))) {
-                        Invoices::announce($invoiceId, 'erp.invoice.paid');
-                    }
-                }
-            }];
+            return ['message' => 'The payment is booked.', 'id' => $id, 'details' => ['total' => Money::add('0', ...array_values($amounts))], 'redirect' => self::URL . "/payments/{$id}"];
         });
     }
 

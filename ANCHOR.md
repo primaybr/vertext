@@ -1,10 +1,12 @@
-# Vertext 0.1.9 - working anchor
+# Vertext 0.2.0 - working anchor
 
-**Milestone:** 0.1.9 "ERP" was released on 2026-12-26 with payroll marked as not reviewed.
-Next: a follow-up release once a payroll practitioner has reviewed sample payslips; then drop the notes about it.
+**Milestone:** 0.2.0 "Online Shop", checkpoints CP0-CP8. Done: CP0 (reuse rule, ERP Suite installed on this site, permissions and roles in module.json), CP1 (six ERP fixes, Gallery requires Media). Next: CP2, move products, categories and units into `Catalog`.
+Outside work: payroll review of sample payslips; official sources for the BPJS JP limit 2026 and Perpres 59/2024. On hold: marketplace connection, shop stock, CRM.
 
 ## Invariants
 
+- Extend what exists: no new module, table or component with the same or a similar purpose. Shared data moves into one shared module.
+- ERP Suite and Online Shop each install without the other; both require `catalog`. The shop shows no stock.
 - ERP money is NUMERIC(19,4), quantities NUMERIC(18,4); PHP uses bcmath strings, never floats.
 - Posted documents are immutable; corrections are reversals or credit notes.
 - One action writes through one connection and one transaction, its journal included.
@@ -15,10 +17,9 @@ Next: a follow-up release once a payroll practitioner has reviewed sample paysli
 
 ## Next actions
 
-- New ERP permission: add it to the roles in `ErpCore\Roles::ALL` as well.
+- New ERP permission: list it under `permissions` in module.json, and in the `roles` there that need it. A test compares it with install().
 - Document forms: `vtx-lines` for items, `rows()` with `form_end`, `/admin/erp/contacts/search`, `/admin/erp/inventory/products/search`. Never name a line field like a header field: PHP merges `x` and `x[]`.
 - `DocumentLines` and `Money::parse()` read numbers as typed; pass database values through `Money::plain()`.
-- Still to confirm from official sources: BPJS JP wage limit 2026 (press only) and Perpres 59/2024 (not read in full).
 
 ## Known traps
 

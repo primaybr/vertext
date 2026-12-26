@@ -41,7 +41,7 @@ final class Invoices
             $data = array_intersect_key(self::lock($db, $id, 'draft'), ['kind' => 1, 'order_id' => 1]) + $data;
         }
         $order    = ($data['order_id'] ?? null) === null ? null : Orders::lock($db, $data['order_id'], 'confirmed');
-        $customer = Orders::customer($db, $order['customer_id'] ?? $data['customer_id']);
+        $customer = Orders::customer($db, $order['customer_id'] ?? $data['customer_id'], $order !== null);
         $date     = Period::checkDate($data['invoice_date']);
         $dueOn    = ($data['due_on'] ?? '') ?: $date->modify("+{$customer['payment_terms_days']} days")->format('Y-m-d');
         Period::checkDate($dueOn);
@@ -96,7 +96,7 @@ final class Invoices
         if ($invoice['order_id'] !== null) {
             Orders::lock($db, $invoice['order_id'], 'confirmed');
         }
-        $customer = Orders::customer($db, $invoice['customer_id']);
+        $customer = Orders::customer($db, $invoice['customer_id'], $invoice['order_id'] !== null);
         Period::assertOpen($db, $invoice['invoice_date']);
         $isCredit = $invoice['kind'] === 'credit';
         $signed   = static fn(string $amount): string => $isCredit ? Money::sub('0', $amount) : $amount;
@@ -129,7 +129,7 @@ final class Invoices
         ], $amounts);
         $receivable = Model::on($db, 'erp_journal_lines')->where('journal_id', $journal)->whereNotNull('contact_id')->get(1)['id'];
         Tx::advance($db, 'erp_sales_invoices', $id, 'draft', 'posted', ['number' => $number, 'journal_id' => $journal, 'receivable_line_id' => $receivable, 'customer_tax_number' => $customer['tax_number']]
-            + array_diff_key(Orders::snapshot($db, $customer['id']), ['delivery_address' => 1]));
+            + array_diff_key(Orders::snapshot($db, $customer), ['delivery_address' => 1]));
         if ($invoice['order_id'] !== null) {
             self::matchWithinOrder($db, $invoice['order_id'], $customer['id']);
         }
@@ -143,6 +143,17 @@ final class Invoices
         $invoice = (new Model('erp_sales_invoices'))->where('id', $id)->get(1);
         if ($invoice && $invoice['status'] === 'posted') {
             Hooks::dispatch($event, ['id' => $id] + array_intersect_key($invoice, array_flip(['number', 'kind', 'invoice_date', 'due_on', 'customer_name', 'reference', 'net', 'tax', 'total'])));
+        }
+    }
+
+    /** Listener: announce each invoice once, when nothing is left to pay, whichever way it was settled. */
+    public static function announcePaid(array $payload): void
+    {
+        $orm = new Model('erp_sales_invoices');
+        foreach ($orm->select('id')->whereIn(['receivable_line_id' => $payload['line_ids']])->where('kind', 'invoice')->where('status', 'posted')->whereNull('paid_announced_at')->get() ?: [] as $invoice) {
+            if (Money::isZero(self::open($orm->db, $invoice['id'])) && $orm->where('id', $invoice['id'])->whereNull('paid_announced_at')->update(['paid_announced_at' => date('Y-m-d H:i:s')]) === 1) {
+                self::announce($invoice['id'], 'erp.invoice.paid');
+            }
         }
     }
 
@@ -229,7 +240,7 @@ final class Invoices
             $links[$i] = $linked['id'] ?? null;
         }
         unset($row);
-        $lines = DocumentLines::resolve($db, 'sales', $rows);
+        $lines = DocumentLines::resolve($db, 'sales', $rows, array_keys(array_filter($links)));
         foreach ($lines as $i => &$line) {
             $line['order_line_id'] = $links[$i];
             if ($line['is_stock'] && $links[$i] === null) {

@@ -41,6 +41,7 @@ class ModulesController extends BaseController
             $avail['deps'] = ModuleManager::getDependencyInfo($avail);
             $avail['deps_ok'] = empty($avail['deps']) ||
                 count(array_filter($avail['deps'], fn($d) => !$d['installed'])) === 0;
+            $avail['brings'] = ModuleManager::brings([$avail['slug']]);
         }
         unset($avail);
 
@@ -112,6 +113,7 @@ class ModulesController extends BaseController
             }
         }
         foreach ($bundles as &$bundle) {
+            $bundle['brings'] = ModuleManager::brings(array_column($bundle['modules'], 'slug'));
             foreach ($bundle['modules'] as &$bmod) {
                 if (isset($installSettingsMap[$bmod['slug']])) {
                     $bmod['install_settings'] = $installSettingsMap[$bmod['slug']];

@@ -2,6 +2,10 @@
 
 This guide walks through creating a minimal "Portfolio" module from scratch.
 
+Before you start, look through `App/Modules/` for a module, table or component with the same or a similar purpose, and
+extend that one instead. When two features need the same data, move it into one shared module that both list under
+`requires.modules`, so each can still be installed without the other.
+
 ## 1. Scaffold the Directory
 
 ```
@@ -28,6 +32,12 @@ App/Modules/Portfolio/
     "description": "Manage portfolio projects.",
     "author": "Your Name",
     "requires": { "vertext": ">=0.0.1" },
+    "permissions": {
+        "projects.view": { "label": "View Projects", "description": "" },
+        "projects.create": { "label": "Create Projects", "description": "" },
+        "projects.edit": { "label": "Edit Projects", "description": "" },
+        "projects.delete": { "label": "Delete Projects", "description": "" }
+    },
     "nav": {
         "label": "Portfolio",
         "icon": "pi-image",

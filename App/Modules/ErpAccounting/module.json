@@ -1,11 +1,24 @@
 {
     "name": "ERP Accounting",
     "slug": "erp-accounting",
-    "version": "0.0.5",
+    "version": "0.0.6",
     "description": "Double-entry bookkeeping: chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, and balance sheet.",
     "author": "Vertext",
     "category": "ERP",
     "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts"], "extensions": ["bcmath"] },
+    "permissions": {
+        "erp.accounting.view": { "label": "ERP Accounting - View", "description": "See journals, open items, accounts and reports" },
+        "erp.accounting.draft": { "label": "ERP Accounting - Draft", "description": "Prepare journals for someone else to post" },
+        "erp.accounting.post": { "label": "ERP Accounting - Post", "description": "Post and reverse journals, enter cash and bank payments, match open items" },
+        "erp.accounting.accounts": { "label": "ERP Accounting - Accounts", "description": "Change the chart of accounts and the default accounts" }
+    },
+    "roles": {
+        "erp-accountant": {
+            "label": "ERP Accountant",
+            "description": "Books, periods, invoices, bills and payments",
+            "permissions": ["erp.periods", "erp.accounting.*", "erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.purchasing.view", "erp.purchasing.bills", "erp.purchasing.pay", "erp.sales.view", "erp.sales.invoices", "erp.sales.payments"]
+        }
+    },
     "nav_routes": [],
     "erp_cards": "Cards::all",
     "nav": {

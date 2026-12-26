@@ -92,6 +92,9 @@ $journalId = Ledger::post($db, [
 ```
 
 - A source can be posted once per `kind` (`entry` when left out), so a document is never booked twice.
+- Check the contact of your document yourself: only journals written by hand are refused for a contact in the trash.
+- The event `erp.items.matched` is sent for every match, with the two journal lines in `line_ids`. Listen to it to
+  learn that something was paid, however it was settled.
 - `Ledger::reverse($db, $journalId, $date, $reason)` undoes it. `Ledger::settle()` matches two lines.
 - `Booking::post($db, $entry, [[$accountId, $amount, $extra], ...])` is shorter for documents: a positive amount is a
   debit, a negative one a credit, and zeros are left out.

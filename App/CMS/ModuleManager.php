@@ -152,6 +152,44 @@ class ModuleManager
         return $bySlug;
     }
 
+    /**
+     * The ready-made roles modules declare under "roles" in module.json.
+     *
+     * @return array<string, array{label: string, description: string, module: string, permissions: list<string>}> By role slug
+     */
+    public static function declaredRoles(): array
+    {
+        $roles = [];
+        foreach (self::scanManifestsBySlug() as $module => $entries) {
+            foreach ($entries[0]['manifest']['roles'] ?? [] as $slug => $role) {
+                $roles[$slug] = ['label' => $role['label'], 'description' => $role['description'] ?? '', 'module' => $module, 'permissions' => $role['permissions'] ?? []];
+            }
+        }
+
+        return $roles;
+    }
+
+    /**
+     * What modules add to the Roles page, from "permissions" and "roles" in their module.json.
+     *
+     * @param  list<string> $slugs
+     * @return array{permissions: list<array{label: string, description: string}>, roles: list<array{label: string, description: string}>}
+     */
+    public static function brings(array $slugs): array
+    {
+        $manifests = self::scanManifestsBySlug();
+        $brings    = ['permissions' => [], 'roles' => []];
+        foreach ($slugs as $slug) {
+            foreach (array_keys($brings) as $kind) {
+                foreach ((array) ($manifests[$slug][0]['manifest'][$kind] ?? []) as $entry) {
+                    $brings[$kind][] = ['label' => (string) ($entry['label'] ?? ''), 'description' => (string) ($entry['description'] ?? '')];
+                }
+            }
+        }
+
+        return $brings;
+    }
+
     // -- Bundles ----------------------------------------------------------------
 
     /**

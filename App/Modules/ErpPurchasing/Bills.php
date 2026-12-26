@@ -40,7 +40,7 @@ final class Bills
             $data = array_intersect_key(self::lock($db, $id, 'draft'), ['kind' => 1, 'order_id' => 1]) + $data;
         }
         $order    = ($data['order_id'] ?? null) === null ? null : Orders::lock($db, $data['order_id'], 'confirmed');
-        $supplier = Orders::supplier($db, $order['supplier_id'] ?? $data['supplier_id']);
+        $supplier = Orders::supplier($db, $order['supplier_id'] ?? $data['supplier_id'], $order !== null);
         $billDate = Period::checkDate($data['bill_date']);
         $dueOn    = ($data['due_on'] ?? '') ?: $billDate->modify("+{$supplier['payment_terms_days']} days")->format('Y-m-d');
         Period::checkDate($dueOn);
@@ -100,7 +100,7 @@ final class Bills
         if ($bill['order_id'] !== null) {
             Orders::lock($db, $bill['order_id'], 'confirmed');
         }
-        $supplier = Orders::supplier($db, $bill['supplier_id']);
+        $supplier = Orders::supplier($db, $bill['supplier_id'], $bill['order_id'] !== null);
         self::checkReference($db, $supplier['id'], $bill['kind'], $bill['reference']);
         Period::assertOpen($db, $bill['bill_date']);
         $number   = Sequence::next($db, self::SEQUENCE[$bill['kind']], $bill['bill_date']);
@@ -234,7 +234,7 @@ final class Bills
             $links[$i] = $linked['id'] ?? null;
         }
         unset($row);
-        $lines = DocumentLines::resolve($db, 'purchase', $rows);
+        $lines = DocumentLines::resolve($db, 'purchase', $rows, array_keys(array_filter($links)));
         foreach ($lines as $i => &$line) {
             $line['order_line_id'] = $links[$i];
             if ($line['is_stock'] && $links[$i] === null) {

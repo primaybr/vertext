@@ -6,6 +6,10 @@
     "author": "Vertext",
     "category": "Content",
     "requires": { "vertext": ">=0.1.9" },
+    "permissions": {
+        "events.view": { "label": "Events - View", "description": "View events" },
+        "events.manage": { "label": "Events - Manage", "description": "Create and edit events" }
+    },
     "nav_routes": [
         { "label": "Events", "path": "/events", "icon": "pi-calendar" }
     ],

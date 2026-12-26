@@ -6,6 +6,9 @@
     "author":      "Vertext",
     "category":    "SEO",
     "requires":    { "vertext": ">=0.0.1" },
+    "permissions": {
+        "sitemap.settings": { "label": "Sitemap - Settings", "description": "Manage sitemap and robots.txt settings" }
+    },
     "nav": {
         "label":      "Sitemap",
         "icon":       "pi-map",

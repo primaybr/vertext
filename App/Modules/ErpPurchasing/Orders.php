@@ -144,7 +144,8 @@ final class Orders
         $order = self::lock($db, $id, 'confirmed');
         $left  = '0';
         foreach (self::lines($db, $id) as $line) {
-            if ($line['is_stock'] && Money::cmp($line['received_quantity'], $line['billed_quantity']) !== 0) {
+            // Free goods need no bill
+            if ($line['is_stock'] && !Money::isZero($line['net']) && Money::cmp($line['received_quantity'], $line['billed_quantity']) !== 0) {
                 throw new \DomainException("\"{$line['description']}\": " . Money::plain($line['received_quantity']) . ' received and ' . Money::plain($line['billed_quantity']) . ' billed. Both have to be the same before the order can be closed.');
             }
             // Reversals can leave a difference of the smallest coin although the quantities agree
@@ -208,11 +209,12 @@ final class Orders
         return Money::cmp($quantity, $line['quantity']) === 0 ? $line['net'] : Money::toCurrency(Money::div(Money::mul($line['net'], $quantity, 8), $line['quantity'], 8));
     }
 
-    public static function supplier(Connection $db, string $id): array
+    /** @param bool $isOrdered Whether an order was confirmed with them: it can be finished even if they were retired since */
+    public static function supplier(Connection $db, string $id, bool $isOrdered = false): array
     {
-        $supplier = preg_match('/^[a-f0-9\-]{36}$/D', $id) === 1 ? Contacts::lock($db, $id) : throw new \DomainException('Choose a supplier.');
+        $supplier = preg_match('/^[a-f0-9\-]{36}$/D', $id) === 1 ? Contacts::lock($db, $id, $isOrdered) : throw new \DomainException('Choose a supplier.');
 
-        return $supplier['is_supplier'] ? $supplier : throw new \DomainException("\"{$supplier['name']}\" is not a supplier.");
+        return $supplier['is_supplier'] || $isOrdered ? $supplier : throw new \DomainException("\"{$supplier['name']}\" is not a supplier.");
     }
 
     public static function warehouse(Connection $db, string $id): string

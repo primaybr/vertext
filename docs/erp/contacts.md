@@ -77,7 +77,7 @@ Uninstalling deletes all contacts, addresses and activities. Export them first, 
 use App\Modules\ErpContacts\Contacts;
 
 $id      = Contacts::save($db, null, ['name' => 'PT Maju', 'is_customer' => 1]); // inside Tx::run()
-$contact = Contacts::lock($db, $id); // throws when it is missing or in the trash
+$contact = Contacts::lock($db, $id); // throws when it is missing or in the trash; pass true to finish an existing order
 ```
 
 - For a contact select, use `data-ajax-url="{{baseUrl}}/admin/erp/contacts/search"` with `data-searchable`. It

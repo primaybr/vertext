@@ -146,6 +146,34 @@
   font-size: .6875rem;
 }
 
+/* -- Permissions and roles a module or package adds ---------------------- */
+.vtx-brings {
+  font-size: .75rem;
+  color: var(--ps-text-secondary);
+}
+.vtx-brings summary {
+  cursor: pointer;
+}
+.vtx-brings[open] {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.vtx-brings-title {
+  margin: .5rem 0 .25rem;
+  font-weight: 600;
+  color: var(--ps-text-muted);
+}
+.vtx-brings ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+.vtx-brings li {
+  margin-bottom: .25rem;
+}
+.vtx-brings strong {
+  color: var(--ps-text);
+}
+
 /* -- Module cards (a la carte tab) -------------------------------------- */
 .vtx-module-card {
   border: 1px solid var(--ps-border);

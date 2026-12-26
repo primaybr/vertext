@@ -6,6 +6,11 @@
     "author": "Vertext",
     "category": "Communication",
     "requires": { "vertext": ">=0.1.9" },
+    "permissions": {
+        "newsletter.view": { "label": "Newsletter - View", "description": "View subscribers and campaigns" },
+        "newsletter.manage": { "label": "Newsletter - Manage", "description": "Create and send campaigns" },
+        "newsletter.export": { "label": "Newsletter - Export", "description": "Export subscriber list to CSV" }
+    },
     "nav_routes": [],
     "events": {
         "newsletter.subscribed": "Newsletter Subscribed",

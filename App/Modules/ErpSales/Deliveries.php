@@ -63,7 +63,7 @@ final class Deliveries
         ]);
         $entry  = ['date' => $data['date'], 'source_type' => self::SEQUENCE[$kind], 'source_id' => $id, 'kind' => 'entry', 'reference' => $number,
             'source_url' => "/admin/erp/sales/deliveries/{$id}", 'description' => self::KINDS[$kind] . " {$order['number']}, {$order['customer_name']}"];
-        $values = Stock::move($db, $entry, $moves);
+        $values = Stock::move($db, $entry, $moves, true);
         foreach (array_keys($quantities) as $i => $lineId) {
             self::count($db, $lines[$lineId], $isReturn ? "-{$quantities[$lineId]}" : $quantities[$lineId], Money::sub('0', $values[$i]));
             Model::on($db, 'erp_sales_delivery_lines')->save(['delivery_id' => $id, 'order_line_id' => $lineId, 'quantity' => $quantities[$lineId], 'cost' => ltrim($values[$i], '-')]);

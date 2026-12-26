@@ -1,11 +1,26 @@
 {
     "name": "ERP Purchasing",
     "slug": "erp-purchasing",
-    "version": "0.0.3",
+    "version": "0.0.4",
     "description": "Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, and payments, booked into stock and accounting.",
     "author": "Vertext",
     "category": "ERP",
     "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
+    "permissions": {
+        "erp.purchasing.view": { "label": "ERP Purchasing - View", "description": "See purchase orders, receipts, bills and payments" },
+        "erp.purchasing.orders": { "label": "ERP Purchasing - Orders", "description": "Write and confirm purchase orders" },
+        "erp.purchasing.approve": { "label": "ERP Purchasing - Approve", "description": "Approve purchase orders that need it" },
+        "erp.purchasing.receive": { "label": "ERP Purchasing - Receive", "description": "Receive goods and return them" },
+        "erp.purchasing.bills": { "label": "ERP Purchasing - Bills", "description": "Enter, post and reverse supplier bills and credit notes" },
+        "erp.purchasing.pay": { "label": "ERP Purchasing - Pay", "description": "Pay supplier bills and reverse payments" }
+    },
+    "roles": {
+        "erp-purchasing": {
+            "label": "ERP Purchasing",
+            "description": "Suppliers, products and purchase orders",
+            "permissions": ["erp.contacts.view", "erp.contacts.manage", "erp.inventory.view", "erp.inventory.products", "erp.purchasing.view", "erp.purchasing.orders"]
+        }
+    },
     "nav_routes": [],
     "events": { "erp.purchase.confirmed": "ERP Purchase Order Confirmed" },
     "erp_cards": "Cards::all",

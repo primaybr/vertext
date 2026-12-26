@@ -62,7 +62,7 @@ class Module implements ModuleInterface
                 net NUMERIC(19,4) NOT NULL DEFAULT 0, tax NUMERIC(19,4) NOT NULL DEFAULT 0, rounding NUMERIC(19,4) NOT NULL DEFAULT 0, total NUMERIC(19,4) NOT NULL DEFAULT 0, taxes JSONB NOT NULL DEFAULT '[]',
                 customer_name VARCHAR(200) NOT NULL DEFAULT '', customer_address TEXT NOT NULL DEFAULT '', customer_tax_number VARCHAR(40) NOT NULL DEFAULT '',
                 journal_id UUID REFERENCES erp_journals(id) ON DELETE RESTRICT, receivable_line_id UUID REFERENCES erp_journal_lines(id) ON DELETE RESTRICT,
-                reversed_on DATE, reversal_reason VARCHAR(150) NOT NULL DEFAULT '', {$audit}, CHECK ((status = 'draft') = (number IS NULL)))",
+                reversed_on DATE, reversal_reason VARCHAR(150) NOT NULL DEFAULT '', paid_announced_at TIMESTAMP, {$audit}, CHECK ((status = 'draft') = (number IS NULL)))",
             'CREATE INDEX IF NOT EXISTS erp_sales_invoices_order_idx ON erp_sales_invoices (order_id)',
             'CREATE INDEX IF NOT EXISTS erp_sales_invoices_customer_idx ON erp_sales_invoices (customer_id)',
             "CREATE TABLE IF NOT EXISTS erp_sales_invoice_lines (
@@ -98,6 +98,16 @@ class Module implements ModuleInterface
             Sequence::register($db, $code, $name, $pattern, 'year');
         }
         Roles::grant($db, 'erp-sales');
+    }
+
+    public function upgrade(Connection $db, string $fromVersion): void
+    {
+        $db->query('ALTER TABLE erp_sales_invoices ADD COLUMN IF NOT EXISTS paid_announced_at TIMESTAMP');
+        $db->execute();
+        if (version_compare($fromVersion, '0.0.3', '<')) { // paid before the column existed, so this was announced already
+            $db->query("UPDATE erp_sales_invoices i SET paid_announced_at = i.updated_at WHERE i.status = 'posted' AND i.kind = 'invoice' AND " . Invoices::OPEN . ' = 0');
+            $db->execute();
+        }
     }
 
     public function canUninstall(Connection $db): ?string

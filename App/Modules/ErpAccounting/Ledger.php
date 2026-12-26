@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ErpAccounting;
 
 use App\CMS\Auth;
+use App\CMS\Hooks;
 use App\Modules\ErpCore\Company;
 use App\Modules\ErpCore\Money;
 use App\Modules\ErpCore\Period;
@@ -23,6 +24,9 @@ use Core\Model;
 final class Ledger
 {
     public const SEQUENCE = 'journal';
+
+    /** Journals people write themselves. The others belong to a document of a module, which checks its contact on its own. */
+    public const OWN_SOURCES = ['manual', 'cash'];
 
     private const MAX_LINES = 500;
 
@@ -52,7 +56,7 @@ final class Ledger
         if (trim($entry['description']) === '') {
             throw new \DomainException('The description is required.');
         }
-        $lines = self::checkLines($db, $lines, isset($entry['reversal_of']));
+        $lines = self::checkLines($db, $lines, isset($entry['reversal_of']), in_array($entry['source_type'] ?? 'manual', self::OWN_SOURCES, true));
         $data  = [
             'entry_date' => $entry['date'], 'description' => mb_substr($entry['description'], 0, 255), 'reference' => mb_substr($entry['reference'] ?? '', 0, 100),
             'total' => Money::add(...array_column($lines, 'debit')),
@@ -89,7 +93,7 @@ final class Ledger
         if (Money::cmp($debit, $credit) !== 0) {
             throw new \DomainException('Debit and credit differ by ' . Money::withSymbol(ltrim(Money::sub($debit, $credit), '-')) . '.');
         }
-        self::checkLines($db, $lines, $journal['reversal_of'] !== null); // an account may have been deactivated since
+        self::checkLines($db, $lines, $journal['reversal_of'] !== null, in_array($journal['source_type'], self::OWN_SOURCES, true)); // an account may have been deactivated since
 
         Period::assertOpen($db, $journal['entry_date']);
         Company::lockCurrency($db);
@@ -202,6 +206,7 @@ final class Ledger
         Model::on($db, 'erp_settlements')->save([
             'debit_line_id' => $debitLineId, 'credit_line_id' => $creditLineId, 'amount' => $amount, 'settled_on' => max($debit['entry_date'], $credit['entry_date']),
         ]);
+        Tx::afterCommit(static fn() => Hooks::dispatch('erp.items.matched', ['line_ids' => [$debitLineId, $creditLineId]]));
     }
 
     /** Match everything a contact paid with the oldest open items. @return int Number of matches */
@@ -268,9 +273,10 @@ final class Ledger
      * Drop lines without an amount and check the others.
      *
      * @param bool $isReversal A reversal has to work even when an account or contact was retired since
+     * @param bool $isOwn Whether somebody writes it by hand; a document may still name a contact that is in the trash
      * @return list<array{account_id: string, debit: string, credit: string, description: string, contact_id: ?string, due_on: ?string}>
      */
-    private static function checkLines(Connection $db, array $lines, bool $isReversal = false): array
+    private static function checkLines(Connection $db, array $lines, bool $isReversal, bool $isOwn): array
     {
         $checked = [];
         foreach ($lines as $line) {
@@ -297,7 +303,7 @@ final class Ledger
                 Money::cmp($line['debit'], '0') < 0 || Money::cmp($line['credit'], '0') < 0 => 'amounts cannot be negative. Use the other side instead.',
                 !Money::isZero($line['debit']) && !Money::isZero($line['credit']) => 'enter either a debit or a credit.',
                 in_array($account['category'], Accounts::CONTROL, true) && $line['contact_id'] === null => "the account \"{$account['name']}\" needs a contact.",
-                $line['contact_id'] !== null && ($contact === null || ($contact['deleted_at'] !== null && !$isReversal)) => 'this contact no longer exists.',
+                $line['contact_id'] !== null && ($contact === null || ($contact['deleted_at'] !== null && !$isReversal && $isOwn)) => 'this contact no longer exists.',
                 default => null,
             };
             if ($error !== null) {

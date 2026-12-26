@@ -6,6 +6,24 @@
     "author": "Vertext",
     "category": "ERP",
     "requires": { "vertext": ">=0.1.9", "modules": ["erp-core"], "extensions": ["bcmath", "openssl"] },
+    "permissions": {
+        "erp.hr.view": { "label": "ERP HR - View", "description": "See employees, attendance and leave" },
+        "erp.hr.manage": { "label": "ERP HR - Manage", "description": "Add, change and delete employees and contracts" },
+        "erp.hr.private": { "label": "ERP HR - Private data", "description": "See and change national ID, tax number, bank account, address and birth date" },
+        "erp.hr.salary": { "label": "ERP HR - Salary", "description": "See and change salaries" },
+        "erp.hr.attendance": { "label": "ERP HR - Attendance", "description": "Enter and correct attendance" },
+        "erp.hr.leave": { "label": "ERP HR - Leave", "description": "Enter and cancel leave for everyone, and adjust quotas" },
+        "erp.hr.leave_approve": { "label": "ERP HR - Approve leave", "description": "Approve or reject leave" },
+        "erp.hr.self": { "label": "ERP HR - My time", "description": "Clock in and out and ask for leave for oneself" },
+        "erp.hr.settings": { "label": "ERP HR - Setup", "description": "Change departments, working days, holidays and leave types" }
+    },
+    "roles": {
+        "erp-hr": {
+            "label": "ERP HR",
+            "description": "Employees, attendance, leave, and preparing payrolls",
+            "permissions": ["erp.hr.*", "erp.payroll.view", "erp.payroll.manage", "erp.payroll.settings"]
+        }
+    },
     "nav_routes": [],
     "erp_cards": "Cards::all",
     "approvals": { "leave": { "label": "Leave", "permission": "erp.hr.leave_approve", "decided": "Leaves::approvalDecided", "always": true } },

@@ -6,6 +6,12 @@
     "author":      "Vertext",
     "category":    "Media",
     "requires":    { "vertext": ">=0.1.9" },
+    "permissions": {
+        "media.view": { "label": "View Media", "description": "Browse and view media files" },
+        "media.upload": { "label": "Upload Media", "description": "Upload new media files" },
+        "media.edit": { "label": "Edit Media", "description": "Edit media file metadata (alt text, caption)" },
+        "media.delete": { "label": "Delete Media", "description": "Delete media files" }
+    },
     "assets": {
         "admin": {
             "css": ["css/media.css"],

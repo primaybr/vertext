@@ -44,7 +44,7 @@ class OrdersController extends SalesController
         $this->requirePermission('erp.sales.view');
         $order = $this->order($id);
         $lines = Orders::lines((new Model('erp_sales_orders'))->db, $id);
-        $open  = static fn(string $field): bool => array_filter($lines, static fn(array $l): bool => ($field === 'invoiced_quantity' || $l['is_stock']) && Money::cmp($l[$field], $l['quantity']) < 0) !== [];
+        $open  = static fn(string $field): bool => array_filter($lines, static fn(array $l): bool => ($field === 'invoiced_quantity' ? !Money::isZero($l['net']) : $l['is_stock']) && Money::cmp($l[$field], $l['quantity']) < 0) !== [];
 
         $this->adminRender('modules/erp-sales/admin/order', [
             'order' => $order, 'lines' => $lines, 'toDeliver' => $open('delivered_quantity'), 'toInvoice' => $open('invoiced_quantity'),

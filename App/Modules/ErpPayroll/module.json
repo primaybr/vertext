@@ -6,6 +6,14 @@
     "author": "Vertext",
     "category": "ERP",
     "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-accounting", "erp-hr"], "extensions": ["bcmath", "openssl"] },
+    "permissions": {
+        "erp.payroll.view": { "label": "ERP Payroll - View", "description": "See everybody's salary, pay data and payslips" },
+        "erp.payroll.manage": { "label": "ERP Payroll - Prepare", "description": "Change pay data and prepare payrolls" },
+        "erp.payroll.approve": { "label": "ERP Payroll - Approve", "description": "Approve payrolls, which books them, and reverse them" },
+        "erp.payroll.pay": { "label": "ERP Payroll - Pay", "description": "Download the bank transfers, and enter and reverse salary payments" },
+        "erp.payroll.self": { "label": "ERP Payroll - My payslips", "description": "See one's own payslips" },
+        "erp.payroll.settings": { "label": "ERP Payroll - Setup", "description": "Change pay components, social security and tax tables" }
+    },
     "nav_routes": [],
     "erp_cards": "Cards::all",
     "approvals": { "payroll": { "label": "Payroll", "permission": "erp.payroll.approve", "decided": "Runs::approvalDecided", "always": true } },

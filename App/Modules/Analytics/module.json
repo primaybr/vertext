@@ -6,6 +6,10 @@
     "author":      "Vertext",
     "category":    "Analytics",
     "requires":    { "vertext": ">=0.0.1" },
+    "permissions": {
+        "analytics.view": { "label": "View Analytics", "description": "View analytics dashboard and reports" },
+        "analytics.manage": { "label": "Manage Analytics", "description": "Configure analytics settings and clear data" }
+    },
     "nav": {
         "label":      "Analytics",
         "icon":       "pi-chart-bar",

@@ -6,6 +6,10 @@
     "author": "Vertext",
     "category": "Core",
     "requires": { "vertext": ">=0.1.9" },
+    "permissions": {
+        "members.view": { "label": "Members - View", "description": "View site member accounts" },
+        "members.manage": { "label": "Members - Manage", "description": "Suspend, activate, and delete site members" }
+    },
     "assets": {
         "css": ["members-front.css"],
         "admin": { "js": ["members-admin.js"] }

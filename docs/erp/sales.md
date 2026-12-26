@@ -71,6 +71,10 @@ for a payment in parts. Money that is not for an invoice, such as an advance, is
 **Return** on the order puts goods back into stock at the cost they left with. Write a **Credit Note** for them; it is
 matched with the open invoices of the same order. Match any other credit note under **Accounting > Receivables**.
 
+A product or customer that was deactivated or moved to the trash cannot be used for anything new, but what was
+ordered before can still be delivered, returned, invoiced, credited and paid. Goods that were ordered for free need no
+invoice before the order is closed.
+
 Posted documents cannot be changed. **Reverse** takes one back, in stock and in the books. Go backwards: an
 invoice that is paid needs its payment reversed first.
 
@@ -103,7 +107,7 @@ Once a quote, order or invoice has a number, the module refuses to be uninstalle
 |---------------|-----------|
 | `erp.sales.confirmed` | An order is confirmed |
 | `erp.invoice.posted` | An invoice or credit note is posted; `kind` tells which |
-| `erp.invoice.paid` | A payment entered here settles an invoice in full |
+| `erp.invoice.paid` | Nothing is left to pay of an invoice, after a payment, a match in Accounting or a credit note. Once per invoice, even if a payment is reversed and entered again |
 
 Each carries the id, number, date, customer and totals. `Orders`, `Deliveries`, `Invoices` and `Payments` in
 `App\Modules\ErpSales` do all the work inside `Tx::run()`; the controllers only read the forms.

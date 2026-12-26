@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\App\Modules\ErpSuite;
 
 use App\CMS\ModuleInterface;
+use App\CMS\ModuleManager;
 use App\Modules\ErpAccounting\Module as AccountingModule;
 use App\Modules\ErpContacts\Module as ContactsModule;
 use App\Modules\ErpCore\Controllers\Api\ErpApiController;
 use App\Modules\ErpCore\Module as CoreModule;
-use App\Modules\ErpCore\Roles;
 use App\Modules\ErpCore\Setup;
 use App\Modules\ErpCore\Tx;
 use App\Modules\ErpHr\Module as HrModule;
@@ -47,6 +47,12 @@ final class ErpSuiteTest extends DatabaseTestCase
         parent::tearDown();
     }
 
+    /** @return array<string, array> The roles the ERP modules declare in module.json */
+    private function declared(): array
+    {
+        return array_filter(ModuleManager::declaredRoles(), static fn(array $role): bool => str_starts_with($role['module'], 'erp-'));
+    }
+
     public function testBundlesNameEveryModuleTogetherWithWhatItNeeds(): void
     {
         $manifests = [];
@@ -78,11 +84,11 @@ final class ErpSuiteTest extends DatabaseTestCase
         $this->assertSame(['erp-hr', 'erp-manager'], $this->roles());
 
         $this->install('erp-contacts', 'erp-accounting', 'erp-inventory', 'erp-purchasing', 'erp-sales', 'erp-payroll');
-        $this->assertEqualsCanonicalizing(array_keys(Roles::ALL), $this->roles());
+        $this->assertEqualsCanonicalizing(array_keys($this->declared()), $this->roles());
 
         $all = array_column($this->sql("SELECT slug FROM permissions WHERE module LIKE 'erp-%'"), 'slug');
-        foreach (Roles::ALL as $slug => [, , , $wanted]) {
-            $wanted   = [...$wanted, 'dashboard.view', 'erp.view', 'erp.hr.self', 'erp.payroll.self'];
+        foreach ($this->declared() as $slug => $role) {
+            $wanted   = [...$role['permissions'], 'dashboard.view', 'erp.view', 'erp.hr.self', 'erp.payroll.self'];
             $expected = array_filter([...$all, 'dashboard.view'], static fn(string $p): bool => array_filter($wanted, static fn(string $w): bool => fnmatch($w, $p)) !== []);
             $this->assertEqualsCanonicalizing($expected, $this->rights($slug), $slug);
             // A permission that was renamed or misspelt would silently be missing
@@ -123,7 +129,7 @@ final class ErpSuiteTest extends DatabaseTestCase
 
         $this->install(...array_keys($this->modules));
         $this->assertContains('erp.sales.orders', $this->rights('erp-sales'), 'and get their rights back');
-        $this->assertCount(count(Roles::ALL), $this->roles());
+        $this->assertCount(count($this->declared()), $this->roles());
     }
 
     public function testAnOlderCoreGetsTheRolesOnUpgrade(): void

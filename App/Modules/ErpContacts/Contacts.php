@@ -63,10 +63,15 @@ final class Contacts
         return $id;
     }
 
-    /** The contact, locked until the transaction ends. @throws \DomainException When it does not exist or is in the trash */
-    public static function lock(Connection $db, string $id): array
+    /**
+     * The contact, locked until the transaction ends.
+     *
+     * @param  bool $orTrashed Also from the trash, to finish what was agreed with it before
+     * @throws \DomainException When it does not exist
+     */
+    public static function lock(Connection $db, string $id, bool $orTrashed = false): array
     {
-        $db->query('SELECT * FROM erp_contacts WHERE id = :id AND deleted_at IS NULL FOR UPDATE');
+        $db->query('SELECT * FROM erp_contacts WHERE id = :id' . ($orTrashed ? '' : ' AND deleted_at IS NULL') . ' FOR UPDATE');
         $db->arrayBind([':id' => $id]);
 
         return $db->single() ?: throw new \DomainException('This contact no longer exists.');

@@ -6,6 +6,9 @@
     "author":      "Vertext",
     "category":    "Content",
     "requires":    { "vertext": ">=0.0.5" },
+    "permissions": {
+        "search.manage": { "label": "Manage Search", "description": "Access search admin and reindex" }
+    },
     "nav_routes": [
         {"label": "Search", "path": "/search"}
     ],

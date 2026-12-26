@@ -55,6 +55,10 @@ to pay in parts. Money that is not for a bill, such as an advance, is entered un
 note with **Credit Note** when it arrives; it is matched with the open bills of the same order. Match any other credit
 note under **Accounting > Payables**.
 
+A product or supplier that was deactivated or moved to the trash cannot be used for anything new, but what was
+ordered before can still be received, returned, billed and paid. Goods that were ordered for free need no bill before
+the order is closed.
+
 Posted documents cannot be changed. **Reverse** takes one back, in stock and in the books. Go backwards: a bill
 that is paid needs its payment reversed first.
 

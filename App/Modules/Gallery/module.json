@@ -1,11 +1,18 @@
 {
     "name":        "Gallery",
     "slug":        "gallery",
-    "version":     "0.0.6",
+    "version":     "0.0.7",
     "description": "Public-facing photo albums using the Media library as the image source",
     "author":      "Vertext",
     "category":    "Media",
-    "requires":    { "vertext": ">=0.1.9" },
+    "requires":    { "vertext": ">=0.1.9", "modules": ["media"] },
+    "permissions": {
+        "gallery.view": { "label": "View Gallery", "description": "Browse gallery albums" },
+        "gallery.create": { "label": "Create Galleries", "description": "Create new albums" },
+        "gallery.edit": { "label": "Edit Galleries", "description": "Edit album content and images" },
+        "gallery.delete": { "label": "Delete Galleries", "description": "Delete albums" },
+        "gallery.publish": { "label": "Publish Galleries", "description": "Change album status to published" }
+    },
     "assets": {
         "css": ["css/gallery-front.css"],
         "js":  ["js/gallery-front.js"],

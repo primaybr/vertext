@@ -68,7 +68,7 @@ final class Receipts
 
         $entry = ['date' => $data['date'], 'source_type' => self::SEQUENCE[$kind], 'source_id' => $id, 'kind' => 'entry', 'reference' => $number,
             'source_url' => "/admin/erp/purchasing/receipts/{$id}", 'description' => self::KINDS[$kind] . " {$order['number']}, {$order['supplier_name']}"];
-        $moved = Money::add('0', ...Stock::move($db, $entry, $moves));
+        $moved = Money::add('0', ...Stock::move($db, $entry, $moves, true));
         // Returned goods leave at their average cost; the supplier owes what was agreed for them
         $journal = Booking::post($db, $entry, [
             [Accounts::forRole($db, 'inventory'), $moved], [Accounts::forRole($db, 'goods_received'), $isReturn ? $values : Money::sub('0', $values)],

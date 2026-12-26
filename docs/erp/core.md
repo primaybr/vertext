@@ -53,7 +53,8 @@ contain the year or month. How often it restarts is fixed once a number has been
 ## Accounting periods
 
 Documents can be posted only in an open period. Periods close in order, and the last closed one can be
-reopened. Add the next fiscal year before it starts; the overview warns when today is in no period.
+reopened. The next fiscal year is added on its own 60 days before the last one ends, and **Add Fiscal Year** adds
+one earlier. The overview warns when today is in no period.
 
 ## Approvals
 
@@ -109,7 +110,7 @@ $number = Tx::run(function (\Core\Database\Connection $db) use ($id, $date, $pri
 - **`Sequence::register()`** belongs in `install()`. It keeps a pattern the administrator changed.
   `Sequence::remove()` belongs in `uninstall()`, if that deletes the numbered records.
 - **`act()` runs `after`**, an optional callable in the returned array, once everything is saved. Dispatch
-  events there, so nobody hears of a record that was undone.
+  events there, so nobody hears of a record that was undone. Deeper in the code, `Tx::afterCommit()` does the same.
 - **`query('name')`** reads a filter from the address as trimmed text, and `csv()` sends rows as a download
   that is safe to open in a spreadsheet.
 - **`rows(['product_id', 'quantity'])`** reads the rows of a [vtx-lines](../javascript-components.md#vtx-lines)
@@ -126,7 +127,8 @@ $number = Tx::run(function (\Core\Database\Connection $db) use ($id, $date, $pri
 - **Refuse with `\DomainException`.** The message is shown to the user and the transaction is undone.
 
 - **`Roles::grant($db, 'erp-sales')`** at the end of `install()` gives the ready-made roles their share of the
-  module's permissions, as listed in `Roles::ALL`.
+  module's permissions. A module declares its roles, and what each may do in the other ERP modules, under `roles`
+  in its [`module.json`](../module-system.md#modulejson-manifest).
 - **API controllers** extend `App\Modules\ErpCore\Controllers\Api\ErpApiController`. Its `write()` checks the scope,
   refuses unknown fields, runs the work in one transaction, and logs it with the name of the key. Read numbers with
   `number()`, because `Money::parse()` alone expects the company's separators. Put `ErpApiController::ID` in the route.

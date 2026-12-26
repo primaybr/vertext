@@ -10,6 +10,9 @@ use Core\Model;
 /** One user action: everything it writes shares one connection and one transaction. */
 final class Tx
 {
+    /** @var list<callable> */
+    private static array $afterCommit = [];
+
     /**
      * Run $work in a transaction and return its result. Inside, use only the given
      * connection: Model::on($db, 'erp_...'). A thrown exception undoes everything.
@@ -20,7 +23,28 @@ final class Tx
      */
     public static function run(callable $work): mixed
     {
-        return (new Model('erp_company'))->transaction(static fn(Model $orm): mixed => $work($orm->db));
+        [$outer, self::$afterCommit] = [self::$afterCommit, []];
+        try {
+            $result = (new Model('erp_company'))->transaction(static fn(Model $orm): mixed => $work($orm->db));
+            $after  = self::$afterCommit;
+        } finally {
+            self::$afterCommit = $outer;
+        }
+        foreach ($after as $callback) {
+            try {
+                $callback();
+            } catch (\Throwable $e) {
+                error_log('Work after a saved transaction failed: ' . $e->getMessage()); // it is saved, so the user must not see an error
+            }
+        }
+
+        return $result;
+    }
+
+    /** Do something once Tx::run() has saved everything, such as telling other modules. Forgotten when it is undone. */
+    public static function afterCommit(callable $callback): void
+    {
+        self::$afterCommit[] = $callback;
     }
 
     /** Refuse to go on outside a transaction, where a lock would be released at once. */

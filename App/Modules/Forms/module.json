@@ -6,6 +6,12 @@
     "author": "Vertext",
     "category": "Communication",
     "requires": { "vertext": ">=0.1.9" },
+    "permissions": {
+        "forms.view": { "label": "Forms - View", "description": "View forms and submissions" },
+        "forms.manage": { "label": "Forms - Manage", "description": "Create, edit, and delete forms" },
+        "forms.export": { "label": "Forms - Export", "description": "Export submissions to CSV" },
+        "forms.delete_submission": { "label": "Forms - Delete Submission", "description": "Delete individual submissions" }
+    },
     "nav_routes": [],
     "events": { "form.submitted": "Form Submitted" },
     "trash": [

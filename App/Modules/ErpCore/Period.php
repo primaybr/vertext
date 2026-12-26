@@ -10,6 +10,9 @@ use Core\Model;
 /** Accounting periods: the months in which documents may be posted. */
 final class Period
 {
+    /** The next fiscal year is added this long before the last one ends */
+    private const DAYS_AHEAD = 60;
+
     /**
      * Make sure a document dated $date may be posted. The period stays locked until the
      * transaction ends, so nobody can close it between this check and the posting.
@@ -67,6 +70,23 @@ final class Period
                 'starts_on' => $from->format('Y-m-d'), 'ends_on' => $from->format('Y-m-t'), 'status' => 'open',
             ]);
         }
+    }
+
+    /** Scheduled task: add the next fiscal year in time, so that posting does not stop on its first day. */
+    public static function addUpcoming(?string $today = null): void
+    {
+        $until = self::checkDate($today ?? date('Y-m-d'))->modify('+' . self::DAYS_AHEAD . ' days')->format('Y-m-d');
+        Tx::run(static function (Connection $db) use ($until): void {
+            $db->query('SELECT id FROM erp_company FOR UPDATE'); // nobody adds the same year by hand meanwhile
+            $db->execute();
+            do {
+                $last = Model::on($db, 'erp_periods')->orderBy('ends_on', 'DESC')->get(1);
+                if (!$last || $last['ends_on'] > $until) {
+                    return; // before the setup there is no year to follow
+                }
+                self::createYear($db, (int) $last['fiscal_year'] + 1);
+            } while (true);
+        });
     }
 
     /** Close a period. Earlier ones have to be closed first. @return string Its name */

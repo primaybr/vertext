@@ -6,6 +6,10 @@
     "author":      "Vertext",
     "category":    "Integration",
     "requires":    { "vertext": ">=0.1.9" },
+    "permissions": {
+        "webhooks.view": { "label": "View Webhooks", "description": "View webhook endpoints and logs" },
+        "webhooks.manage": { "label": "Manage Webhooks", "description": "Create, edit, and delete webhook endpoints" }
+    },
     "assets": {
         "admin": {
             "css": ["webhooks-admin.css"],

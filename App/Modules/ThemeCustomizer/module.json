@@ -6,6 +6,9 @@
     "author":      "Vertext",
     "category":    "Design",
     "requires":    { "vertext": ">=0.0.5" },
+    "permissions": {
+        "theme-customizer.manage": { "label": "Manage Theme Customizer", "description": "Edit site appearance settings" }
+    },
     "assets": {
         "css": ["tc-front.css"],
         "admin": {

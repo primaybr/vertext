@@ -75,7 +75,7 @@ final class Orders
             throw new \DomainException('This is already an order. Confirm it again instead.');
         }
         self::checkSetup();
-        Tx::advance($db, 'erp_sales_orders', $id, 'draft', 'quoted', ['quote_number' => $order['quote_number'] ?? Sequence::next($db, self::QUOTE_SEQUENCE, $order['order_date'])] + self::snapshot($db, $order['customer_id']));
+        Tx::advance($db, 'erp_sales_orders', $id, 'draft', 'quoted', ['quote_number' => $order['quote_number'] ?? Sequence::next($db, self::QUOTE_SEQUENCE, $order['order_date'])] + self::snapshot($db, Contacts::lock($db, $order['customer_id'])));
     }
 
     public static function decline(Connection $db, string $id): void
@@ -126,7 +126,7 @@ final class Orders
         Company::lockCurrency($db);
         Tx::advance($db, 'erp_sales_orders', $order['id'], $order['status'], 'confirmed', [
             'number' => $order['number'] ?? Sequence::next($db, self::SEQUENCE, $order['order_date']), 'confirmed_at' => date('Y-m-d H:i:s'),
-        ] + self::snapshot($db, $order['customer_id']));
+        ] + self::snapshot($db, Contacts::lock($db, $order['customer_id'])));
     }
 
     /** Tell other modules and webhooks. Call it once everything is saved. */
@@ -184,7 +184,8 @@ final class Orders
     {
         self::lock($db, $id, 'confirmed');
         foreach (self::lines($db, $id) as $line) {
-            if ($line['is_stock'] && Money::cmp($line['delivered_quantity'], $line['invoiced_quantity']) !== 0) {
+            // Free goods need no invoice
+            if ($line['is_stock'] && !Money::isZero($line['net']) && Money::cmp($line['delivered_quantity'], $line['invoiced_quantity']) !== 0) {
                 throw new \DomainException("\"{$line['description']}\": " . Money::plain($line['delivered_quantity']) . ' delivered and ' . Money::plain($line['invoiced_quantity']) . ' invoiced. Both have to be the same before the order can be closed.');
             }
         }
@@ -231,12 +232,16 @@ final class Orders
             ->where('erp_sales_order_lines.order_id', $id)->orderBy('erp_sales_order_lines.position', 'ASC')->get() ?: [], null, 'id');
     }
 
-    /** The customer, locked until the transaction ends. */
-    public static function customer(Connection $db, string $id): array
+    /**
+     * The customer, locked until the transaction ends.
+     *
+     * @param bool $isOrdered Whether an order was confirmed for them: it can be finished even if they were retired since
+     */
+    public static function customer(Connection $db, string $id, bool $isOrdered = false): array
     {
-        $customer = preg_match('/^[a-f0-9\-]{36}$/D', $id) === 1 ? Contacts::lock($db, $id) : throw new \DomainException('Choose a customer.');
+        $customer = preg_match('/^[a-f0-9\-]{36}$/D', $id) === 1 ? Contacts::lock($db, $id, $isOrdered) : throw new \DomainException('Choose a customer.');
 
-        return $customer['is_customer'] ? $customer : throw new \DomainException("\"{$customer['name']}\" is not a customer.");
+        return $customer['is_customer'] || $isOrdered ? $customer : throw new \DomainException("\"{$customer['name']}\" is not a customer.");
     }
 
     public static function warehouse(Connection $db, string $id): string
@@ -247,16 +252,16 @@ final class Orders
     }
 
     /** Name and addresses as they are now, so later changes do not alter the document. */
-    public static function snapshot(Connection $db, string $customerId): array
+    public static function snapshot(Connection $db, array $customer): array
     {
-        $address = static function (string $flag) use ($db, $customerId): ?string {
-            $row = Model::on($db, 'erp_contact_addresses')->where('contact_id', $customerId)->where($flag, 1)->get(1);
+        $address = static function (string $flag) use ($db, $customer): ?string {
+            $row = Model::on($db, 'erp_contact_addresses')->where('contact_id', $customer['id'])->where($flag, 1)->get(1);
 
             return $row ? trim("{$row['address']}\n" . trim("{$row['postal_code']} {$row['city']}")) : null;
         };
         $billing = $address('is_billing') ?? '';
 
-        return ['customer_name' => Contacts::lock($db, $customerId)['name'], 'customer_address' => $billing, 'delivery_address' => $address('is_shipping') ?? $billing];
+        return ['customer_name' => $customer['name'], 'customer_address' => $billing, 'delivery_address' => $address('is_shipping') ?? $billing];
     }
 
     public static function url(string $id): string

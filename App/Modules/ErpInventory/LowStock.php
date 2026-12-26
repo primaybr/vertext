@@ -19,8 +19,8 @@ final class LowStock
         $db->query('UPDATE erp_products p SET low_announced_at = NULL WHERE low_announced_at IS NOT NULL
                     AND NOT EXISTS (SELECT 1 FROM erp_products q LEFT JOIN erp_stock_totals t ON t.product_id = q.id WHERE q.id = p.id AND ' . str_replace('p.', 'q.', Products::LOW) . ')');
         $db->execute();
-        foreach (Products::list($db, 'low', '', '', 1000) as $product) {
-            $claimed = $product['low_announced_at'] === null && $orm->where('id', $product['id'])->whereNull('low_announced_at')->update(['low_announced_at' => date('Y-m-d H:i:s')]) === 1;
+        foreach (Products::list($db, 'low-new', '', '', 1000) as $product) {
+            $claimed = $orm->where('id', $product['id'])->whereNull('low_announced_at')->update(['low_announced_at' => date('Y-m-d H:i:s')]) === 1;
             if ($claimed) {
                 Hooks::dispatch('erp.stock.low', [
                     'id' => $product['id'], 'code' => $product['code'], 'name' => $product['name'], 'unit' => $product['unit'], 'quantity' => $product['quantity'], 'reorder_level' => $product['min_stock'],

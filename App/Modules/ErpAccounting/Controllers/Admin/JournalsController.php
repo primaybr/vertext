@@ -19,7 +19,6 @@ class JournalsController extends ErpController
     private const PER_PAGE = 30;
 
     /** Journals entered here can be reversed here; others are corrected in the document they come from. */
-    private const OWN_SOURCES = ['manual', 'cash'];
 
     private const LINE_FIELDS = ['account_id', 'contact_id', 'note', 'debit', 'credit', 'due_on'];
 
@@ -64,7 +63,7 @@ class JournalsController extends ErpController
             'lines'      => $this->lines($id),
             'reversal'   => Ledger::reversalOf($orm->db, $id),
             'original'   => $journal['reversal_of'] === null ? null : $this->db('erp_journals')->where('id', $journal['reversal_of'])->get(1),
-            'canReverse' => $journal['status'] === 'posted' && $journal['reversal_of'] === null && in_array($journal['source_type'], self::OWN_SOURCES, true),
+            'canReverse' => $journal['status'] === 'posted' && $journal['reversal_of'] === null && in_array($journal['source_type'], Ledger::OWN_SOURCES, true),
         ], $journal['number'] ?? 'Draft journal', 'erp-accounting.dashboard');
     }
 
@@ -121,7 +120,7 @@ class JournalsController extends ErpController
     {
         $this->act('erp.accounting.post', 'erp.journal.reverse', function (Connection $db) use ($id): array {
             $journal = Model::on($db, 'erp_journals')->where('id', $id)->get(1);
-            if ($journal && !in_array($journal['source_type'], self::OWN_SOURCES, true)) {
+            if ($journal && !in_array($journal['source_type'], Ledger::OWN_SOURCES, true)) {
                 throw new \DomainException('This journal belongs to a document. Correct the document instead.');
             }
             $reason   = $this->text('reason', 150);

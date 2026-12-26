@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\ErpCore;
 
+use App\CMS\ModuleManager;
 use Core\Database\Connection;
 
 /**
- * Ready-made roles for the usual jobs in a company.
+ * Ready-made roles for the usual jobs in a company, declared under "roles" in the module.json files.
  *
  * A role appears together with the module it is about, and receives its share of
  * every other ERP module when that is installed. After that it belongs to the
@@ -21,32 +22,14 @@ final class Roles
     /** What everyone in the ERP needs, including the own attendance, leave and payslips. */
     private const EVERYONE = ['dashboard.view', 'erp.view', 'erp.hr.self', 'erp.payroll.self'];
 
-    /** Slug => name, description, the module it comes with, and its permissions, where "*" ends a prefix */
-    public const ALL = [
-        'erp-manager' => ['ERP Manager', 'Everything in the ERP, including settings, approvals and salaries', 'erp-core', ['erp.*']],
-        'erp-sales' => ['ERP Sales', 'Customers, quotes and sales orders', 'erp-sales', [
-            'erp.contacts.view', 'erp.contacts.manage', 'erp.inventory.view', 'erp.sales.view', 'erp.sales.orders',
-        ]],
-        'erp-purchasing' => ['ERP Purchasing', 'Suppliers, products and purchase orders', 'erp-purchasing', [
-            'erp.contacts.view', 'erp.contacts.manage', 'erp.inventory.view', 'erp.inventory.products', 'erp.purchasing.view', 'erp.purchasing.orders',
-        ]],
-        'erp-warehouse' => ['ERP Warehouse', 'Stock, goods receipts and deliveries', 'erp-inventory', [
-            'erp.inventory.view', 'erp.inventory.draft', 'erp.inventory.post', 'erp.purchasing.view', 'erp.purchasing.receive', 'erp.sales.view', 'erp.sales.deliver',
-        ]],
-        'erp-accountant' => ['ERP Accountant', 'Books, periods, invoices, bills and payments', 'erp-accounting', [
-            'erp.periods', 'erp.accounting.*', 'erp.contacts.view', 'erp.contacts.manage', 'erp.inventory.view',
-            'erp.purchasing.view', 'erp.purchasing.bills', 'erp.purchasing.pay', 'erp.sales.view', 'erp.sales.invoices', 'erp.sales.payments',
-        ]],
-        'erp-hr' => ['ERP HR', 'Employees, attendance, leave, and preparing payrolls', 'erp-hr', [
-            'erp.hr.*', 'erp.payroll.view', 'erp.payroll.manage', 'erp.payroll.settings',
-        ]],
-    ];
-
     /** Called by every ERP module at the end of its installation, when its permissions exist. */
     public static function grant(Connection $db, string $module): void
     {
         $known = self::known($db);
-        foreach (self::ALL as $slug => [$name, $description, $comesWith, $permissions]) {
+        foreach (ModuleManager::declaredRoles() as $slug => ['label' => $name, 'description' => $description, 'module' => $comesWith, 'permissions' => $permissions]) {
+            if (!str_starts_with($comesWith, 'erp-')) {
+                continue;
+            }
             $isNew = false;
             if (!isset($known[$slug])) {
                 if ($comesWith !== $module) {

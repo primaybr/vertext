@@ -179,6 +179,7 @@ Theme Manager is a core system module and cannot be disabled or uninstalled.
 - Version badge
 - Description
 - Status badge (Enabled / Disabled / Not Installed)
+- Before installation, the permissions and roles the module adds. Packages list them for all their modules together
 - Action buttons
 
 ### Operations

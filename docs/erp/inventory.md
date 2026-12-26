@@ -100,6 +100,7 @@ $values = Stock::move($db, [
 - A source can move goods once per `kind`. `Stock::reverse()` takes them back at the same values, which fits
   `Ledger::reverse()`.
 - Call `Stock::lock($db, $productIds)` before you read quantities that a decision depends on.
+- Products in the trash are refused. Pass `true` as the last argument of `Stock::move()` to finish an existing order.
 - `DocumentLines::resolve($db, 'purchase' or 'sales', $rows)` checks the typed lines of an order or bill and fills
   in the price and tax of the product. Pass the result to `Totals::calculate()` of ERP Core.
 - `Controllers\Admin\TradeController` and the view `erp-inventory/admin/_lines.php` are the line table that

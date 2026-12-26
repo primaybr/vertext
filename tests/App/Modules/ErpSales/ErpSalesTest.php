@@ -8,6 +8,7 @@ use App\CMS\BackupManager;
 use App\CMS\Hooks;
 use App\Modules\ErpAccounting\Accounts;
 use App\Modules\ErpAccounting\Booking;
+use App\Modules\ErpAccounting\Ledger;
 use App\Modules\ErpAccounting\Module as AccountingModule;
 use App\Modules\ErpAccounting\Reports;
 use App\Modules\ErpContacts\Contacts;
@@ -281,6 +282,114 @@ final class ErpSalesTest extends DatabaseTestCase
         $this->assertSame(['confirmed', 'SO/2026/00002'], [$this->row('erp_sales_orders', $large)['status'], $this->row('erp_sales_orders', $large)['number']]);
     }
 
+    // -- Finishing what was ordered -------------------------------------------------
+
+    public function testAnOpenOrderIsFinishedAfterItsProductAndCustomerWereRetired(): void
+    {
+        $this->stock('4', '400');
+        $order = $this->order([$this->goods('4', '1000')]);
+        (new Model('erp_products'))->where('id', $this->coffee)->update(['is_active' => 0]);
+        $this->deliver($order, '1');
+        $first = $this->invoice($order, '1');
+
+        $this->retire('erp_products', $this->coffee);
+        $this->retire('erp_contacts', $this->customer);
+        $this->deliver($order, '3');
+        $second = $this->invoice($order, '3');
+        $this->pay([$first => '1000', $second => '2000']);
+        $this->deliver($order, '1', 'return');
+        $this->assertSame('Toko Budi', $this->row('erp_sales_invoices', $this->invoice($order, '1', [], 'credit'))['customer_name']);
+        $this->assertBalances(['inventory' => '100', 'cogs' => '300', '3101' => '-400', 'sales' => '-3000', 'cash' => '3000']);
+        $this->change('close', $order);
+    }
+
+    public function testNothingNewIsWrittenForRetiredRecords(): void
+    {
+        $service = ['description' => 'Repair', 'quantity' => '1', 'unit_price' => '100', 'tax_id' => 'none'];
+        $order   = $this->order([$this->goods('1', '100')]);
+        $draft   = $this->draft([$this->goods('1', '100')]);
+        $this->retire('erp_products', $this->coffee);
+        $this->assertRefused('no longer exists or is inactive', fn(Connection $db) => Orders::saveDraft($db, null, $this->header(), [$this->goods('1', '100')]));
+        $this->assertRefused('no longer exists or is inactive', fn(Connection $db) => $this->postNew($db, ['kind' => 'invoice', 'order_id' => $order, 'invoice_date' => '2026-06-10'], [$this->goods('1', '100')]));
+
+        $this->retire('erp_contacts', $this->customer);
+        $this->assertRefused('contact no longer exists', static fn(Connection $db) => Orders::submit($db, $draft, null));
+        $this->assertRefused('contact no longer exists', fn(Connection $db) => $this->postNew($db, ['kind' => 'invoice', 'customer_id' => $this->customer, 'invoice_date' => '2026-06-10'], [$service]));
+        foreach (['manual', 'cash'] as $source) {
+            $this->assertRefused('contact no longer exists', fn(Connection $db) => $this->receiveCash($db, '100', $source));
+        }
+    }
+
+    public function testFreeGoodsNeedNoInvoice(): void
+    {
+        $this->stock('10', '1000');
+        $order = $this->order([$this->goods('2', '0'), $this->goods('1', '500', ['discount' => '100'])]);
+        foreach (Tx::run(static fn(Connection $db): array => Orders::lines($db, $order)) as $line) {
+            Tx::run(fn(Connection $db) => Deliveries::post($db, 'delivery', $order, ['date' => '2026-06-05', 'warehouse_id' => $this->warehouse], [$line['id'] => $line['quantity']]));
+        }
+        $this->change('close', $order);
+        $this->assertSame('closed', $this->row('erp_sales_orders', $order)['status']);
+        $this->assertBalances(['inventory' => '700', 'cogs' => '300', '3101' => '-1000']);
+
+        $paid = $this->order([$this->goods('1', '500')]);
+        $this->deliver($paid, '1');
+        $this->assertRefused('1 delivered and 0 invoiced', static fn(Connection $db) => Orders::close($db, $paid));
+    }
+
+    public function testAPaidInvoiceIsAnnouncedOnceHoweverItWasSettled(): void
+    {
+        $this->useOwnListeners();
+        $heard = [];
+        Hooks::listen('erp.invoice.paid', static function (array $payload) use (&$heard): void {
+            $heard[] = $payload['number'];
+        });
+        $this->stock('10', '1000');
+
+        $order   = $this->order([$this->goods('5', '100')]);
+        $invoice = $this->invoice($order, '1');
+        $this->pay([$invoice => '40']);
+        $this->assertSame([], $heard);
+        $payment = $this->pay([$invoice => '60']);
+        $this->assertSame(['INV/2026/00001'], $heard);
+        Tx::run(static fn(Connection $db) => Payments::reverse($db, $payment, '2026-06-30', 'Bounced'));
+        $this->pay([$invoice => '60']);
+        $this->assertSame(['INV/2026/00001'], $heard, 'Not again when it is paid a second time');
+
+        $this->invoice($order, '2');
+        $this->assertRefused('stop', function (Connection $db): void {
+            $this->receiveCash($db, '200', 'cash');
+            Ledger::settleOldest($db, $this->customer, 'receivable');
+            throw new \DomainException('stop');
+        });
+        $this->assertCount(1, $heard, 'Nothing is announced that was not saved');
+        Tx::run(fn(Connection $db) => $this->receiveCash($db, '200', 'cash'));
+        Tx::run(fn(Connection $db) => Ledger::settleOldest($db, $this->customer, 'receivable'));
+        $this->assertSame(['INV/2026/00001', 'INV/2026/00002'], $heard, 'Matched in Accounting');
+
+        $this->invoice($order, '1');
+        $this->invoice($order, '1', [], 'credit');
+        $this->assertSame(['INV/2026/00001', 'INV/2026/00002', 'INV/2026/00003'], $heard, 'Settled by a credit note, which is not announced itself');
+
+        $wrong = $this->invoice($order, '1');
+        Tx::run(static fn(Connection $db) => Invoices::reverse($db, $wrong, '2026-06-30', 'Wrong'));
+        $this->assertCount(3, $heard, 'A reversed invoice was not paid');
+    }
+
+    public function testAnUpdateDoesNotAnnounceOldInvoicesAgain(): void
+    {
+        $this->useOwnListeners();
+        $order = $this->order([$this->goods('3', '100')]);
+        $paid  = $this->invoice($order, '1');
+        $open  = $this->invoice($order, '1');
+        $this->pay([$paid => '100']);
+        $db = $this->db();
+        $db->query('ALTER TABLE erp_sales_invoices DROP COLUMN paid_announced_at');
+        $db->execute();
+        Tx::run(static fn(Connection $db) => (new Module())->upgrade($db, '0.0.2'));
+        $this->assertNotNull($this->row('erp_sales_invoices', $paid)['paid_announced_at']);
+        $this->assertNull($this->row('erp_sales_invoices', $open)['paid_announced_at']);
+    }
+
     // -- Several at once -----------------------------------------------------------
 
     public function testParallelDeliveriesInvoicesAndPayments(): void
@@ -436,6 +545,25 @@ final class ErpSalesTest extends DatabaseTestCase
     private function payIn(Connection $db, array $amounts): string
     {
         return Payments::post($db, $this->customer, ['date' => '2026-06-20', 'account_id' => $this->account('1102')], $amounts);
+    }
+
+    /** Money from the customer that is not matched with an invoice. */
+    private function receiveCash(Connection $db, string $amount, string $source): string
+    {
+        return Ledger::post($db, ['date' => '2026-06-20', 'description' => 'Cash', 'source_type' => $source], [
+            ['account_id' => $this->account('1102'), 'debit' => $amount], ['account_id' => Accounts::forRole($db, 'receivable'), 'credit' => $amount, 'contact_id' => $this->customer],
+        ]);
+    }
+
+    private function retire(string $table, string $id): void
+    {
+        (new Model($table))->where('id', $id)->update(['deleted_at' => '2026-06-05 10:00:00']);
+    }
+
+    /** Listeners come from module.json of the enabled modules. */
+    private function useOwnListeners(): void
+    {
+        FixtureModule::set(['erp-sales' => json_decode((string) file_get_contents(ROOT . 'App/Modules/ErpSales/module.json'), true)], ['erp-sales' => 'ErpSales']);
     }
 
     private function exposure(): string

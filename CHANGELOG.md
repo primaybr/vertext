@@ -7,6 +7,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Upcoming]
 
+### Added
+
+- **The Module Manager shows which permissions and roles a module or package adds** before you install it.
+- **The next fiscal year is added on its own**, 60 days before the last one ends, so posting no longer stops on its first day.
+
+### Changed
+
+- **The webhook for a paid invoice is sent once per invoice, however it was settled:** by a payment, a match in Accounting, or a credit note. Before, only the payment screen sent it.
+- **Gallery now asks for the Media module** instead of failing with a database error during installation. Media cannot be uninstalled while Gallery needs it.
+
+### Fixed
+
+- **An open order can be finished after its product or its customer was deactivated or moved to the trash.** Delivery, invoice, credit note and payment were refused before, and so were goods receipts, bills and payments for a supplier.
+- **Orders with free goods can be closed.** They waited for an invoice or bill that could not be written.
+- **Low stock warnings no longer stop** when more than 1,000 products are already low.
+
 ## [0.1.9] - 2026-12-26
 
 Run `php vertext migrate up` after updating, apply the pending module updates in Admin > Modules, and add the cron line from `docs/going-to-production.md`.

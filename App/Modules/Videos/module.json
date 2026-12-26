@@ -6,6 +6,13 @@
     "author":      "Vertext",
     "category":    "Media",
     "requires":    { "vertext": ">=0.1.9" },
+    "permissions": {
+        "videos.view": { "label": "View Videos", "description": "Browse video library" },
+        "videos.create": { "label": "Create Videos", "description": "Add new videos" },
+        "videos.edit": { "label": "Edit Videos", "description": "Edit existing videos" },
+        "videos.delete": { "label": "Delete Videos", "description": "Delete videos" },
+        "videos.publish": { "label": "Publish Videos", "description": "Change video status" }
+    },
     "nav_routes": [
         {"label": "Videos", "path": "/videos"}
     ],

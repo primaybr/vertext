@@ -49,6 +49,7 @@ final class Products
         $where = match ($filter) {
             'stock', 'service' => " AND p.is_active AND p.type = '{$filter}'",
             'low'      => ' AND ' . self::LOW,
+            'low-new'  => ' AND ' . self::LOW . ' AND p.low_announced_at IS NULL',
             'inactive' => ' AND NOT p.is_active',
             'active'   => ' AND p.is_active',
             default    => '',

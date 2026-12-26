@@ -26,14 +26,15 @@ final class Stock
      *        One source and kind can move goods once, so a document cannot be processed twice.
      * @param list<array{product_id: string, warehouse_id: string, quantity: string, value?: ?string}> $lines
      *        A negative quantity leaves the warehouse. "value" is what incoming goods cost in total; without it they come in at the average cost.
+     * @param bool $orTrashed Whether products in the trash may move too, to finish an order
      * @return list<string> The value of each line, negative for what left
      * @throws \DomainException The message is meant for the user
      */
-    public static function move(Connection $db, array $entry, array $lines): array
+    public static function move(Connection $db, array $entry, array $lines, bool $orTrashed = false): array
     {
         Tx::require($db);
         Period::assertOpen($db, $entry['date']);
-        $products = self::lock($db, array_column($lines, 'product_id'));
+        $products = self::lock($db, array_column($lines, 'product_id'), !$orTrashed);
 
         $values = [];
         foreach ($lines as $i => $line) {

@@ -6,6 +6,10 @@
     "author":      "Vertext",
     "category":    "Navigation",
     "requires":    { "vertext": ">=0.0.1" },
+    "permissions": {
+        "navigation.view": { "label": "View Navigation", "description": "Access navigation menu management" },
+        "navigation.manage": { "label": "Manage Navigation", "description": "Create, edit, and delete navigation menus and items" }
+    },
     "assets": {
         "admin": {
             "js": ["navigation-admin.js"]
