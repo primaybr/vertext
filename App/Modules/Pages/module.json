@@ -1,7 +1,7 @@
 {
     "name":        "Pages",
     "slug":        "pages",
-    "version":     "0.0.8",
+    "version":     "0.0.9",
     "description": "Static page management - create and publish standalone pages on your site. Front-end rendering now respects a page's lang column: serves the visitor's locale when a translated row exists for that slug, otherwise falls back to any language instead of 404ing. Requires a composite (slug, lang) unique index instead of a slug-only unique constraint, so the same slug can have a row per locale.",
     "author":      "Vertext",
     "category":    "Content",
@@ -19,6 +19,11 @@
     },
     "events": { "page.published": "Page Published", "page.deleted": "Page Deleted" },
     "schedule": [ { "name": "publish-due", "handler": "PageEvents::publishDue", "every_minutes": 1 } ],
+    "media_usage": [
+        { "label": "Page", "table": "pages", "title": "title", "text": ["content"] }
+    ],
+    "search": [ { "type": "page", "table": "pages", "label": "Page", "items": "SearchSource::items" } ],
+    "sitemap": { "label": "Pages", "handler": "SitemapProvider::urls" },
     "trash": [
         { "table": "pages", "label": "Pages", "title": "title", "permission": "pages.delete", "slug": true, "scope": ["lang"], "related": { "content_revisions": "content_id" }, "restored": "PageEvents::restored" }
     ],

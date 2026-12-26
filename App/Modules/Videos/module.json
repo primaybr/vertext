@@ -1,7 +1,7 @@
 {
     "name":        "Videos",
     "slug":        "videos",
-    "version":     "0.0.7",
+    "version":     "0.0.8",
     "description": "YouTube and Vimeo embed management with public video grid",
     "author":      "Vertext",
     "category":    "Media",
@@ -19,6 +19,7 @@
     "trash": [
         { "table": "videos", "label": "Videos", "title": "title", "permission": "videos.delete", "slug": true }
     ],
+    "sitemap": { "label": "Videos", "handler": "SitemapProvider::urls" },
     "nav": {
         "label":      "Videos",
         "icon":       "pi-video",

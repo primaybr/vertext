@@ -11,6 +11,16 @@ namespace App\Modules\Fixture {
         public static array $calls = [];
         public static ?string $failWith = null;
 
+        public static function bar(): string
+        {
+            return '<b>Sale</b>';
+        }
+
+        public static function action(string $baseUrl): string
+        {
+            return '<a href="' . $baseUrl . '/cart">Go</a>';
+        }
+
         public static function handle(array $payload = [], string $event = ''): void
         {
             self::$calls[] = $event === '' ? $payload : [$event, $payload];

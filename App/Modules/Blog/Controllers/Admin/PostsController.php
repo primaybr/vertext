@@ -177,7 +177,7 @@ class PostsController extends BaseController
         $this->syncTags($postId, $tagNames);
 
         Auth::audit('post.create', 'posts', $postId, ['title' => $title, 'status' => $status]);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('posts', [$postId]);
         if ($status === 'published') {
             PostEvents::published(['id' => $postId, 'title' => $title, 'slug' => $slug]);
         }
@@ -318,7 +318,7 @@ class PostsController extends BaseController
         $this->syncTags($id, $tagNames);
 
         Auth::audit('post.update', 'posts', $id, ['status' => $status]);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('posts', [$id]);
         if ($status === 'published' && $existing['status'] !== 'published') {
             PostEvents::published($data + $existing);
         }
@@ -343,7 +343,7 @@ class PostsController extends BaseController
         ]);
 
         Auth::audit('post.delete', 'posts', $id);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('posts', [$id]);
         if ($deleted > 0) {
             PostEvents::deleted($post);
         }
@@ -396,7 +396,7 @@ class PostsController extends BaseController
         };
 
         Auth::audit('posts.bulk', 'posts', '', ['action' => $action, 'count' => count($ids)]);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('posts', $ids);
         foreach ($before as $post) {
             if ($action === 'publish' && $post['status'] !== 'published') {
                 PostEvents::published($post);
@@ -502,7 +502,7 @@ class PostsController extends BaseController
         ]);
 
         Auth::audit('post.revision.restore', 'posts', $id, ['revision' => $revId]);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('posts', [$id]);
         $this->json(['success' => true, 'message' => 'Revision #' . $rev['revision_number'] . ' restored.']);
     }
 

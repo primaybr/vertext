@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\ThemeCustomizer;
 
+use App\CMS\ModuleLoader;
+
 class ThemeCustomizerHelper
 {
     private static ?array $settings = null;
@@ -37,6 +39,9 @@ class ThemeCustomizerHelper
 
     public static function getLogoUrl(): string
     {
+        if (!ModuleLoader::isEnabled('theme-customizer')) {
+            return '';
+        }
         $s = self::load();
         return trim($s['logo_url'] ?? '');
     }
@@ -46,6 +51,9 @@ class ThemeCustomizerHelper
         'subtle'  => null, // theme's own defaults - no override emitted
         'rounded' => ['sm' => '0.625rem', 'md' => '0.875rem'],
     ];
+
+    /** About the lightest surface of the bundled themes in dark mode */
+    private const DARK_PAGE = '#1D2133';
 
     /** Directory (relative to Public/) where generated CSS files are written. */
     private const GENERATED_REL = 'assets/generated/';
@@ -58,14 +66,14 @@ class ThemeCustomizerHelper
     {
         $s = array_merge(self::load(), self::$previewOverrides);
 
-        $primary     = self::sanitizeColor($s['primary_color'] ?? '') ?: '#1E3A5F';
+        $primary     = self::sanitizeColor($s['primary_color'] ?? ''); // empty: the theme's own
         $fontSans    = self::sanitizeFont($s['font_family'] ?? '');
         $cornerStyle = self::sanitizeCornerStyle($s['corner_style'] ?? '');
         $customCss   = $s['custom_css'] ?? '';
 
-        $vars = '';
+        $vars = $dark = '';
         $body = '';
-        if ($primary !== '#1E3A5F') {
+        if ($primary !== '') {
             $hover  = self::darkenHex($primary, 15);
             $light  = self::hexWithAlpha($primary, 0.1);
             $rgb    = self::hexToRgbList($primary);
@@ -75,15 +83,16 @@ class ThemeCustomizerHelper
             $vars  .= "--ps-primary-rgb:{$rgb};";
             // Front-end themes (App/Themes/*) read --clr-* tokens, not --ps-* -
             // bridge them here so the accent picker actually affects the public site.
-            // --clr-accent-fill/-rgb are included too: the theme's own DEFAULT accent
-            // deliberately differs between --clr-accent (flips for dark-mode contrast)
-            // and --clr-accent-fill (stays navy, for fills with white text), but once
-            // an admin picks a custom color it should apply uniformly everywhere -
-            // same reasoning as the light/dark split, just moot once it's a fixed choice.
+            // Like the themes themselves, --clr-accent-fill (behind white text) is the same in
+            // both modes, while --clr-accent (text, lines) gets lighter on a dark page if needed.
             $vars  .= "--clr-accent:{$primary};";
             $vars  .= "--clr-accent-fill:{$primary};";
             $vars  .= "--clr-accent-rgb:{$rgb};";
             $vars  .= "--clr-link:{$primary};";
+            $onDark = self::onDark($primary);
+            if ($onDark !== $primary) {
+                $dark = "--clr-accent:{$onDark};--clr-accent-rgb:" . self::hexToRgbList($onDark) . ";--clr-link:{$onDark};";
+            }
         }
         if ($fontSans !== '') {
             $vars .= "--ps-font-sans:{$fontSans};";
@@ -95,7 +104,11 @@ class ThemeCustomizerHelper
             $vars .= "--radius-sm:{$radiusScale['sm']};--radius-md:{$radiusScale['md']};";
         }
 
-        $out = ($vars !== '' ? ":root{{$vars}}" : '') . $body;
+        // Twice :root, because the dark colours of a theme for "follow the system" are as specific as that
+        $out = ($vars !== '' ? ":root:root{{$vars}}" : '') . $body;
+        if ($dark !== '') {
+            $out .= ":root:root[data-theme=dark]{{$dark}}@media (prefers-color-scheme:dark){:root:root:not([data-theme=light]){{$dark}}}";
+        }
         if (trim($customCss) !== '') {
             $out .= $customCss;
         }
@@ -120,6 +133,9 @@ class ThemeCustomizerHelper
      */
     public static function cssUrl(string $baseUrl): string
     {
+        if (!ModuleLoader::isEnabled('theme-customizer')) {
+            return '';
+        }
         $dir = ROOT . 'Public' . DS . 'assets' . DS . 'generated' . DS;
         if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
             return ''; // Can't write - layout simply omits the <link>; base theme.css still applies.
@@ -143,6 +159,12 @@ class ThemeCustomizerHelper
             return '';
         }
         return rtrim($baseUrl, '/') . '/' . self::GENERATED_REL . 'theme-custom.css?v=' . filemtime($file);
+    }
+
+    /** The next page writes the file again, from what is saved by then. */
+    public static function forgetCustomCssFile(): void
+    {
+        @unlink(ROOT . 'Public' . DS . 'assets' . DS . 'generated' . DS . 'theme-custom.css');
     }
 
     /** Regenerates the live (saved-settings) CSS file. Call after Save. */
@@ -178,6 +200,33 @@ class ThemeCustomizerHelper
         }
         // Strip any characters that could break out of a CSS string context
         return preg_replace('/[^a-zA-Z0-9\s,\'\-]/', '', $val);
+    }
+
+    /** This colour, or the nearest lighter one that can be read as text on a dark page. */
+    public static function onDark(string $hex): string
+    {
+        [$r, $g, $b] = sscanf($hex, '#%2x%2x%2x');
+        for ($white = 0; $white <= 100; $white += 5) {
+            $mixed = vsprintf('#%02X%02X%02X', array_map(static fn(int $part): int => (int) round($part + (255 - $part) * $white / 100), [$r, $g, $b]));
+            if (self::contrast($mixed, self::DARK_PAGE) >= 4.5) {
+                return $mixed;
+            }
+        }
+
+        return '#FFFFFF';
+    }
+
+    /** Contrast of two colours as WCAG defines it, from 1 to 21. */
+    public static function contrast(string $one, string $other): float
+    {
+        $light = static function (string $hex): float {
+            $parts = array_map(static fn(int $part): float => $part / 255 <= 0.04045 ? $part / 255 / 12.92 : (($part / 255 + 0.055) / 1.055) ** 2.4, sscanf($hex, '#%2x%2x%2x'));
+
+            return 0.2126 * $parts[0] + 0.7152 * $parts[1] + 0.0722 * $parts[2];
+        };
+        $values = [$light($one), $light($other)];
+
+        return (max($values) + 0.05) / (min($values) + 0.05);
     }
 
     private static function darkenHex(string $hex, int $amount): string

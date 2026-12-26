@@ -40,17 +40,23 @@ class Module implements ModuleInterface
      * Duck-typed upgrade hook (see ModuleInterface docblock) - v0.0.4 added the
      * landing_blocks_enabled toggle and the theme_landing_blocks table, neither
      * of which existed when this module was first installed on existing sites.
+     * v0.0.6 can use any accent colour with any theme; empty means the theme's own.
      */
     public function upgrade(\Core\Database\Connection $db, string $fromVersion): void
     {
         $this->seedSettings($db);
         LandingBlocksHelper::ensureSchema();
+        if (version_compare($fromVersion, '0.0.6', '<')) {
+            // Until then this navy meant "the colour of the theme", whatever that was
+            \Core\Model::on($db, 'settings')->where('key', 'primary_color')->where('grp', self::GRP)->whereRaw('UPPER(value) = :navy', [':navy' => '#1E3A5F'])->update(['value' => '']);
+        }
+        ThemeCustomizerHelper::forgetCustomCssFile();
     }
 
     private function seedSettings(\Core\Database\Connection $db): void
     {
         $defaults = [
-            ['primary_color',          '#1E3A5F', 'text',     'Primary Accent Color'],
+            ['primary_color',          '',        'text',     'Primary Accent Color'],
             ['font_family',            'system',  'text',     'Font Family'],
             ['corner_style',           'subtle',  'text',     'Corner Style'],
             ['logo_url',               '',        'text',     'Logo URL'],

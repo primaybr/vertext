@@ -6,7 +6,7 @@ namespace App\Modules\Sitemap\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
-use App\CMS\ModuleLoader;
+use App\Modules\Sitemap\Urls;
 
 /**
  * Sitemap / robots.txt settings.
@@ -29,32 +29,9 @@ class SitemapSettingsController extends BaseController
     {
         $this->requirePermission('sitemap.settings');
 
-        $rows = $this->db('settings')
-            ->select('key, value')
-            ->where('grp', self::SETTINGS_GROUP)
-            ->get() ?: [];
-
-        $settings = [];
-        foreach ($rows as $r) {
-            $settings[$r['key']] = $r['value'];
-        }
-
-        $defaults = [
-            'sitemap_include_pages'   => '1',
-            'sitemap_include_blog'    => '1',
-            'sitemap_include_events'  => '1',
-            'sitemap_include_gallery' => '1',
-            'sitemap_include_videos'  => '1',
-            'robots_extra_disallow'   => '',
-        ];
-
-        $settings = array_merge($defaults, $settings);
-
         $this->adminRender('modules/sitemap/admin/settings/index', [
-            'settings'      => $settings,
-            'eventsEnabled' => ModuleLoader::isEnabled('events'),
-            'galleryEnabled'=> ModuleLoader::isEnabled('gallery'),
-            'videosEnabled' => ModuleLoader::isEnabled('videos'),
+            'settings' => Urls::settings(),
+            'sources'  => Urls::sources(),
         ], 'Sitemap Settings', 'sitemap');
     }
 
@@ -63,9 +40,10 @@ class SitemapSettingsController extends BaseController
         $this->requirePermission('sitemap.settings');
         $this->validateCsrf();
 
-        foreach (['sitemap_include_pages', 'sitemap_include_blog', 'sitemap_include_events', 'sitemap_include_gallery', 'sitemap_include_videos'] as $key) {
-            $value = $this->input->post($key, false) ? '1' : '0';
-            $this->upsertSetting($key, $value, 'bool');
+        // Only what the screen shows; a disabled module keeps its setting
+        foreach (array_keys(Urls::sources()) as $slug) {
+            $key = Urls::settingKey($slug);
+            $this->upsertSetting($key, $this->input->post($key, false) ? '1' : '0', 'bool');
         }
 
         $extra = trim($this->input->post('robots_extra_disallow', false) ?? '');

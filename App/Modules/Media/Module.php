@@ -100,6 +100,7 @@ class Module implements ModuleInterface
             "ALTER TABLE media_files ADD COLUMN IF NOT EXISTS thumbnail_path VARCHAR(500)",
             "ALTER TABLE media_files ADD COLUMN IF NOT EXISTS resized BOOLEAN DEFAULT FALSE",
             "ALTER TABLE media_files ADD COLUMN IF NOT EXISTS folder_id UUID",
+            "ALTER TABLE media_files ADD COLUMN IF NOT EXISTS medium_path VARCHAR(500)",
         ] as $alterSql) {
             try {
                 $db->query($alterSql);
@@ -149,6 +150,14 @@ class Module implements ModuleInterface
                 "</FilesMatch>\n"
             );
         }
+    }
+
+    /** v0.1.1: a medium size of every image, made in the background for those already there. */
+    public function upgrade(\Core\Database\Connection $db, string $fromVersion): void
+    {
+        $db->query('ALTER TABLE media_files ADD COLUMN IF NOT EXISTS medium_path VARCHAR(500)');
+        $db->execute();
+        \App\CMS\Jobs::push('media.medium', uniqueKey: 'media.medium', on: $db);
     }
 
     public function uninstall(\Core\Database\Connection $db): void

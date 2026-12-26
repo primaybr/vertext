@@ -22,7 +22,8 @@ Cache hits carry an `X-Vertext-Cache: hit` response header.
 
 Invalidation: creating, updating, or deleting a post or page, saving Settings,
 and any Navigation change flush the whole page cache (`PageCache::flushPages()`).
-Call it from your own module whenever you change publicly rendered data.
+In your own module, call `Publication::changed($table, $ids)` whenever you change public content: it does this and
+keeps the search index up to date.
 
 ## 2. Fragment cache (v0.0.8)
 

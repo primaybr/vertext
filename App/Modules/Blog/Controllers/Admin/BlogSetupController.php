@@ -6,6 +6,7 @@ namespace App\Modules\Blog\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\ModuleManager;
+use App\CMS\Publication;
 
 /**
  * One-time setup wizard for the Blog module.
@@ -107,6 +108,9 @@ class BlogSetupController extends BaseController
         }
 
         ModuleManager::clearRouteCache();
+        if ($rawPath !== $oldPath) {
+            Publication::changed('posts'); // they all have a new address
+        }
 
         $this->flash('success', 'Blog is set up and ready. Welcome!');
         $this->redirect($this->baseUrl . '/admin/blog');

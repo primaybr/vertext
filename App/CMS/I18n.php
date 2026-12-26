@@ -82,11 +82,15 @@ class I18n
      */
     public static function path(string $baseUrl, string $path): string
     {
-        $locale  = self::getLocale();
-        $default = self::getDefaultLocale();
-        $base    = rtrim($baseUrl, '/');
-        $path    = '/' . ltrim($path, '/');
-        return $locale === $default ? $base . $path : $base . '/' . $locale . $path;
+        return self::pathIn(self::getLocale(), $baseUrl, $path);
+    }
+
+    /** The same address in a given language. */
+    public static function pathIn(string $locale, string $baseUrl, string $path): string
+    {
+        $prefix = $locale === self::getDefaultLocale() ? '' : '/' . $locale;
+
+        return rtrim($baseUrl, '/') . $prefix . '/' . ltrim($path, '/');
     }
 
     /** Returns all locale codes found in App/Lang/ directories. */

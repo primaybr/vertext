@@ -59,16 +59,16 @@ class ThemeCustomizerController extends BaseController
         // or ampersand (every font choice except "system" has a quote in its CSS
         // value; any logo URL with a query string has an ampersand; most real CSS has
         // both), which was never providing safety here, just breaking legitimate input.
-        $primaryColor         = trim($this->input->post('primary_color', false) ?? '#1E3A5F');
+        $primaryColor         = $this->input->post('theme_color') ? '' : trim($this->input->post('primary_color', false) ?? '');
         $fontFamily           = trim($this->input->post('font_family', false)   ?? 'system');
         $cornerStyle          = trim($this->input->post('corner_style', false)  ?? 'subtle');
         $logoUrl              = trim($this->input->post('logo_url', false)      ?? '');
         $customCss            = $this->input->post('custom_css', false) ?? '';
         $landingBlocksEnabled = $this->input->post('landing_blocks_enabled') ? '1' : '0';
 
-        // Validate hex color
+        // Validate hex color; empty means the theme's own
         if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $primaryColor)) {
-            $primaryColor = '#1E3A5F';
+            $primaryColor = '';
         }
 
         if (!in_array($cornerStyle, ['sharp', 'subtle', 'rounded'], true)) {
@@ -139,7 +139,7 @@ class ThemeCustomizerController extends BaseController
         $overrides = [];
 
         $primaryColor = $this->input->get('primary_color');
-        if ($primaryColor !== null && preg_match('/^#[0-9A-Fa-f]{6}$/', $primaryColor)) {
+        if ($primaryColor !== null && preg_match('/^(#[0-9A-Fa-f]{6})?$/D', $primaryColor)) {
             $overrides['primary_color'] = $primaryColor;
         }
 

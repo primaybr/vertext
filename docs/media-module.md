@@ -1,12 +1,13 @@
 # Media Module
 
-The Media module (`slug: media`, version 0.0.3) provides a file upload library with automatic image resizing and thumbnail generation, a browsable grid interface, bulk delete, and a reusable media picker modal for use in other modules.
+The Media module (`slug: media`) provides a file upload library with automatic image resizing and thumbnail generation, a browsable grid interface, bulk delete, and a reusable media picker modal for use in other modules.
 
 ## Features
 
 - Drag-and-drop and click-to-upload file uploads
 - **Image resizing on upload** - originals wider than 1920 px are downscaled in-place; `resized` flag stored in DB
 - **400×400 thumbnail generation** - cover-crop thumbnail (`thumb_` prefix) created for every uploaded image; used in grid and picker for fast loading
+- **Medium size for phones and lists** - images wider than 800 px also get an 800 px version (`medium_` prefix); browsers choose between the two through `srcset`
 - **Bulk thumbnail regeneration** - "Regenerate Thumbnails" button processes up to 50 existing files per click; a badge shows how many are missing
 - **Bulk delete** - select multiple files in the grid and delete them in a single confirmed action
 - Grid browser with pagination (24 files per page)
@@ -36,6 +37,7 @@ Go to **Admin → Modules** and click **Install** next to Media. Creates the `me
 | `width` | INTEGER | Image width (null for non-images) |
 | `height` | INTEGER | Image height (null for non-images) |
 | `thumbnail_path` | VARCHAR(500) | Absolute path to 400×400 thumbnail file (null if not yet generated) |
+| `medium_path` | VARCHAR(500) | Medium size, or the original when that is small enough. Null while a background job has not got to it yet |
 | `resized` | BOOLEAN | `true` if original was downscaled on upload |
 | `alt` | TEXT | Alt text |
 | `caption` | TEXT | Caption |
@@ -73,10 +75,11 @@ Select one or more media cards by clicking their checkboxes (shown when you have
 - **Selection count** - shows how many files are selected
 - **Delete Selected** - opens a confirm dialog, then POSTs to `/admin/media/bulk`
 
-Before deleting, the dialog names the posts, pages, albums, events, newsletters and theme settings that still use the
-files. This is a warning, not a block: media files do not go to the trash, so deleting is final.
+Before deleting, the dialog names the posts, pages, albums, events, newsletters, products, categories and theme settings
+that still use the files. A module names its own places under `media_usage` in `module.json`, see
+[Module System](module-system.md#search-sitemap-and-media-usage). This is a warning, not a block: media files do not go to the trash, so deleting is final.
 
-The server deletes the physical file and its thumbnail from disk before removing the database row. Deletion is logged to the audit trail.
+The server deletes the physical file and its other sizes from disk before removing the database row. Deletion is logged to the audit trail.
 
 ## Upload Security
 
@@ -119,6 +122,26 @@ Add a media picker field to any module form:
 ```
 
 The `vtx-media-picker` JS component opens the picker modal, lets the user browse/upload, and on selection sets the hidden input value and updates the preview.
+
+## Sizes and srcset
+
+`App\Modules\Media\Support\Images` creates the sizes and tells you about them. For images you know by address, such as a
+featured image, ask for all of them at once and print the result where there is one:
+
+```php
+$srcsets = ModuleLoader::isEnabled('media') ? Images::srcsets(array_column($items, 'image_url')) : [];
+```
+
+```html
+<img src="<?= htmlspecialchars($item['image_url']) ?>" alt=""
+  <?php if (isset($srcsets[$item['image_url']])): ?>srcset="<?= htmlspecialchars($srcsets[$item['image_url']]) ?>" sizes="(max-width: 740px) 100vw, 740px"<?php endif; ?>>
+```
+
+For rows of `media_files`, `MediaPickerUrlResolver::resolve()` returns `url`, `medium_url` and `thumbnail_url`; a size
+that does not exist has the address of the original.
+
+Images that were there before version 0.1.1 get their medium size from the background job `media.medium`, 20 at a time.
+Applying the module update starts it.
 
 ## Views
 

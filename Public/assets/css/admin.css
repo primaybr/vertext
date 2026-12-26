@@ -1055,6 +1055,8 @@
 /* Token overrides - bg-base anchored to #14171e, scale rises from there:
    bg-base (#14171e) → bg-surface (#1d2133) → bg-subtle (#272d40)   */
 [data-theme=dark] {
+    color-scheme:           dark; /* scrollbars and native controls */
+
     --ps-bg-base:           #14171e;
     --ps-bg-surface:        #191c26;
     --ps-bg-subtle:         #1f2330;

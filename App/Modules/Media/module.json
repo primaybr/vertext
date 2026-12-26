@@ -1,7 +1,7 @@
 {
     "name":        "Media",
     "slug":        "media",
-    "version":     "0.1.0",
+    "version":     "0.1.1",
     "description": "General-purpose media library: image upload, management, and picker for use by other modules",
     "author":      "Vertext",
     "category":    "Media",
@@ -19,6 +19,7 @@
         }
     },
     "events": { "media.uploaded": "Media Uploaded", "media.deleted": "Media Deleted" },
+    "jobs":   { "medium": "Support\\Images::fillMissing" },
     "nav": {
         "label":      "Media",
         "icon":       "pi-image",

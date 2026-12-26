@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Search\Controllers\Front;
 
 use Core\Controller;
+use App\Modules\Search\Indexer;
 use App\Theme\ThemeEngine;
 
 /**
@@ -25,7 +26,8 @@ class SearchController extends Controller
         if (strlen($q) >= 2) {
             $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
 
-            [$visible, $visibleBinds] = \App\Modules\Search\Module::visibleSql((new \Core\Model('search_index'))->db);
+            [$visible, $visibleBinds] = Indexer::visibleSql();
+            $sources                  = Indexer::sources();
 
             $rows = (new \Core\Model('search_index'))
                 ->select('content_type, title, url, body')
@@ -38,9 +40,10 @@ class SearchController extends Controller
             foreach ($rows as $row) {
                 $results[] = [
                     'type'    => $row['content_type'],
+                    'label'   => $sources[$row['content_type']]['label'],
                     'title'   => $row['title'],
                     'url'     => $row['url'],
-                    'excerpt' => $this->highlight(strip_tags($row['body'] ?? ''), $q, 160),
+                    'excerpt' => $this->highlight($row['body'] ?? '', $q, 160),
                 ];
             }
 

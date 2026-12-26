@@ -47,7 +47,11 @@
 }
 
 /* -- Color tokens: dark (explicit toggle) --------------------- */
+/* Scrollbars and native controls follow the visitor's choice */
+[data-theme="light"] { color-scheme: light; }
+
 [data-theme="dark"] {
+  color-scheme: dark;
   --clr-accent:     #60A5FA;
   --clr-accent-rgb: 96, 165, 250;
   --clr-text:    #f1f5f9;
@@ -122,6 +126,16 @@ main {
   padding: 2.5rem 0 4rem;
   min-height: 60vh;
 }
+
+/* Bar above the header, filled by modules (slot "announcement") */
+.site-announcement {
+  padding: .5rem 1rem;
+  background: var(--clr-accent-fill);
+  color: #fff;
+  font-size: .875rem;
+  text-align: center;
+}
+.site-announcement a { color: inherit; text-decoration: underline; }
 
 /* -- Site header --------------------------------------------- */
 .site-header {
@@ -216,6 +230,7 @@ main {
 
 /* -- Header actions (theme toggle + nav toggle) --------------- */
 .header-actions {
+  margin-left: auto; /* on phones the navigation between is hidden */
   display: flex;
   align-items: center;
   gap: .375rem;

@@ -91,7 +91,7 @@ final class Details
      * @param  list<array> $rows    With the column "images"
      * @param  string      $baseUrl Put before the addresses
      * @param  bool        $first   Only the main image, for lists
-     * @return list<array> Each picture has id, url, thumbnail_url and alt
+     * @return list<array> Each picture has id, url, medium_url, thumbnail_url and alt
      */
     public static function withPictures(array $rows, string $baseUrl, bool $first = false): array
     {
@@ -101,7 +101,7 @@ final class Details
             $pictures = [];
             foreach ($wanted[$i] as $id) {
                 if (isset($files[$id])) {
-                    $pictures[] = ['id' => $id, 'alt' => (string) ($files[$id]['alt_text'] ?? '')] + MediaPickerUrlResolver::resolve($baseUrl, $files[$id]['filename'], $files[$id]['thumbnail_path']);
+                    $pictures[] = ['id' => $id, 'alt' => (string) ($files[$id]['alt_text'] ?? '')] + MediaPickerUrlResolver::resolve($baseUrl, $files[$id]['filename'], $files[$id]['thumbnail_path'], $files[$id]['medium_path'] ?? null);
                 }
             }
             $rows[$i]['pictures'] = $first ? array_slice($pictures, 0, 1) : $pictures;
@@ -142,7 +142,7 @@ final class Details
             return [];
         }
         $query = $db === null ? new Model('media_files') : Model::on($db, 'media_files');
-        $rows  = $query->select('id, filename, thumbnail_path, alt_text')->whereIn(['id' => $ids])->whereRaw("mime_type LIKE 'image/%'")->whereNull('deleted_at')->get() ?: [];
+        $rows  = $query->whereIn(['id' => $ids])->whereRaw("mime_type LIKE 'image/%'")->whereNull('deleted_at')->get() ?: [];
 
         return array_column($rows, null, 'id');
     }

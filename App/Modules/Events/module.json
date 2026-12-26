@@ -1,7 +1,7 @@
 {
     "name": "Events",
     "slug": "events",
-    "version": "0.0.8",
+    "version": "0.0.9",
     "description": "Event listings with calendar view and RSVP counter",
     "author": "Vertext",
     "category": "Content",
@@ -18,6 +18,10 @@
     "trash": [
         { "table": "events", "label": "Events", "title": "title", "permission": "events.manage", "slug": true }
     ],
+    "media_usage": [
+        { "label": "Event", "table": "events", "title": "title", "text": ["featured_image", "body"] }
+    ],
+    "sitemap": { "label": "Events", "handler": "SitemapProvider::urls" },
     "nav": {
         "label":      "Events",
         "icon":       "pi-calendar",

@@ -1,14 +1,17 @@
 {
     "name":        "Search",
     "slug":        "search",
-    "version":     "0.0.3",
-    "description": "Full-text search across Pages and Blog posts with a public /search endpoint and admin reindex.",
+    "version":     "0.0.4",
+    "description": "Search at /search across the public content of all enabled modules. The index follows every change on its own.",
     "author":      "Vertext",
     "category":    "Content",
     "requires":    { "vertext": ">=0.0.5" },
     "permissions": {
         "search.manage": { "label": "Manage Search", "description": "Access search admin and reindex" }
     },
+    "listeners": { "content.changed": "Indexer::onChange" },
+    "jobs":      { "rebuild": "Indexer::rebuild" },
+    "schedule":  [ { "name": "rebuild", "handler": "Indexer::rebuild", "every_minutes": 1440 } ],
     "nav_routes": [
         {"label": "Search", "path": "/search"}
     ],

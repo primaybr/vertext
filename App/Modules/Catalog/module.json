@@ -1,7 +1,7 @@
 {
     "name": "Catalog",
     "slug": "catalog",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "description": "Products and services with variants, images, categories, units and prices, with import and export. Other modules build on it: the ERP adds stock, cost and taxes.",
     "author": "Vertext",
     "category": "Commerce",
@@ -15,6 +15,11 @@
     "api_scopes": {
         "catalog.read": { "label": "Read products, variants and categories", "permission": "catalog.view" }
     },
+    "media_usage": [
+        { "label": "Product", "table": "erp_products", "title": "name", "ids": ["images"] },
+        { "label": "Product with variants", "table": "catalog_product_groups", "title": "name", "ids": ["images"] },
+        { "label": "Product category", "table": "erp_product_categories", "title": "name", "id": "image_id" }
+    ],
     "trash": [
         { "table": "erp_products", "label": "Products", "title": "name", "permission": "catalog.manage", "unique": ["code"], "restored": "Products::restored" },
         { "table": "catalog_product_groups", "label": "Products with variants", "title": "name", "permission": "catalog.manage", "unique": ["name"] },

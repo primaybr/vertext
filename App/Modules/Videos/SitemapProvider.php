@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Videos;
 
-use App\Modules\Sitemap\SitemapProvider as SitemapProviderInterface;
 use Core\Model;
 
-class SitemapProvider implements SitemapProviderInterface
+final class SitemapProvider
 {
-    public function getSitemapUrls(string $siteUrl): array
+    public static function urls(string $siteUrl): array
     {
         $urls = [];
 
         $urls[] = [
-            'loc'        => rtrim($siteUrl, '/') . '/videos',
+            'loc'        => $siteUrl . '/videos',
             'changefreq' => 'weekly',
             'priority'   => '0.6',
         ];
@@ -27,7 +26,7 @@ class SitemapProvider implements SitemapProviderInterface
 
         foreach ($videos as $video) {
             $urls[] = [
-                'loc'        => rtrim($siteUrl, '/') . '/videos/' . $video['slug'],
+                'loc'        => $siteUrl . '/videos/' . $video['slug'],
                 'lastmod'    => substr($video['updated_at'] ?? '', 0, 10),
                 'changefreq' => 'monthly',
                 'priority'   => '0.5',

@@ -5,6 +5,9 @@
   <?php if (!empty($canonicalUrl)): ?>
   <link rel="canonical" href="<?php echo htmlspecialchars($canonicalUrl); ?>">
   <?php endif; ?>
+  <?php foreach ($alternates ?? [] as $__locale => $__address): ?>
+  <link rel="alternate" hreflang="<?php echo htmlspecialchars($__locale); ?>" href="<?php echo htmlspecialchars($__address); ?>">
+  <?php endforeach; ?>
   <?php if ($pageImage): ?>
   <meta property="og:image" content="<?php echo htmlspecialchars($pageImage); ?>">
   <?php endif; ?>

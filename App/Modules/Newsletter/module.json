@@ -1,7 +1,7 @@
 {
     "name": "Newsletter",
     "slug": "newsletter",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "description": "Subscriber list management, segments, scheduled campaigns, and open/click tracking",
     "author": "Vertext",
     "category": "Communication",
@@ -19,6 +19,9 @@
     },
     "jobs":     { "send": "CampaignSender::sendBatch" },
     "schedule": [ { "name": "start-due", "handler": "CampaignSender::startDue", "every_minutes": 1 } ],
+    "media_usage": [
+        { "label": "Newsletter", "table": "newsletter_campaigns", "title": "subject", "text": ["body_html"] }
+    ],
     "trash": [
         { "table": "newsletter_campaigns", "label": "Campaigns", "title": "subject", "permission": "newsletter.manage", "related": { "campaign_links": "campaign_id", "newsletter_opens": "campaign_id" } },
         { "table": "newsletter_segments", "label": "Segments", "title": "name", "permission": "newsletter.manage" },

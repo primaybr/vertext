@@ -1,9 +1,10 @@
 {
     "name":        "Clean",
     "slug":        "clean",
-    "version":     "0.0.6",
+    "version":     "0.0.7",
     "description": "High-contrast, typographic theme with generous whitespace",
     "author":      "Vertext",
+    "accent":      "#1D4ED8",
     "assets": {
         "css": ["css/theme.css"],
         "js":  ["js/theme.js"]

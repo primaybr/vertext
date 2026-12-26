@@ -81,9 +81,21 @@ final class Publication
             ->where('id', $row['id'])->where('status', 'scheduled')->update(['status' => 'published']) === 1));
 
         if ($released !== []) {
-            PageCache::flushPages();
+            self::changed($table, array_column($released, 'id'));
         }
 
         return $released;
+    }
+
+    /**
+     * Call this after public content was created, changed, trashed or restored. It clears the cached pages and
+     * sends the event "content.changed", so that the search index and others can follow.
+     *
+     * @param list<string> $ids Rows of $table; empty when it can be any, such as after a change of all addresses
+     */
+    public static function changed(string $table, array $ids = []): void
+    {
+        PageCache::flushPages();
+        Hooks::dispatch('content.changed', ['table' => $table, 'ids' => array_values($ids)]);
     }
 }

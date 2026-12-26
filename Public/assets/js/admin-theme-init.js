@@ -21,6 +21,8 @@
                 }
             }
         }
+        // Nothing chosen yet: follow the system, without storing it as a choice
+        if (!t && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
         if (t) document.documentElement.setAttribute('data-theme', t);
     } catch (e) {}
 })();

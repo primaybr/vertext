@@ -73,6 +73,7 @@ class PageController extends Controller
                 'baseUrl'          => $this->baseUrl,
                 'page_title'       => !empty($page['meta_title']) ? $page['meta_title'] : $page['title'],
                 'page_description' => $page['meta_description'] ?? $page['excerpt'] ?? '',
+                'page_lang'        => $page['lang'] ?? '',
             ]);
         });
     }

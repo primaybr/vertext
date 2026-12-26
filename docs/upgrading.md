@@ -46,6 +46,12 @@ are git-pull-based, and always require running pending migrations.
   and units with everything in them. The ready-made ERP roles receive its permissions.
 - A role you made yourself keeps seeing products. To edit them it now needs `catalog.manage`, which the update gives to
   roles that had `erp.inventory.products`. Units need it too, instead of `erp.settings`.
+- The Media update creates a medium size of every existing image in the background, 20 at a time. Without
+  [cron](going-to-production.md#4-cron) this happens in small portions while someone uses the admin.
+- If you wrote a theme, print the two slots for modules, use `$lang` for `<html lang>`, and remove your own hreflang links:
+  `seo-meta.php` prints them now. See [Theme System](theme-system.md#slots-for-modules).
+- If you wrote a module with public content, replace `PageCache::flushPages()` by `Publication::changed($table, $ids)`. The
+  interface `App\Modules\Sitemap\SitemapProvider` is gone, see [Sitemap Module](sitemap-module.md#adding-addresses-from-a-module).
 
 ### Upgrading to 0.1.9
 

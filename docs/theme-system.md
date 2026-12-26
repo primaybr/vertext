@@ -7,7 +7,10 @@ Vertext's public-facing pages are rendered through a **ThemeEngine** (`App\Theme
 1. A front-end controller calls `ThemeEngine::render('modules/blog/front/index', $data)`.
 2. ThemeEngine renders the view file into a string (`$content`).
 3. It then loads the active theme's `layout.php`, injects `$content` into it, and outputs the full page.
-4. On first request, theme assets (css/, js/) are automatically deployed from `App/Themes/{name}/` to `Public/themes/{name}/`.
+4. Theme assets (css/, js/) are deployed from `App/Themes/{name}/` to `Public/themes/{name}/` when they are missing or older than their source.
+
+A theme can replace the view of any module: `App/Themes/{name}/views/modules/blog/front/post.php` is used instead of the
+Blog module's own `front/post.php`, with the same variables. After updating a module, compare your copy with its view.
 
 ## Bundled Themes
 
@@ -136,6 +139,9 @@ ThemeEngine::deploy(string $theme = ''): bool
 
 // Discover all available themes (reads App/Themes/*/theme.json)
 ThemeEngine::discover(): array
+
+// What enabled modules put into a place of the layout: 'announcement' or 'header_actions'
+ThemeEngine::slot(string $name, string $baseUrl): string
 ```
 
 ## Module Front-End Assets
@@ -155,6 +161,26 @@ with the equivalent `<script src>` loop before `</body>`. A custom theme's `layo
 include both loops (after its own `theme.css`/`theme.js`) so installed modules' front-end styling
 and behavior actually reach the public site.
 
+## Slots for Modules
+
+Modules can add an announcement bar above the header and actions inside it, such as a button. They declare it in
+`module.json`:
+
+```json
+"layout": { "announcement": "Banner::html", "header_actions": "Cart::button" }
+```
+
+The handler receives the base URL and returns safe HTML, or `''` for nothing. One that fails is written to the PHP error
+log and left out. All four bundled themes print both slots; a custom `layout.php` should do the same:
+
+```php
+<?php if (($bar = \App\Theme\ThemeEngine::slot('announcement', $baseUrl)) !== ''): ?>
+<div class="site-announcement"><?php echo $bar; ?></div>
+<?php endif; ?>
+```
+
+Pages are cached for all visitors, so a handler must not return anything that belongs to one of them.
+
 ## Variables Available in layout.php
 
 | Variable | Source | Description |
@@ -165,7 +191,9 @@ and behavior actually reach the public site.
 | `$pageTitle` | `$data['page_title']` | Page `<title>` and og:title |
 | `$pageDesc` | `$data['page_description']` | Meta description |
 | `$pageImage` | `$data['page_image']` | og:image URL |
-| `$canonicalUrl` | Computed | Current request's clean URL (query string stripped), prefers the `site_url` setting over the detected host |
+| `$lang` | `$data['page_lang']` | Language of the content for `<html lang>`; without `page_lang`, the language of the visitor |
+| `$canonicalUrl` | Computed | Clean address of the request with the prefix of `$lang` and without the query string, prefers the `site_url` setting over the detected host |
+| `$alternates` | Computed | Address per language for hreflang links; empty when there is only one language |
 | `$siteName` | DB settings | `site_name` from general settings |
 | `$siteDesc` | DB settings | `site_description` from general settings |
 | `$site` | DB settings | Full `grp='general'` settings array |
@@ -208,9 +236,12 @@ The view file lives at `App/Modules/MyModule/Views/front/index.php` (source) and
     "slug": "my-theme",
     "version": "1.0.0",
     "description": "Custom theme for My Site",
-    "author": "Your Name"
+    "author": "Your Name",
+    "accent": "#2F4538"
 }
 ```
+
+`accent` is the colour the Theme Customizer shows while the site uses the colour of the theme.
 
 **2.** Create `App/Themes/my-theme/layout.php`. Include the shared `seo-meta.php` partial (title,
 meta description, canonical URL, og:*/twitter:* tags - all computed for you) and the FOUC-prevention
@@ -219,7 +250,7 @@ modules' front-end CSS/JS actually reach the page:
 
 ```html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= htmlspecialchars($lang) ?>">
 <head>
   <meta charset="UTF-8">
   <?php include ROOT . 'App' . DS . 'Views' . DS . '_shared' . DS . 'seo-meta.php'; ?>
@@ -250,7 +281,7 @@ be inline styles under the front-end CSP.
 
 ## Switching Themes
 
-Go to **Admin → Themes**. Each discovered theme appears as a card. Click **Activate** to switch the active theme immediately; `ThemeEngine::deploy()` runs automatically to copy assets to `Public/themes/`.
+Go to **Admin > Themes**. Each discovered theme appears as a card. Click **Activate** to switch the active theme immediately; `ThemeEngine::deploy()` runs automatically to copy assets to `Public/themes/`, and cached pages are cleared.
 
 The active theme is stored in the `settings` table under key `active_theme`.
 
@@ -300,6 +331,10 @@ The Theme Customizer module's accent color and font settings drive **both** syst
 surface that reads them) *and* `--clr-accent`/`--clr-link`/`body{font-family}` overrides (for the
 active front-end theme) from the same saved settings, so the color picker actually changes the
 public site.
+
+An empty accent means the theme's own colour. A chosen one applies in light and dark mode. Where it would be too dark
+to read on a dark page, text and lines use the nearest lighter shade (at least 4.5:1), while buttons keep the colour
+itself. Nothing of the customizer is applied while its module is disabled.
 
 This CSS is written to a real file and linked (`<link rel="stylesheet">`), not echoed as an inline
 `<style>` block - the site's CSP sends `style-src 'self'` with no `unsafe-inline`, and browsers

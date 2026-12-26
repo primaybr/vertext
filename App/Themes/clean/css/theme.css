@@ -7,6 +7,7 @@
   --clr-border:  #d4d4d4;
   --clr-surface: #f7f7f7;
   --clr-bg:      #ffffff;
+  --clr-accent-fill: #1d4ed8;
   --clr-link:    #1d4ed8;
   --clr-rule:    #0f0f0f;
   --radius-sm:   4px;
@@ -41,7 +42,11 @@
 }
 
 /* -- Color tokens: dark (explicit toggle) --------------------- */
+/* Scrollbars and native controls follow the visitor's choice */
+[data-theme="light"] { color-scheme: light; }
+
 [data-theme="dark"] {
+  color-scheme: dark;
   --clr-accent:  #93c5fd;
   --clr-text:    #f0f0f0;
   --clr-muted:   #9a9a9a;
@@ -115,6 +120,16 @@ main {
   padding: 3rem 0 5rem;
   min-height: 60vh;
 }
+
+/* Bar above the header, filled by modules (slot "announcement") */
+.site-announcement {
+  padding: .5rem 1rem;
+  background: var(--clr-accent-fill);
+  color: #fff;
+  font-size: .875rem;
+  text-align: center;
+}
+.site-announcement a { color: inherit; text-decoration: underline; }
 
 /* -- Site header --------------------------------------------- */
 .site-header {
@@ -224,6 +239,7 @@ main {
 
 /* -- Header actions (theme toggle + nav toggle) --------------- */
 .header-actions {
+  margin-left: auto; /* on phones the navigation between is hidden */
   display: flex;
   align-items: center;
   gap: .375rem;

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\App\CMS;
 
 use App\CMS\Publication;
+use App\Modules\Search\Indexer;
 use App\Modules\Search\Module as Search;
 use Core\Database\Connection;
 use Core\Model;
 use Tests\App\Support\DatabaseTestCase;
+use Tests\App\Support\FixtureModule;
 
 /** What visitors may see, in a site timezone that differs from the database's UTC. */
 final class PublicationTest extends DatabaseTestCase
@@ -42,6 +44,7 @@ final class PublicationTest extends DatabaseTestCase
     protected function tearDown(): void
     {
         date_default_timezone_set($this->timezone);
+        \App\CMS\ModuleLoader::refresh();
         parent::tearDown();
     }
 
@@ -57,10 +60,8 @@ final class PublicationTest extends DatabaseTestCase
 
     public function testSearchFindsOnlyLiveContentAndForgetsDeletedRows(): void
     {
-        $this->dropPages();
-        $search = new Search();
-        $search->install($this->db); // the Pages module is not installed
-        $search->reindex($this->db);
+        $this->installSearch('Blog'); // the Pages module is not installed
+        Indexer::rebuild();
         $this->assertSame(['expires-later', 'live', 'scheduled-due'], $this->searchResults());
 
         // Withdrawn after indexing: gone at once, without a reindex
@@ -69,21 +70,15 @@ final class PublicationTest extends DatabaseTestCase
 
         // A reindex drops rows whose content no longer exists
         (new Model('posts'))->where('slug', 'expires-later')->delete();
-        $search->reindex($this->db);
+        Indexer::rebuild();
         $this->assertSame(0, (int) (new Model('search_index'))->withoutTimestamps()->where('title', 'Needle expires-later')->totalRows());
     }
 
     public function testSearchInstallsWithoutAnyContentModule(): void
     {
-        $this->dropPages();
-        $this->exec('ALTER TABLE posts RENAME TO posts_hidden');
-        try {
-            (new Search())->install($this->db);
-            [$visible] = Search::visibleSql($this->db);
-            $this->assertSame('(1 = 0)', $visible);
-        } finally {
-            $this->exec('ALTER TABLE posts_hidden RENAME TO posts');
-        }
+        $this->installSearch();
+        Indexer::rebuild();
+        $this->assertSame('(1 = 0)', Indexer::visibleSql()[0]);
     }
 
     public function testSearchUrlsStayValidWhenTheBlogIsTheHomepage(): void
@@ -91,9 +86,8 @@ final class PublicationTest extends DatabaseTestCase
         (new Model('settings'))->where('key', 'blog_base_path')->delete();
         (new Model('settings'))->save(['key' => 'blog_base_path', 'value' => '', 'grp' => 'blog']);
         try {
-            $search = new Search();
-            $search->install($this->db);
-            $search->reindex($this->db);
+            $this->installSearch('Blog');
+            Indexer::rebuild();
             $row = (new Model('search_index'))->withoutTimestamps()->where('title', 'Needle live')->get(1);
             $this->assertSame('/live', $row['url']);
         } finally {
@@ -103,7 +97,7 @@ final class PublicationTest extends DatabaseTestCase
 
     private function searchResults(): array
     {
-        [$sql, $binds] = Search::visibleSql($this->db);
+        [$sql, $binds] = Indexer::visibleSql();
         $rows = (new Model('search_index'))->select('title')
             ->whereRaw('title ILIKE :q', [':q' => '%needle%'])->whereRaw($sql, $binds)->get() ?: [];
 
@@ -118,15 +112,10 @@ final class PublicationTest extends DatabaseTestCase
         return $slugs;
     }
 
-    private function dropPages(): void
+    private function installSearch(string ...$others): void
     {
-        $this->exec('DROP TABLE IF EXISTS pages CASCADE');
-    }
-
-    private function exec(string $sql): void
-    {
-        $this->db->query($sql);
-        $this->db->execute();
+        (new Search())->install($this->db);
+        FixtureModule::load('Search', ...$others);
     }
 
     public function testScheduledPostsArePublishedOnceTheirTimeHasCome(): void

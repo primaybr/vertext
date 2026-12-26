@@ -15,6 +15,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Categories inside categories**, with an image, an order of your own and a name for web addresses. Filtering by a category includes those below it.
 - **Import and export of products as CSV**, with variants and categories. A file with a mistake changes nothing and names the rows to correct.
 - **An API to read the catalogue**, with the new scope `catalog.read`, and an event for webhooks when products change. See `docs/api.md`.
+- **Announcement bar and header actions.** Modules can add both to every theme, without a change to the theme.
+- **Themes can replace the view of any module**, so a design no longer needs changes in the module itself. See `docs/theme-system.md`.
+- **A medium size of every image**, 800 pixels wide. Blog pages offer it to phones, and the catalogue API sends its address. Existing images get theirs in the background after the Media update.
+- **Search, sitemap and media library work with any module** that names its content in `module.json`. See `docs/module-system.md`.
 - **A currency setting** under Admin > Settings. The company profile decides instead while ERP Core is installed.
 - **A "To complete" list in ERP Inventory** for products that were entered without the ERP and have no purchase price yet.
 - **The Module Manager shows which permissions and roles a module or package adds** before you install it.
@@ -26,12 +30,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Editing products, categories and units needs the permission `catalog.manage`.** Roles that could edit products receive it. `erp.inventory.products` is now for the purchase price, taxes and reorder level, and `erp.settings` no longer covers units.
 - **Updating a module also installs the modules it newly requires.**
 - **The webhook for a paid invoice is sent once per invoice, however it was settled:** by a payment, a match in Accounting, or a credit note. Before, only the payment screen sent it.
+- **The search index follows your content.** Publishing, editing, deleting and restoring update it at once, so "Reindex Now" is only needed after changes made directly in the database.
+- **The sitemap settings show every enabled module with public content**, and a disabled module keeps its setting.
+- **The Theme Customizer can leave the accent colour to the theme.** Sites that never chose one stay as they are.
 - **Gallery now asks for the Media module** instead of failing with a database error during installation. Media cannot be uninstalled while Gallery needs it.
 
 ### Fixed
 
 - **An open order can be finished after its product or its customer was deactivated or moved to the trash.** Delivery, invoice, credit note and payment were refused before, and so were goods receipts, bills and payments for a supplier.
 - **Orders with free goods can be closed.** They waited for an invoice or bill that could not be written.
+- **A new theme shows at once to all visitors.** Cached pages kept the old one for up to ten minutes.
+- **Pages in a second language tell search engines the right address and language.** The canonical link left out the language and `<html lang>` was always English. Search results and the sitemap use the same addresses.
+- **Your accent colour also applies when the visitor's system is in dark mode**, in a shade that can be read there. The navy of the default theme can now be chosen for the other themes too.
+- **Colours, fonts and logo of the Theme Customizer disappear when the module is disabled.**
+- **Transparent WebP images keep their transparency** in thumbnails. They got a black background.
+- **Deleting an image warns about products and categories that use it.**
+- **The admin follows a dark system from the first visit**, with matching scrollbars, and the first click on the theme button works.
+- **Header buttons are back on the right on phones**, in all themes.
 - **Low stock warnings no longer stop** when more than 1,000 products are already low.
 
 ## [0.1.9] - 2026-12-26

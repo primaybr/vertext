@@ -36,7 +36,7 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 - **Theme Customizer module** - accent color, font family, logo, and freeform custom CSS overrides injected into all theme layouts
 - **Media module** - file upload with image resizing + thumbnail generation; grid browser; bulk delete; reusable picker modal
 - **Pages module** - static page CRUD with front-end rendering via ThemeEngine; scheduled/expired publishing; content revisions
-- **Sitemap module** - automatic `/sitemap.xml` from published pages and blog posts; extensible via `SitemapProvider` interface
+- **Sitemap module** - automatic `/sitemap.xml` and `/robots.txt`; every module can add its own addresses
 - **Webhooks module** - outgoing webhooks with HMAC-SHA256 signed payloads and automatic retries; admin UI for endpoint management and delivery logs
 - **Background jobs and scheduler** - `php vertext schedule:run` from cron, with a status page in the admin
 - **Gallery module** - photo albums backed by Media library; drag-to-reorder; CSS lightbox
@@ -140,23 +140,23 @@ Install a module: **Admin → Module Manager → Install**
 
 | Module | Version | Category | Description |
 | ------ | ------- | -------- | ----------- |
-| Blog | 0.1.5 | Content | Posts, categories, tags, threaded comments, post series with prev/next nav, related posts, reading list (localStorage), dynamic URL routing, RSS feed, scheduled/expired publishing, content revisions |
-| Pages | 0.0.8 | Content | Static page CRUD, page templates (default/full-width/sidebar/landing), custom fields, scheduled/expired publishing, content revisions |
-| Media | 0.1.0 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails, bulk move/delete |
-| Gallery | 0.0.7 | Media | Photo albums with lightbox, backed by Media library |
-| Videos | 0.0.7 | Media | YouTube/Vimeo embed management with poster thumbnails |
+| Blog | 0.1.6 | Content | Posts, categories, tags, threaded comments, post series with prev/next nav, related posts, reading list (localStorage), dynamic URL routing, RSS feed, scheduled/expired publishing, content revisions |
+| Pages | 0.0.9 | Content | Static page CRUD, page templates (default/full-width/sidebar/landing), custom fields, scheduled/expired publishing, content revisions |
+| Media | 0.1.1 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails and a medium size, bulk move/delete |
+| Gallery | 0.0.8 | Media | Photo albums with lightbox, backed by Media library |
+| Videos | 0.0.8 | Media | YouTube/Vimeo embed management with poster thumbnails |
 | Contact | 0.0.7 | Communication | Public contact form with admin inbox and email notifications |
 | Navigation | 0.0.4 | Navigation | Front-end menu builder; Module Route type; auto-registration of module nav routes on install |
 | Analytics | 0.0.7 | Analytics | Privacy-friendly page-view tracking; unique visitors; device breakdown; date range filter; search term tracking; CSV + JSON export |
-| Search | 0.0.3 | Content | Full-text search across pages and posts; `GET /search`; admin reindex button |
-| Theme Customizer | 0.0.5 | Design | Accent color, font, logo, and custom CSS overrides for the public theme |
-| Sitemap | 0.0.4 | SEO | Automatic `/sitemap.xml` from published pages and blog posts |
+| Search | 0.0.4 | Content | Search at `/search` across the content of all enabled modules; the index follows every change |
+| Theme Customizer | 0.0.6 | Design | Accent color, font, logo, and custom CSS overrides for the public theme |
+| Sitemap | 0.0.5 | SEO | Automatic `/sitemap.xml` from the public content of all enabled modules |
 | Webhooks | 0.0.5 | Integration | Outgoing webhooks with HMAC-SHA256 signing and delivery logs |
 | Forms | 0.1.0 | Communication | Form builder with conditional logic, multi-step pages, file uploads, email notifications, anti-spam (honeypot/math/reCAPTCHA v3), shortcode embed, CSV export |
-| Newsletter | 0.0.7 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
-| Events | 0.0.8 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
+| Newsletter | 0.0.8 | Communication | Subscribers, segments, scheduled campaigns, open/click tracking, welcome email, signup shortcode, CSV import/export |
+| Events | 0.0.9 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
-| Catalog | 0.0.2 | Commerce | Products and services with variants, images and specifications, category tree, units, CSV import and export, read API; used by the ERP and usable without it |
+| Catalog | 0.0.3 | Commerce | Products and services with variants, images and specifications, category tree, units, CSV import and export, read API; used by the ERP and usable without it |
 | ERP Core | 0.1.1 | ERP | Company profile and currency, taxes with dated rates, gapless document numbers, accounting periods, approvals; Indonesia preset |
 | ERP Contacts | 0.0.5 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
 | ERP Accounting | 0.0.6 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
@@ -194,7 +194,7 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [Blog Module](docs/blog-module.md) | Posts, categories, tags, comments, RSS feed |
 | [Media Module](docs/media-module.md) | Upload, image resizing, thumbnails, bulk delete, picker modal |
 | [Analytics Module](docs/analytics-module.md) | Page-view tracking, date range filter, period comparison, CSV export |
-| [Sitemap Module](docs/sitemap-module.md) | Auto XML sitemap, SitemapProvider interface |
+| [Sitemap Module](docs/sitemap-module.md) | Auto XML sitemap, adding addresses from a module |
 | [Webhooks Module](docs/webhooks-module.md) | Outgoing webhooks, HMAC signing, delivery logs |
 | [Pages Module](docs/pages-module.md) | Static page CRUD and public rendering |
 | [Gallery Module](docs/gallery-module.md) | Photo albums, lightbox, drag-to-reorder |
@@ -234,7 +234,7 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [examples/sending-mail.php](examples/sending-mail.php) | Sending email with Mailer and MailTemplate |
 | [examples/using-themes.php](examples/using-themes.php) | ThemeEngine, dark/light mode, custom theme layout |
 | [examples/dispatching-webhooks.php](examples/dispatching-webhooks.php) | Dispatching webhook events from a module controller |
-| [examples/sitemap-provider.php](examples/sitemap-provider.php) | Implementing SitemapProvider to contribute URLs to /sitemap.xml |
+| [examples/sitemap-provider.php](examples/sitemap-provider.php) | Adding the addresses of a module to /sitemap.xml |
 
 ---
 

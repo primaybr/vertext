@@ -6,6 +6,7 @@ namespace App\Modules\Search\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\Modules\Search\Indexer;
 
 /**
  * Search admin - index stats + reindex trigger.
@@ -41,6 +42,7 @@ class SearchAdminController extends BaseController
         $this->adminRender('modules/search/admin/search/index', [
             'total'       => $total,
             'counts'      => $counts,
+            'sources'     => Indexer::sources(),
             'lastIndexed' => $lastIndexed['last_at'] ?? null,
         ], 'Search', 'search');
     }
@@ -54,15 +56,9 @@ class SearchAdminController extends BaseController
             $this->json(['success' => false, 'message' => 'Security token invalid.'], 403);
         }
 
-        $module = new \App\Modules\Search\Module();
-        $module->reindex($this->dbConnection());
+        Indexer::rebuild();
 
         Auth::audit('search.reindex', 'search_index', '');
         $this->json(['success' => true, 'message' => 'Search index rebuilt successfully.']);
-    }
-
-    private function dbConnection(): \Core\Database\Connection
-    {
-        return (new \Core\Model('search_index'))->db;
     }
 }

@@ -1,7 +1,7 @@
 {
     "name":        "Theme Customizer",
     "slug":        "theme-customizer",
-    "version":     "0.0.5",
+    "version":     "0.0.6",
     "description": "Customize the public site appearance: accent color, font family, logo, custom CSS, and per-theme landing page blocks.",
     "author":      "Vertext",
     "category":    "Design",
@@ -16,6 +16,9 @@
             "js":  ["tc-admin.js", "tc-landing-blocks-admin.js"]
         }
     },
+    "media_usage": [
+        { "label": "Theme", "table": "theme_landing_blocks", "title": "theme_slug", "text": ["blocks"] }
+    ],
     "nav": {
         "label":      "Customizer",
         "icon":       "pi-palette",

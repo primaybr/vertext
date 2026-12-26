@@ -6,62 +6,41 @@ namespace App\Modules\Media\Support;
 
 use Core\Model;
 
-/** Finds the content that shows a media file, so nobody breaks a page by deleting it. */
+/**
+ * Finds the content that shows a media file, so nobody breaks a page by deleting it.
+ *
+ * A module names its places in module.json:
+ *
+ *   "media_usage": [ {
+ *     "label": "Post", "table": "posts", "title": "title",
+ *     "id": "featured_image_id",                 column with the id of a file
+ *     "ids": ["images"],                         columns with a JSON list of ids
+ *     "text": ["featured_image_url", "body"],    columns that can contain the address of a file
+ *     "items": { "table": "gallery_items", "parent": "gallery_id", "id": "media_file_id" }    rows below it
+ *   } ]
+ *
+ * Only label, table and title are required. Content of a disabled module counts too, because it comes back
+ * when the module is enabled again. Trashed content does not.
+ */
 final class MediaUsage
 {
-    /**
-     * label => [table, title column, column with the file's id, columns that can contain its path]
-     * Trashed content does not count. Albums are looked up separately.
-     */
-    private const SOURCES = [
-        'Post'       => ['posts', 'title', 'featured_image_id', ['featured_image_url', 'body']],
-        'Page'       => ['pages', 'title', null, ['content']],
-        'Album'      => ['galleries', 'title', 'cover_image_id', ['description']],
-        'Event'      => ['events', 'title', null, ['featured_image', 'body']],
-        'Newsletter' => ['newsletter_campaigns', 'subject', null, ['body_html']],
-        'Theme'      => ['theme_landing_blocks', 'theme_slug', null, ['blocks']],
-        'Setting'    => ['settings', 'key', null, ['value']],
-    ];
-
     /**
      * @param  list<string> $fileIds
      * @return list<string> Such as 'Post "Hello"', each place once
      */
     public static function find(array $fileIds): array
     {
-        if ($fileIds === []) {
-            return [];
-        }
-
-        $files = (new Model('media_files'))->select('id, filename, thumbnail_path')->whereIn(['id' => $fileIds])->get() ?: [];
+        $files = $fileIds === [] ? [] : ((new Model('media_files'))->whereIn(['id' => $fileIds])->get() ?: []);
         if ($files === []) {
             return [];
         }
 
-        $tables = array_column((new Model('information_schema.tables'))->select('table_name')
-            ->where('table_schema', 'public')->get() ?: [], 'table_name');
-
         $places = [];
-        foreach (self::SOURCES as $label => [$table, $title, $idColumn, $textColumns]) {
-            if (!in_array($table, $tables, true)) {
-                continue;
-            }
-            [$condition, $binds] = self::condition($files, $idColumn, $textColumns);
-            $rows = (new Model($table))->select("{$title} AS title")
-                ->whereNull('deleted_at')->whereRaw($condition, $binds)->orderBy($title, 'ASC')->get() ?: [];
-            foreach ($rows as $row) {
-                $places[] = "{$label} \"{$row['title']}\"";
-            }
-        }
-
-        if (in_array('gallery_items', $tables, true)) {
-            $rows = (new Model('gallery_items'))->select('galleries.title')
-                ->join('galleries', 'galleries.id = gallery_items.gallery_id', 'INNER')
-                ->whereIn(['gallery_items.media_file_id' => array_column($files, 'id')])
-                ->whereNull('gallery_items.deleted_at')->whereNull('galleries.deleted_at')
-                ->orderBy('galleries.title', 'ASC')->get() ?: [];
-            foreach ($rows as $row) {
-                $places[] = "Album \"{$row['title']}\"";
+        foreach (self::sources() as $source) {
+            [$condition, $binds] = self::condition($source, $files);
+            $query = (new Model($source['table']))->select("{$source['title']} AS title")->whereRaw($condition, $binds)->orderBy($source['title'], 'ASC');
+            foreach (($source['trash'] ? $query->whereNull('deleted_at') : $query)->get() ?: [] as $row) {
+                $places[] = "{$source['label']} \"{$row['title']}\"";
             }
         }
 
@@ -81,21 +60,65 @@ final class MediaUsage
             . ($rest > 0 ? " and {$rest} more" : '') . '. The image will be missing there.';
     }
 
+    /** @return list<array> The declared places whose tables exist, without columns that do not (yet) */
+    private static function sources(): array
+    {
+        $columns = [];
+        foreach ((new Model('information_schema.columns'))->select('table_name, column_name')->where('table_schema', 'public')->get() ?: [] as $row) {
+            $columns[$row['table_name']][$row['column_name']] = true;
+        }
+
+        $declared = [];
+        foreach (glob(ROOT . 'App/Modules/*/module.json') ?: [] as $file) {
+            array_push($declared, ...(json_decode((string) file_get_contents($file), true)['media_usage'] ?? []));
+        }
+        $declared[] = ['label' => 'Setting', 'table' => 'settings', 'title' => 'key', 'text' => ['value']];
+
+        $sources = [];
+        foreach ($declared as $source) {
+            $known = $columns[$source['table']] ?? [];
+            $has   = static fn(string $column): bool => isset($known[$column]);
+            $items = $source['items'] ?? null;
+            $source = [
+                'id'    => isset($source['id']) && $has($source['id']) ? $source['id'] : null,
+                'ids'   => array_filter($source['ids'] ?? [], $has),
+                'text'  => array_filter($source['text'] ?? [], $has),
+                'items' => $items !== null && isset($columns[$items['table']][$items['parent']], $columns[$items['table']][$items['id']]) ? $items : null,
+                'trash' => $has('deleted_at'),
+            ] + $source;
+            if ($has($source['title']) && ($source['id'] !== null || $source['ids'] !== [] || $source['text'] !== [] || $source['items'] !== null)) {
+                $sources[] = $source;
+            }
+        }
+
+        return $sources;
+    }
+
     /** @return array{0: string, 1: array<string, string>} Condition and binds: any of the files, in any of the columns */
-    private static function condition(array $files, ?string $idColumn, array $textColumns): array
+    private static function condition(array $source, array $files): array
     {
         $any = $binds = [];
         foreach (array_values($files) as $i => $file) {
-            if ($idColumn !== null) {
-                $any[] = "{$idColumn} = :id{$i}";
-                $binds[":id{$i}"] = (string) $file['id'];
+            $id = ":id{$i}";
+            if ($source['id'] !== null) {
+                $any[] = "{$source['id']} = {$id}";
             }
-            foreach (array_unique(array_filter([$file['filename'], $file['thumbnail_path']])) as $n => $path) {
-                foreach ($textColumns as $c => $column) {
+            if ($source['items'] !== null) {
+                ['table' => $table, 'parent' => $parent, 'id' => $column] = $source['items'];
+                $any[] = "EXISTS (SELECT 1 FROM {$table} item WHERE item.{$parent} = {$source['table']}.id AND item.{$column} = {$id} AND item.deleted_at IS NULL)";
+            }
+            if ($source['id'] !== null || $source['items'] !== null) {
+                $binds[$id] = (string) $file['id'];
+            }
+            foreach ($source['ids'] as $column) {
+                $any[]                = "CAST({$column} AS TEXT) LIKE :list{$i}";
+                $binds[":list{$i}"] = "%\"{$file['id']}\"%";
+            }
+            foreach ($source['text'] === [] ? [] : array_values(array_unique(array_filter([$file['filename'], $file['thumbnail_path'], $file['medium_path'] ?? null]))) as $n => $path) {
+                $binds[":path{$i}_{$n}"] = '%' . addcslashes((string) $path, '%_\\') . '%';
+                foreach ($source['text'] as $column) {
                     // The landing page stores JSON, where a slash is written as \/
-                    $key         = ":path{$i}_{$n}_{$c}";
-                    $any[]       = "REPLACE({$column}, '\\/', '/') LIKE {$key}";
-                    $binds[$key] = '%' . addcslashes((string) $path, '%_\\') . '%';
+                    $any[] = "REPLACE({$column}, '\\/', '/') LIKE :path{$i}_{$n}";
                 }
             }
         }

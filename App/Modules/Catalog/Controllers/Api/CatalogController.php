@@ -96,6 +96,6 @@ final class CatalogController extends ScopedApiController
     {
         $site = Site::url($this->baseUrl);
 
-        return array_map(static fn(array $row): array => ['images' => array_map(static fn(array $p): array => self::pick($p, 'url, thumbnail_url, alt'), $row['pictures'])] + $row, Details::withPictures($rows, $site));
+        return array_map(static fn(array $row): array => ['images' => array_map(static fn(array $p): array => self::pick($p, 'url, medium_url, thumbnail_url, alt'), $row['pictures'])] + $row, Details::withPictures($rows, $site));
     }
 }

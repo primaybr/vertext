@@ -6,6 +6,8 @@ namespace App\Modules\Blog\Controllers\Front;
 
 use Core\Controller;
 use App\CMS\Publication;
+use App\CMS\ModuleLoader;
+use App\Modules\Media\Support\Images;
 use App\Theme\ThemeEngine;
 
 /**
@@ -183,11 +185,15 @@ class BlogController extends Controller
             'commentFlash'     => is_array($commentFlash) ? $commentFlash : [],
             'series'           => $series,
             'relatedPosts'     => $relatedPosts,
+            'srcsets'          => ModuleLoader::isEnabled('media')
+                ? Images::srcsets([$post['featured_image_url'], ...array_column($relatedPosts, 'featured_image_url')])
+                : [],
             'settings'         => $this->settings,
             'csrf_token'       => $this->csrf->getToken(),
             'baseUrl'          => $this->baseUrl,
             'page_title'       => $pageTitle,
             'page_description' => $pageDesc,
+            'page_lang'        => $post['lang'] ?? '',
             'page_image'       => $post['featured_image_url'] ?? $this->settings['og_default_image'] ?? '',
         ];
         // Posts with comments enabled embed a CSRF token, so capture() will

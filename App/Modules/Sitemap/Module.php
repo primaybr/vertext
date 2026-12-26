@@ -31,12 +31,7 @@ class Module implements ModuleInterface
                 ON CONFLICT (key) DO NOTHING";
 
         foreach ([
-            ['sitemap_include_pages',   '1', 'bool', 'Include Pages in sitemap'],
-            ['sitemap_include_blog',    '1', 'bool', 'Include Blog posts in sitemap'],
-            ['sitemap_include_events',  '1', 'bool', 'Include Events in sitemap'],
-            ['sitemap_include_gallery', '1', 'bool', 'Include Gallery in sitemap'],
-            ['sitemap_include_videos',  '1', 'bool', 'Include Videos in sitemap'],
-            ['robots_extra_disallow',   '',  'text', 'Extra robots.txt Disallow paths (one per line)'],
+            ['robots_extra_disallow', '', 'text', 'Extra robots.txt Disallow paths (one per line)'],
         ] as [$key, $val, $type, $label]) {
             $db->query($sql);
             $db->arrayBind([':key' => $key, ':val' => $val, ':type' => $type, ':label' => $label]);

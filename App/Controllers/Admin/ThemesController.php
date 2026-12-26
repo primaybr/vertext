@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\CMS\Auth;
+use App\CMS\PageCache;
 use App\Theme\ThemeEngine;
 
 class ThemesController extends BaseController
@@ -40,6 +41,7 @@ class ThemesController extends BaseController
 
         $this->upsertSetting('active_theme', $slug, 'general');
         ThemeEngine::deploy($slug);
+        PageCache::flushPages(); // they carry the theme before
 
         Auth::audit('settings.set_theme', 'settings', '', ['theme' => $slug]);
         $this->json(['success' => true, 'message' => "Theme \"{$slug}\" activated."]);

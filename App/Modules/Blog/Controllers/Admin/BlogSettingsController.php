@@ -7,6 +7,7 @@ namespace App\Modules\Blog\Controllers\Admin;
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
 use App\CMS\ModuleManager;
+use App\CMS\Publication;
 
 /**
  * Blog-wide settings.
@@ -113,6 +114,7 @@ class BlogSettingsController extends BaseController
 
             // New routes → clear cache so they take effect immediately
             ModuleManager::clearRouteCache();
+            Publication::changed('posts'); // they all have a new address
         }
 
         Auth::audit('blog.settings.save', 'settings');

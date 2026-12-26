@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Theme;
 
+use App\CMS\I18n;
+use App\CMS\ModuleLoader;
+use App\CMS\Site;
+
 /**
  * ThemeEngine - wraps public-facing module views in the active site theme.
  *
@@ -14,13 +18,15 @@ namespace App\Theme;
  *   page_title       - text for <title> and og:title
  *   page_description - meta description
  *   page_image       - og:image URL
+ *   page_lang        - language of the content, when it is not the visitor's because there is no translation
  *
  * Canonical URL and twitter:card tags are computed automatically for every
  * render() call (see App/Views/_shared/seo-meta.php) - no per-controller
  * opt-in needed beyond the page_title/page_description/page_image keys above.
  *
  * Theme assets live in App/Themes/{name}/ (source, git-tracked).
- * On first request they are deployed to Public/themes/{name}/ automatically.
+ * On first request, and when they have changed, they are deployed to Public/themes/{name}/ automatically.
+ * A theme can bring its own version of any front-end view: App/Themes/{name}/views/{view}.php.
  */
 class ThemeEngine
 {
@@ -31,15 +37,15 @@ class ThemeEngine
     /**
      * Render a front-end view wrapped in the active theme layout.
      *
-     * The view file is resolved from App/Views/{view}.php (same convention
-     * as the core template parser) so ModuleManager::deployViews() applies.
+     * The view file is the theme's own one if it has it, and App/Views/{view}.php otherwise (same
+     * convention as the core template parser) so ModuleManager::deployViews() applies.
      */
     public static function render(string $view, array $data = []): void
     {
         $theme = self::activeTheme();
         self::deployIfNeeded($theme);
 
-        $content  = self::renderView($view, $data);
+        $content  = self::renderView($view, $data, $theme);
         $baseUrl  = $data['baseUrl'] ?? '';
         $themeUrl = $baseUrl . '/themes/' . $theme;
 
@@ -70,14 +76,19 @@ class ThemeEngine
         $pageDesc  = ($data['page_description'] ?? '') ?: $siteDesc;
         $pageImage = $data['page_image']       ?? '';
 
-        // Canonical URL: prefer the admin-configured site_url (agrees with the
-        // sitemap's own <loc> host resolution) over the detected request host,
-        // and always strip the query string - canonical should point at the
-        // clean content URL, not a paginated/tracked variant.
-        $uri           = new \Core\Http\URI();
-        $requestPath   = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-        $canonicalHost = !empty($site['site_url']) ? rtrim($site['site_url'], '/') : rtrim($uri->getProtocol() . $uri->getHost(), '/');
-        $canonicalUrl  = $canonicalHost . $requestPath;
+        // Canonical URL: the site_url setting if there is one, the language of the content, and no
+        // query string, so that it is the clean address and not a paginated or tracked variant.
+        // Config/Routes.php has already taken the language off REQUEST_URI.
+        $lang         = in_array($data['page_lang'] ?? '', I18n::getSupportedLocales(), true) ? $data['page_lang'] : I18n::getLocale();
+        $siteUrl      = Site::url($baseUrl);
+        $requestPath  = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $basePath     = rtrim((string) parse_url($baseUrl, PHP_URL_PATH), '/');
+        $requestPath  = $basePath !== '' && str_starts_with($requestPath . '/', $basePath . '/') ? substr($requestPath, strlen($basePath)) : $requestPath;
+        $canonicalUrl = I18n::pathIn($lang, $siteUrl, $requestPath);
+        $alternates   = [];
+        foreach (count(I18n::getSupportedLocales()) > 1 ? I18n::getSupportedLocales() : [] as $locale) {
+            $alternates[$locale] = I18n::pathIn($locale, $siteUrl, $requestPath);
+        }
 
         // Inject RSS feed autodiscovery link when Blog module is active
         $feedUrl = '';
@@ -104,7 +115,7 @@ class ThemeEngine
         // Make everything available to the layout template
         ob_start();
         extract(compact(
-            'content', 'pageTitle', 'pageDesc', 'pageImage', 'canonicalUrl',
+            'content', 'pageTitle', 'pageDesc', 'pageImage', 'canonicalUrl', 'alternates', 'lang',
             'baseUrl', 'themeUrl', 'siteName', 'siteDesc',
             'site', 'data', 'feedUrl', 'currentModule'
         ));
@@ -118,6 +129,30 @@ class ThemeEngine
             $refHost  = \App\Modules\Analytics\Tracker::referrerHost();
             \App\Modules\Analytics\Tracker::record($urlPath, $pageTitle, $refHost);
         }
+    }
+
+    /**
+     * What enabled modules put into a place of the layout. They declare it in module.json:
+     *
+     *   "layout": { "announcement": "Banner::html", "header_actions": "Cart::button" }
+     *
+     * A handler receives the base URL and returns safe HTML, or '' for nothing. One that fails is left out.
+     */
+    public static function slot(string $name, string $baseUrl): string
+    {
+        $html = '';
+        foreach (ModuleLoader::manifests() as $slug => $manifest) {
+            if (!isset($manifest['layout'][$name])) {
+                continue;
+            }
+            try {
+                $html .= ModuleLoader::handler($slug, $manifest['layout'][$name])($baseUrl);
+            } catch (\Throwable $e) {
+                error_log("Layout slot {$name} of {$slug} failed: " . $e->getMessage());
+            }
+        }
+
+        return $html;
     }
 
     /** Return the active theme slug (cached in static property). */
@@ -180,7 +215,7 @@ class ThemeEngine
 
     /**
      * Manually deploy a theme's assets from App/Themes/{name}/ to Public/themes/{name}/.
-     * Called automatically on first render; can also be triggered from an admin action.
+     * Called automatically on first render and after an update; can also be triggered from an admin action.
      */
     public static function deploy(string $theme = ''): bool
     {
@@ -197,25 +232,34 @@ class ThemeEngine
 
     // -- Internal helpers -------------------------------------------------------
 
-    private static function renderView(string $view, array $data): string
+    private static function renderView(string $view, array $data, string $theme): string
     {
-        $file = ROOT . 'App' . DS . 'Views' . DS . str_replace(['/', '\\'], DS, $view) . '.php';
-        if (!file_exists($file)) {
+        $name   = str_replace(['/', '\\'], DS, $view) . '.php';
+        $__file = ROOT . 'App' . DS . 'Themes' . DS . $theme . DS . 'views' . DS . $name;
+        if (!is_file($__file)) {
+            $__file = ROOT . 'App' . DS . 'Views' . DS . $name;
+        }
+        if (!is_file($__file)) {
             return '';
         }
+        unset($view, $theme, $name); // the view gets $data only
         extract($data, EXTR_SKIP);
         ob_start();
-        include $file;
+        include $__file;
         return (string) ob_get_clean();
     }
 
     private static function deployIfNeeded(string $theme): void
     {
-        $dstDir = ROOT . 'Public' . DS . 'themes' . DS . $theme . DS;
-        if (is_dir($dstDir) && glob($dstDir . '*')) {
-            return; // already deployed
+        $src = ROOT . 'App' . DS . 'Themes' . DS . $theme . DS;
+        $dst = ROOT . 'Public' . DS . 'themes' . DS . $theme . DS;
+        foreach (array_merge(glob($src . 'css' . DS . '*') ?: [], glob($src . 'js' . DS . '*') ?: []) as $file) {
+            if ((int) @filemtime($dst . substr($file, strlen($src))) < filemtime($file)) { // missing, or older than the source
+                self::deploy($theme);
+
+                return;
+            }
         }
-        self::deploy($theme);
     }
 
     private static function copyAssets(string $src, string $dst): bool

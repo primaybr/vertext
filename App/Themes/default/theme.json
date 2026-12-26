@@ -1,9 +1,10 @@
 {
     "name":        "Default",
     "slug":        "default",
-    "version":     "0.0.7",
+    "version":     "0.0.8",
     "description": "Clean, minimal, responsive theme for the public front-end",
     "author":      "Vertext",
+    "accent":      "#1E3A5F",
     "assets": {
         "css": ["css/theme.css"],
         "js":  ["js/theme.js"]

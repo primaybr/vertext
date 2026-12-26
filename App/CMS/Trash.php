@@ -113,7 +113,7 @@ final class Trash
         }
 
         if ($row !== null) {
-            PageCache::flushPages();
+            Publication::changed($table, [$id]);
             if ($type['restored'] !== null) {
                 ModuleLoader::handler($type['module'], $type['restored'])($row);
             }

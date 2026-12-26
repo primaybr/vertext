@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?php echo htmlspecialchars($lang); ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,10 +27,6 @@
   <?php foreach (\App\CMS\ModuleLoader::frontAssets($currentModule ?? null)['css'] as $__mAsset): ?>
   <link rel="stylesheet" href="<?php echo htmlspecialchars($baseUrl . '/assets/' . $__mAsset); ?>">
   <?php endforeach; ?>
-  <?php // hreflang alternates for locale path-prefix routing (i18n v0.0.2) ?>
-  <?php foreach (\App\CMS\I18n::getSupportedLocales() as $__hl): ?>
-  <link rel="alternate" hreflang="<?php echo htmlspecialchars($__hl); ?>" href="<?php echo htmlspecialchars($baseUrl . '/' . $__hl . ($_SERVER['REQUEST_URI'] ?? '/')); ?>">
-  <?php endforeach; ?>
   <?php if (class_exists('App\Modules\ThemeCustomizer\ThemeCustomizerHelper')):
       $__tcCssUrl = \App\Modules\ThemeCustomizer\ThemeCustomizerHelper::cssUrl($baseUrl);
       if ($__tcCssUrl !== ''): ?>
@@ -39,6 +35,9 @@
 </head>
 <body>
 
+<?php if (($__announcement = \App\Theme\ThemeEngine::slot('announcement', $baseUrl)) !== ''): ?>
+<div class="site-announcement"><?php echo $__announcement; ?></div>
+<?php endif; ?>
 <header class="site-header">
   <div class="container">
     <a href="<?php echo htmlspecialchars($baseUrl ?: '/'); ?>" class="site-name">
@@ -80,6 +79,7 @@
       endif; ?>
     </nav>
     <div class="header-actions">
+      <?php echo \App\Theme\ThemeEngine::slot('header_actions', $baseUrl); ?>
       <button id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">
         <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>

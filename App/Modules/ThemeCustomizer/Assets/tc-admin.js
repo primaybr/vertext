@@ -3,11 +3,12 @@
   var colorPicker  = document.getElementById('primary_color_picker');
   var colorText    = document.getElementById('primary_color');
   var colorPreview = document.getElementById('primary_color_preview');
+  var themeColor   = document.getElementById('theme_color');
   var fontSelect   = document.getElementById('font_family');
   var cornerInputs = document.querySelectorAll('.tc-corner-input');
   var frame        = document.getElementById('tc-preview-frame');
   var status       = document.getElementById('tc-preview-status');
-  if (!colorPicker || !colorText || !colorPreview || !fontSelect || !frame || !status) return; // Only present on admin/theme-customizer
+  if (!colorPicker || !colorText || !colorPreview || !themeColor || !fontSelect || !frame || !status) return; // Only present on admin/theme-customizer
   var previewUrl   = frame.dataset.previewUrl;
 
   function syncColorPicker(val) {
@@ -23,7 +24,7 @@
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(function() {
       var params = new URLSearchParams({
-        primary_color: colorText.value,
+        primary_color: themeColor.checked ? '' : colorText.value,
         font_family: fontSelect.value === 'system' ? '' : fontSelect.value,
         corner_style: document.querySelector('.tc-corner-input:checked').value
       });
@@ -33,12 +34,15 @@
 
   frame.addEventListener('load', function() { status.textContent = ''; });
 
+  themeColor.addEventListener('change', updatePreview);
   colorPicker.addEventListener('input', function() {
     colorText.value = this.value;
+    themeColor.checked = false;
     syncColorPicker(this.value);
     updatePreview();
   });
   colorText.addEventListener('input', function() {
+    themeColor.checked = false;
     syncColorPicker(this.value);
     updatePreview();
   });

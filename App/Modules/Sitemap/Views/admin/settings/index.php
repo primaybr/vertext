@@ -12,40 +12,14 @@
     <div class="vtx-panel-head"><span class="vtx-panel-title">Include in Sitemap</span></div>
     <div class="vtx-panel-body">
 
-      <div class="vtx-field mb-3" style="display:flex;align-items:center;gap:.75rem;">
-        <input class="form-check-input" type="checkbox" id="sitemap_include_pages" name="sitemap_include_pages"
-               value="1" <?php echo ($settings['sitemap_include_pages'] ?? '1') !== '0' ? 'checked' : ''; ?>>
-        <label class="vtx-label" for="sitemap_include_pages" style="margin:0;">Pages</label>
+      <?php foreach ($sources as $slug => $label): $key = 'sitemap_include_' . $slug; ?>
+      <div class="vtx-field-check mb-3">
+        <input class="form-check-input" type="checkbox" id="<?php echo $key; ?>" name="<?php echo $key; ?>" value="1"<?php echo ($settings[$key] ?? '1') !== '0' ? ' checked' : ''; ?>>
+        <label for="<?php echo $key; ?>"><?php echo htmlspecialchars($label); ?></label>
       </div>
-
-      <div class="vtx-field mb-3" style="display:flex;align-items:center;gap:.75rem;">
-        <input class="form-check-input" type="checkbox" id="sitemap_include_blog" name="sitemap_include_blog"
-               value="1" <?php echo ($settings['sitemap_include_blog'] ?? '1') !== '0' ? 'checked' : ''; ?>>
-        <label class="vtx-label" for="sitemap_include_blog" style="margin:0;">Blog posts</label>
-      </div>
-
-      <?php if ($eventsEnabled): ?>
-      <div class="vtx-field mb-3" style="display:flex;align-items:center;gap:.75rem;">
-        <input class="form-check-input" type="checkbox" id="sitemap_include_events" name="sitemap_include_events"
-               value="1" <?php echo ($settings['sitemap_include_events'] ?? '1') !== '0' ? 'checked' : ''; ?>>
-        <label class="vtx-label" for="sitemap_include_events" style="margin:0;">Events</label>
-      </div>
-      <?php endif; ?>
-
-      <?php if ($galleryEnabled): ?>
-      <div class="vtx-field mb-3" style="display:flex;align-items:center;gap:.75rem;">
-        <input class="form-check-input" type="checkbox" id="sitemap_include_gallery" name="sitemap_include_gallery"
-               value="1" <?php echo ($settings['sitemap_include_gallery'] ?? '1') !== '0' ? 'checked' : ''; ?>>
-        <label class="vtx-label" for="sitemap_include_gallery" style="margin:0;">Gallery</label>
-      </div>
-      <?php endif; ?>
-
-      <?php if ($videosEnabled): ?>
-      <div class="vtx-field mb-3" style="display:flex;align-items:center;gap:.75rem;">
-        <input class="form-check-input" type="checkbox" id="sitemap_include_videos" name="sitemap_include_videos"
-               value="1" <?php echo ($settings['sitemap_include_videos'] ?? '1') !== '0' ? 'checked' : ''; ?>>
-        <label class="vtx-label" for="sitemap_include_videos" style="margin:0;">Videos</label>
-      </div>
+      <?php endforeach; ?>
+      <?php if ($sources === []): ?>
+      <p class="vtx-help">No enabled module has content for the sitemap.</p>
       <?php endif; ?>
 
     </div>

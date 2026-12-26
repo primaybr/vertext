@@ -1,28 +1,25 @@
 # Sitemap Module
 
-The Sitemap module (`slug: sitemap`, version 0.0.2) automatically generates `/sitemap.xml` and `/robots.txt` from your published content, with a small settings screen to control what's included.
+The Sitemap module (`slug: sitemap`) automatically generates `/sitemap.xml` and `/robots.txt` from your published content, with a small settings screen to control what's included.
 
 ## Features
 
-- Automatic XML sitemap at `/sitemap.xml` from published Pages, Blog posts, Events, Gallery albums, and Videos
+- Automatic XML sitemap at `/sitemap.xml` from the public content of every enabled module that adds addresses: Pages, Blog, Events, Gallery, and Videos
+- One address per language for pages and posts, the same as in their canonical link
 - `/robots.txt` with a default `Disallow: /admin/` plus any admin-configured extra paths, and a `Sitemap:` line pointing at `/sitemap.xml`
 - Home page and blog index included with appropriate priorities
-- `SitemapProvider` interface, implemented by Events, Gallery, and Videos - any other module can contribute its own URLs the same way
+- Any module can add its own addresses, see [below](#adding-addresses-from-a-module)
 - Site URL resolved from settings, falls back to the current HTTP host
 - 1-hour `Cache-Control` header on the sitemap to avoid hammering the database on every crawl
-- Wraps all DB queries in try-catch so one broken module/table never returns a 500 for the whole sitemap
+- A module that fails is written to the PHP error log and left out; the rest of the sitemap stays
 
 ## Installation
 
-Go to **Admin → Modules** and click **Install** next to Sitemap (or **Update** if you already have an older version installed). No database tables are created; the module seeds these settings keys:
+Go to **Admin > Modules** and click **Install** next to Sitemap (or **Update** if you already have an older version installed). No database tables are created. Settings keys:
 
 | Setting key | Default | Description |
 |-------------|---------|--------------|
-| `sitemap_include_pages` | `1` | Include published Pages in the sitemap |
-| `sitemap_include_blog` | `1` | Include published Blog posts when Blog is enabled |
-| `sitemap_include_events` | `1` | Include published Events when Events is enabled |
-| `sitemap_include_gallery` | `1` | Include published Gallery albums when Gallery is enabled |
-| `sitemap_include_videos` | `1` | Include published Videos when Videos is enabled |
+| `sitemap_include_{slug}` | `1` | Include the content of this module, such as `sitemap_include_blog`. A disabled module is left out and keeps its setting |
 | `robots_extra_disallow` | `` (empty) | Newline-separated extra `Disallow:` paths for `/robots.txt` |
 
 Edit these from **Admin → Sitemap** (requires the `sitemap.settings` permission).
@@ -85,26 +82,32 @@ Sitemap: https://example.com/sitemap.xml
 </urlset>
 ```
 
-## SitemapProvider Interface
+## Adding Addresses from a Module
 
-Any module can implement `App\Modules\Sitemap\SitemapProvider` to contribute its own URLs to the sitemap. Events, Gallery, and Videos ship real implementations today (`App/Modules/{Events,Gallery,Videos}/SitemapProvider.php`) - use them as a reference:
+Name a handler in `module.json`. The label appears next to a checkbox on the settings screen.
+
+```json
+"sitemap": { "label": "Items", "handler": "SitemapProvider::urls" }
+```
+
+The handler is a public static method, relative to the module's namespace. It receives the address of the site
+without a slash at the end, and returns a list of entries. Only `loc` is required.
 
 ```php
-use App\Modules\Sitemap\SitemapProvider;
+namespace App\Modules\MyModule;
+
 use Core\Model;
 
-class MyModuleSitemapProvider implements SitemapProvider
+final class SitemapProvider
 {
-    public function getSitemapUrls(string $siteUrl): array
+    public static function urls(string $siteUrl): array
     {
-        $items = (new Model('my_items'))
-            ->select('slug, updated_at')
-            ->where('status', 'published')
-            ->get() ?: [];
+        $items = (new Model('my_items'))->select('slug, updated_at')
+            ->where('status', 'published')->whereNull('deleted_at')->get() ?: [];
 
-        return array_map(fn($item) => [
-            'loc'        => rtrim($siteUrl, '/') . '/items/' . $item['slug'],
-            'lastmod'    => substr($item['updated_at'], 0, 10),
+        return array_map(static fn (array $item): array => [
+            'loc'        => $siteUrl . '/items/' . $item['slug'],
+            'lastmod'    => substr($item['updated_at'] ?? '', 0, 10),
             'changefreq' => 'weekly',
             'priority'   => '0.6',
         ], $items);
@@ -112,7 +115,12 @@ class MyModuleSitemapProvider implements SitemapProvider
 }
 ```
 
-`SitemapController` only instantiates a provider when both the owning module is enabled and its own sitemap-include setting is on, so adding a provider never breaks a site that doesn't have that module installed. See [examples/sitemap-provider.php](../examples/sitemap-provider.php) for a full walkthrough.
+It is called only while the module is enabled and its checkbox is on. For content in several languages, build the
+address with `I18n::pathIn($lang, $siteUrl, $path)`, as `App/Modules/Pages/SitemapProvider.php` does. See also
+[examples/sitemap-provider.php](../examples/sitemap-provider.php).
+
+The interface `App\Modules\Sitemap\SitemapProvider` of earlier versions is gone. It had no way to register a class of
+your own, so only the modules that come with Vertext used it.
 
 ## Permissions
 

@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Gallery;
 
-use App\Modules\Sitemap\SitemapProvider as SitemapProviderInterface;
 use Core\Model;
 
-class SitemapProvider implements SitemapProviderInterface
+final class SitemapProvider
 {
-    public function getSitemapUrls(string $siteUrl): array
+    public static function urls(string $siteUrl): array
     {
         $urls = [];
 
         $urls[] = [
-            'loc'        => rtrim($siteUrl, '/') . '/gallery',
+            'loc'        => $siteUrl . '/gallery',
             'changefreq' => 'weekly',
             'priority'   => '0.6',
         ];
@@ -27,7 +26,7 @@ class SitemapProvider implements SitemapProviderInterface
 
         foreach ($galleries as $gallery) {
             $urls[] = [
-                'loc'        => rtrim($siteUrl, '/') . '/gallery/' . $gallery['slug'],
+                'loc'        => $siteUrl . '/gallery/' . $gallery['slug'],
                 'lastmod'    => substr($gallery['updated_at'] ?? '', 0, 10),
                 'changefreq' => 'monthly',
                 'priority'   => '0.5',

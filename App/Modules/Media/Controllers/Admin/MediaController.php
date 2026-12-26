@@ -6,6 +6,7 @@ namespace App\Modules\Media\Controllers\Admin;
 
 use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
+use App\Modules\Media\Support\Images;
 use Core\Utilities\Upload\Upload;
 use Core\Utilities\Upload\UploadConfig;
 
@@ -22,10 +23,6 @@ use Core\Utilities\Upload\UploadConfig;
 class MediaController extends BaseController
 {
     protected string $module = 'media';
-
-    private const THUMB_SIZE    = 400;
-    private const MAX_ORIG_WIDTH = 1920;
-    private const IMAGE_EXTS    = ['jpg', 'jpeg', 'png', 'webp'];
 
     public function __construct()
     {
@@ -51,7 +48,7 @@ class MediaController extends BaseController
                 created_by UUID, updated_by UUID, deleted_by UUID
             )");
             $db->execute();
-            $db->query("ALTER TABLE media_files ADD COLUMN IF NOT EXISTS folder_id UUID");
+            $db->query("ALTER TABLE media_files ADD COLUMN IF NOT EXISTS folder_id UUID, ADD COLUMN IF NOT EXISTS medium_path VARCHAR(500)");
             $db->execute();
         } catch (\Throwable) {
         }
@@ -261,7 +258,7 @@ class MediaController extends BaseController
         // Always converts PNG/JPG/JPEG to WebP after upload (GD handles all formats).
         $convertToWebp = (in_array($ext, ['png', 'jpg', 'jpeg'], true) && function_exists('imagewebp'));
         if ($convertToWebp) {
-            $im = $this->loadGdImage($fullPath, $ext);
+            $im = Images::load($fullPath);
             if ($im) {
                 $webpStored = preg_replace('/\.[^.]+$/', '.webp', $stored);
                 $webpPath   = $dir . $webpStored;
@@ -279,20 +276,10 @@ class MediaController extends BaseController
         $height     = $dimensions ? $dimensions[1] : null;
 
         // Generate thumbnail + optionally downscale original
-        $thumbnailPath = null;
-        $resized       = false;
-
-        if ($dimensions && in_array($ext, self::IMAGE_EXTS)) {
-            $result = $this->processUploadedImage($fullPath, $dir, $stored, $width, $height);
-            if ($result) {
-                $thumbnailPath = $year . '/' . $month . '/thumb_' . $stored;
-                $resized       = $result['resized'];
-                $width         = $result['width'];
-                $height        = $result['height'];
-            }
-        }
-
         $storedFilename = $year . '/' . $month . '/' . $stored;
+        $sizes          = ($dimensions ? Images::process($storedFilename) : null)
+            ?? ['resized' => false, 'width' => $width, 'height' => $height, 'thumbnail_path' => null, 'medium_path' => null];
+        ['width' => $width, 'height' => $height, 'thumbnail_path' => $thumbnailPath] = $sizes;
 
         // Optional target folder (validated) - the drop-zone appends it to the
         // upload URL as a query param, manual forms may POST it
@@ -309,20 +296,13 @@ class MediaController extends BaseController
             $id = (string) $this->db('media_files')->save([
                 'filename'       => $storedFilename,
                 'original_name'  => basename($file['name']),
-                 'mime_type'      => $convertToWebp ? 'image/webp' : $file['type'],
+                'mime_type'      => $ext === 'webp' ? 'image/webp' : $file['type'],
                 'size'           => (int) filesize($fullPath),
-                'width'          => $width,
-                'height'         => $height,
-                'thumbnail_path' => $thumbnailPath,
-                'resized'        => $resized,
                 'folder_id'      => $folderId !== '' ? $folderId : null,
                 'created_by'     => $this->currentUser['id'],
-            ]);
+            ] + $sizes);
         } catch (\Exception) {
-            @unlink($fullPath);
-            if ($thumbnailPath) {
-                @unlink($dir . 'thumb_' . $stored);
-            }
+            Images::delete(['filename' => $storedFilename] + $sizes);
             $this->json(['success' => false, 'message' => 'File could not be saved to the media library. Please try again.'], 500);
         }
 
@@ -361,7 +341,7 @@ class MediaController extends BaseController
         $this->validateCsrf();
 
         $rows = $this->db('media_files')
-            ->select('id, filename, width, height')
+            ->select('id, filename')
             ->whereRaw("mime_type LIKE 'image/%'")
             ->whereRaw("(thumbnail_path IS NULL OR thumbnail_path = :emp OR thumbnail_path = filename)", [':emp' => ''])
             ->limitOffset(50, 0)
@@ -374,42 +354,9 @@ class MediaController extends BaseController
         $failedIds  = [];
 
         foreach ($rows as $row) {
-            $filename = $row['filename']; // YYYY/MM/stored.ext
-            $parts    = explode('/', $filename);
-            if (count($parts) < 3) {
-                $failedIds[] = $row['id'];
-                continue;
-            }
-            $year   = $parts[0];
-            $month  = $parts[1];
-            $stored = $parts[2];
-            $ext    = strtolower(pathinfo($stored, PATHINFO_EXTENSION));
-
-            if (!in_array($ext, self::IMAGE_EXTS)) {
-                $failedIds[] = $row['id'];
-                continue;
-            }
-
-            $dir      = ROOT . 'Public' . DS . 'uploads' . DS . 'media' . DS . $year . DS . $month . DS;
-            $fullPath = $dir . $stored;
-
-            if (!file_exists($fullPath)) {
-                $failedIds[] = $row['id'];
-                continue;
-            }
-
-            $result = $this->processUploadedImage(
-                $fullPath, $dir, $stored,
-                (int) ($row['width'] ?? 0),
-                (int) ($row['height'] ?? 0)
-            );
-
-            if ($result) {
-                $thumbPath = $year . '/' . $month . '/thumb_' . $stored;
-                $this->db('media_files')->where('id', $row['id'])->update([
-                    'thumbnail_path' => $thumbPath,
-                    'resized'        => $result['resized'],
-                ]);
+            $sizes = Images::process($row['filename']);
+            if ($sizes) {
+                $this->db('media_files')->where('id', $row['id'])->update($sizes);
                 $done++;
             } else {
                 $failedIds[] = $row['id'];
@@ -455,7 +402,7 @@ class MediaController extends BaseController
         $limit = max(1, min(100, (int) ($this->input->post('limit', false) ?? 50)));
 
         $rows = $this->db('media_files')
-            ->select('id, filename, thumbnail_path, mime_type, width, height')
+            ->select('id, filename, thumbnail_path, medium_path')
             ->where('mime_type', 'image/png')
             ->whereNull('deleted_at')
             ->limitOffset($limit, 0)
@@ -484,7 +431,7 @@ class MediaController extends BaseController
             }
 
             // Convert PNG → WebP
-            $im = @imagecreatefrompng($fullPath);
+            $im = Images::load($fullPath);
             if (!$im) {
                 $failedIds[] = $row['id'];
                 continue;
@@ -498,8 +445,8 @@ class MediaController extends BaseController
                 continue;
             }
 
-            // Remove old PNG, update DB record
-            @unlink($fullPath);
+            // Remove old PNG and its medium size, update DB record
+            Images::delete(['filename' => $filename, 'medium_path' => $row['medium_path']]);
 
             $newThumbnail = null;
             if (!empty($row['thumbnail_path'])) {
@@ -507,11 +454,11 @@ class MediaController extends BaseController
                 if (count($thumbParts) >= 3) {
                     $oldThumbPath = $dir . $thumbParts[2];
                     if (file_exists($oldThumbPath) && str_ends_with($oldThumbPath, '.png')) {
-                        $im = @imagecreatefrompng($oldThumbPath);
-                        if ($im) {
+                        $thumb = Images::load($oldThumbPath);
+                        if ($thumb) {
                             $newThumbName = preg_replace('/\.[^.]+$/', '.webp', $thumbParts[2]);
                             $newThumbPath = $dir . $newThumbName;
-                            if (@imagewebp($im, $newThumbPath, 85)) {
+                            if (@imagewebp($thumb, $newThumbPath, 85)) {
                                 @unlink($oldThumbPath);
                                 $newThumbnail = $year . '/' . $month . '/' . $newThumbName;
                             }
@@ -523,6 +470,7 @@ class MediaController extends BaseController
             $this->db('media_files')->where('id', $row['id'])->update([
                 'filename'       => $year . '/' . $month . '/' . $webpStored,
                 'thumbnail_path' => $newThumbnail,
+                'medium_path'    => Images::medium($year . '/' . $month . '/' . $webpStored, $im),
                 'mime_type'      => 'image/webp',
                 'resized'        => false,
             ]);
@@ -627,21 +575,10 @@ class MediaController extends BaseController
 
             if ($action === 'delete') {
                 $files = $this->db('media_files')
-                    ->select('id, filename, original_name, thumbnail_path')
                     ->whereRaw("id IN ({$inSql})", $inBinds)
                     ->get() ?: [];
 
-                $base = ROOT . 'Public' . DS . 'uploads' . DS . 'media' . DS;
-                foreach ($files as $file) {
-                    foreach (['filename', 'thumbnail_path'] as $col) {
-                        if (!empty($file[$col])) {
-                            $path = $base . str_replace('/', DS, $file[$col]);
-                            if (file_exists($path)) {
-                                @unlink($path);
-                            }
-                        }
-                    }
-                }
+                array_walk($files, Images::delete(...));
 
                 $this->db('media_files')
                     ->whereRaw("id IN ({$inSql})", $inBinds)
@@ -667,17 +604,9 @@ class MediaController extends BaseController
         $this->requirePermission('media.delete');
         $this->validateCsrf();
 
-        $file = $this->db('media_files')->select('id, filename, original_name, thumbnail_path')->where('id', $id)->get(1);
+        $file = $this->db('media_files')->where('id', $id)->get(1);
         if ($file) {
-            $base = ROOT . 'Public' . DS . 'uploads' . DS . 'media' . DS;
-            foreach (['filename', 'thumbnail_path'] as $col) {
-                if (!empty($file[$col])) {
-                    $path = $base . str_replace('/', DS, $file[$col]);
-                    if (file_exists($path)) {
-                        @unlink($path);
-                    }
-                }
-            }
+            Images::delete($file);
             $this->db('media_files')->where('id', $id)->delete();
             $this->dispatchEvent('media.deleted', $file);
         }
@@ -705,7 +634,7 @@ class MediaController extends BaseController
         }
 
         $ext = strtolower(pathinfo((string) $file['filename'], PATHINFO_EXTENSION));
-        if (!in_array($ext, self::IMAGE_EXTS, true)) {
+        if (!in_array($ext, Images::EXTENSIONS, true)) {
             $this->json(['success' => false, 'message' => 'Only JPG, PNG, and WebP images can be edited.']);
         }
 
@@ -719,7 +648,7 @@ class MediaController extends BaseController
 
         $base     = ROOT . 'Public' . DS . 'uploads' . DS . 'media' . DS;
         $srcPath  = $base . str_replace('/', DS, (string) $file['filename']);
-        $img      = $this->loadGdImage($srcPath, $ext);
+        $img      = Images::load($srcPath);
         if (!$img) {
             $this->json(['success' => false, 'message' => 'Could not open the source image.']);
         }
@@ -734,10 +663,6 @@ class MediaController extends BaseController
                     $rotated = imagerotate($img, -$deg, 0);
                     if ($rotated !== false) {
                         $img = $rotated;
-                        if ($ext === 'png') {
-                            imagealphablending($img, true);
-                            imagesavealpha($img, true);
-                        }
                     }
                     break;
 
@@ -756,10 +681,6 @@ class MediaController extends BaseController
                     $cropped = imagecrop($img, ['x' => $cx, 'y' => $cy, 'width' => $cw, 'height' => $ch]);
                     if ($cropped !== false) {
                         $img = $cropped;
-                        if ($ext === 'png') {
-                            imagealphablending($img, true);
-                            imagesavealpha($img, true);
-                        }
                     }
                     break;
             }
@@ -782,25 +703,20 @@ class MediaController extends BaseController
             $targetId = null;
         }
 
-        if (!$this->saveGdImage($img, $destDir . $destStored, $ext)) {
+        if (!Images::save($img, $destDir . $destStored)) {
             $this->json(['success' => false, 'message' => 'Could not save the edited image.']);
         }
-        $newW = imagesx($img);
-        $newH = imagesy($img);
 
-        // Regenerate the thumbnail for the destination
-        $this->processUploadedImage($destDir . $destStored, $destDir, $destStored, $newW, $newH);
-        $thumbRel = dirname($destFilename) . '/thumb_' . $destStored;
+        // Regenerate the other sizes for the destination
+        $sizes = Images::process($destFilename)
+            ?? ['resized' => false, 'width' => imagesx($img), 'height' => imagesy($img), 'thumbnail_path' => null, 'medium_path' => null];
 
         if ($mode === 'overwrite') {
             $this->db('media_files')->where('id', $id)->update([
-                'width'          => $newW,
-                'height'         => $newH,
                 'size'           => (int) @filesize($destDir . $destStored),
-                'thumbnail_path' => $thumbRel,
                 'updated_at'     => date('Y-m-d H:i:s'),
                 'updated_by'     => $this->currentUser['id'] ?? null,
-            ]);
+            ] + $sizes);
             Auth::audit('media.image_edited', 'media_files', $id, ['mode' => 'overwrite']);
             $this->json(['success' => true, 'message' => 'Image updated.', 'id' => $id]);
         }
@@ -810,12 +726,9 @@ class MediaController extends BaseController
             'original_name'  => pathinfo((string) $file['original_name'], PATHINFO_FILENAME) . '-edited.' . $ext,
             'mime_type'      => (string) $file['mime_type'],
             'size'           => (int) @filesize($destDir . $destStored),
-            'width'          => $newW,
-            'height'         => $newH,
-            'thumbnail_path' => $thumbRel,
             'folder_id'      => $file['folder_id'] ?? null,
             'created_by'     => $this->currentUser['id'] ?? null,
-        ]);
+        ] + $sizes);
 
         Auth::audit('media.image_edited', 'media_files', $newId, ['mode' => 'copy', 'source' => $id]);
         $this->dispatchEvent('media.uploaded', [
@@ -823,104 +736,6 @@ class MediaController extends BaseController
             'original_name' => pathinfo((string) $file['original_name'], PATHINFO_FILENAME) . '-edited.' . $ext,
         ]);
         $this->json(['success' => true, 'message' => 'Edited copy saved to the library.', 'id' => $newId]);
-    }
-
-    // -- Image Processing -------------------------------------------------------
-
-    /**
-     * Resize original if too wide, then generate a 400×400 cover-crop thumbnail.
-     * Uses raw GD functions directly to avoid blackbox failures from the Image wrapper.
-     * Returns ['resized' => bool, 'width' => int, 'height' => int] on success, null on failure.
-     */
-    private function processUploadedImage(string $fullPath, string $dir, string $stored, ?int $width, ?int $height): ?array
-    {
-        $ext = strtolower(pathinfo($stored, PATHINFO_EXTENSION));
-
-        $src = $this->loadGdImage($fullPath, $ext);
-        if (!$src) return null;
-
-        $w       = imagesx($src);
-        $h       = imagesy($src);
-        $resized = false;
-
-        // Downscale original if wider than MAX_ORIG_WIDTH
-        if ($w > self::MAX_ORIG_WIDTH) {
-            $newH = (int) round($h * (self::MAX_ORIG_WIDTH / $w));
-            $dst  = imagecreatetruecolor(self::MAX_ORIG_WIDTH, $newH);
-            imagecopyresampled($dst, $src, 0, 0, 0, 0, self::MAX_ORIG_WIDTH, $newH, $w, $h);
-            $src     = $dst;
-            $w       = self::MAX_ORIG_WIDTH;
-            $h       = $newH;
-            $this->saveGdImage($src, $fullPath, $ext);
-            $resized = true;
-        }
-
-        // Cover-crop thumbnail: scale to intermediate size then crop to THUMB_SIZE × THUMB_SIZE
-        $sz     = self::THUMB_SIZE;
-        $ratio  = max($sz / $w, $sz / $h);
-        $interW = (int) ceil($w * $ratio);
-        $interH = (int) ceil($h * $ratio);
-        $offX   = (int) floor(($interW - $sz) / 2);
-        $offY   = (int) floor(($interH - $sz) / 2);
-
-        $inter = imagecreatetruecolor($interW, $interH);
-        if ($ext === 'png') {
-            imagealphablending($inter, false);
-            imagesavealpha($inter, true);
-        }
-        imagecopyresampled($inter, $src, 0, 0, 0, 0, $interW, $interH, $w, $h);
-
-        $thumb = imagecreatetruecolor($sz, $sz);
-        if ($ext === 'png') {
-            imagealphablending($thumb, false);
-            imagesavealpha($thumb, true);
-            $transparent = imagecolorallocatealpha($thumb, 0, 0, 0, 127);
-            imagefilledrectangle($thumb, 0, 0, $sz, $sz, $transparent);
-        } else {
-            $white = imagecolorallocate($thumb, 255, 255, 255);
-            imagefilledrectangle($thumb, 0, 0, $sz, $sz, $white);
-        }
-        imagecopy($thumb, $inter, 0, 0, $offX, $offY, $sz, $sz);
-
-        $thumbPath = $dir . 'thumb_' . $stored;
-        $saved     = $this->saveGdImage($thumb, $thumbPath, $ext);
-
-        return ($saved && file_exists($thumbPath))
-            ? ['resized' => $resized, 'width' => $w, 'height' => $h]
-            : null;
-    }
-
-    /** Load a GD image resource from disk. Returns false on any failure. */
-    private function loadGdImage(string $path, string $ext): \GdImage|false
-    {
-        if (!file_exists($path) || !is_readable($path)) return false;
-
-        $src = match($ext) {
-            'jpg', 'jpeg' => @imagecreatefromjpeg($path),
-            'png'         => @imagecreatefrompng($path),
-            'webp'        => @imagecreatefromwebp($path),
-            default       => false,
-        };
-
-        if (!$src) return false;
-
-        if ($ext === 'png') {
-            imagealphablending($src, true);
-            imagesavealpha($src, true);
-        }
-
-        return $src;
-    }
-
-    /** Save a GD image resource to disk in the correct format. */
-    private function saveGdImage(\GdImage $img, string $path, string $ext): bool
-    {
-        return match($ext) {
-            'jpg', 'jpeg' => (bool) @imagejpeg($img, $path, 85),
-            'png'         => (bool) @imagepng($img, $path, 6),
-            'webp'        => (bool) @imagewebp($img, $path, 85),
-            default       => false,
-        };
     }
 
     // -- Helpers ----------------------------------------------------------------

@@ -1,6 +1,13 @@
 <?php
 $s = $settings ?? [];
-$primaryColor = htmlspecialchars($s['primary_color'] ?? '#1E3A5F');
+$ownColor     = ($s['primary_color'] ?? '') === '';
+$themeAccent  = '#1E3A5F';
+foreach (($themes ?? []) as $t) {
+    if (!empty($t['active']) && preg_match('/^#[0-9A-Fa-f]{6}$/', $t['accent'] ?? '')) {
+        $themeAccent = $t['accent'];
+    }
+}
+$primaryColor = htmlspecialchars($ownColor ? $themeAccent : $s['primary_color']);
 $fontFamily   = htmlspecialchars($s['font_family']   ?? 'system');
 $cornerStyle  = $s['corner_style'] ?? 'subtle';
 if (!in_array($cornerStyle, ['sharp', 'subtle', 'rounded'], true)) {
@@ -25,7 +32,7 @@ $corners = [
 ];
 $previewSrc = htmlspecialchars(
     $baseUrl . '/admin/theme-customizer/preview'
-    . '?primary_color=' . urlencode($s['primary_color'] ?? '#1E3A5F')
+    . '?primary_color=' . urlencode($s['primary_color'] ?? '')
     . '&font_family=' . urlencode($fontFamily === 'system' ? '' : ($s['font_family'] ?? ''))
     . '&corner_style=' . urlencode($cornerStyle)
 );
@@ -75,6 +82,10 @@ $archetypeLabel = $archetypes[$activeThemeSlug] ?? '';
         <div class="vtx-panel-head"><h6 class="vtx-panel-title">Colors</h6></div>
         <div class="vtx-panel-body" style="padding:1.25rem;">
           <div class="mb-3">
+            <div class="vtx-field-check mb-3">
+              <input class="form-check-input" type="checkbox" id="theme_color" name="theme_color" value="1"<?php echo $ownColor ? ' checked' : ''; ?>>
+              <label for="theme_color">Use the color of the theme</label>
+            </div>
             <label class="form-label" for="primary_color">Primary Accent Color</label>
             <div style="display:flex;align-items:center;gap:.75rem;">
               <input type="color" id="primary_color_picker" value="<?php echo $primaryColor; ?>"
@@ -82,12 +93,11 @@ $archetypeLabel = $archetypes[$activeThemeSlug] ?? '';
               <input type="text" id="primary_color" name="primary_color"
                      value="<?php echo $primaryColor; ?>"
                      class="form-control"
-                     placeholder="#1E3A5F"
                      pattern="^#[0-9A-Fa-f]{6}$"
                      style="width:120px;font-family:var(--ps-font-mono);">
               <span id="primary_color_preview" style="width:36px;height:36px;border-radius:var(--ps-radius-sm);border:1px solid var(--ps-border);background:<?php echo $primaryColor; ?>;"></span>
             </div>
-            <div class="form-text">Used for buttons, links, and accents on the public site.</div>
+            <div class="form-text">Used for buttons, links, and accents on the public site. Text and lines get a lighter shade in dark mode if they could not be read otherwise.</div>
           </div>
         </div>
       </div>

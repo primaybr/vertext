@@ -324,6 +324,41 @@ List the tables whose rows your module soft-deletes, and they appear under Admin
 | `related` | `{"table": "column"}`: rows without a foreign key, deleted for good with the parent |
 | `restored` | Handler that receives the row after it was restored |
 
+## Search, Sitemap and Media Usage
+
+Since 0.2.0 a module tells the rest of the system about its content in `module.json`:
+
+```json
+"search":      [ { "type": "item", "table": "my_items", "label": "Items", "items": "SearchSource::items" } ],
+"sitemap":     { "label": "Items", "handler": "SitemapProvider::urls" },
+"media_usage": [ { "label": "Item", "table": "my_items", "title": "title", "id": "image_id", "text": ["body"] } ]
+```
+
+**Call `Publication::changed('my_items', [$id])`** whenever such content is created, changed or trashed. It clears the
+cached pages and sends the event `content.changed`, which keeps the search index up to date. Leave out the ids when
+everything changed, such as all addresses. `App\CMS\Trash` and `Publication::releaseDue()` call it themselves.
+
+**Search.** `items` receives `(Connection $db, array $ids)` and returns the entries with these ids, or all for an empty
+list, as `id`, `title`, `body` (HTML is fine) and `url` without the base URL. Include scheduled content: whether an entry
+is public is checked at the time of the search, with `Publication::live()`. If your table has no `status`,
+`published_at`, `expire_at` and `deleted_at`, name a handler under `visible` that receives the alias of the table and
+returns `[condition, binds]`. `type` has at most 20 letters.
+
+**Sitemap.** See [Sitemap Module](sitemap-module.md#adding-addresses-from-a-module).
+
+**Media usage** lets the media library warn before a file is deleted that your content still shows. `label`, `table`
+and `title` (a column) are required, and at least one of these:
+
+| Key | Meaning |
+|-----|---------|
+| `id` | Column with the id of a media file |
+| `ids` | Columns with a JSON list of ids, such as `["images"]` |
+| `text` | Columns that can contain the address of a file, such as HTML |
+| `items` | Rows below the content: `{"table": "my_photos", "parent": "item_id", "id": "media_file_id"}`, with a `deleted_at` |
+
+**Layout.** With `layout` a module adds an announcement bar or header actions to every theme, see
+[Theme System](theme-system.md#slots-for-modules).
+
 ---
 
 ## Module Lifecycle

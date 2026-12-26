@@ -35,7 +35,7 @@ class Welcome extends Controller
 
         $landingBlocksEnabled = ($settings['landing_blocks_enabled'] ?? '0') === '1';
 
-        if ($landingBlocksEnabled && class_exists(\App\Modules\ThemeCustomizer\LandingBlocksHelper::class)) {
+        if ($landingBlocksEnabled && \App\CMS\ModuleLoader::isEnabled('theme-customizer')) {
             $theme  = \App\Theme\ThemeEngine::activeTheme();
             $blocks = \App\Modules\ThemeCustomizer\LandingBlocksHelper::getBlocks($theme);
 

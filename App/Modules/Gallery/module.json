@@ -1,7 +1,7 @@
 {
     "name":        "Gallery",
     "slug":        "gallery",
-    "version":     "0.0.7",
+    "version":     "0.0.8",
     "description": "Public-facing photo albums using the Media library as the image source",
     "author":      "Vertext",
     "category":    "Media",
@@ -27,6 +27,10 @@
     "trash": [
         { "table": "galleries", "label": "Albums", "title": "title", "permission": "gallery.delete", "slug": true, "children": { "gallery_items": "gallery_id" } }
     ],
+    "media_usage": [
+        { "label": "Album", "table": "galleries", "title": "title", "id": "cover_image_id", "text": ["description"], "items": { "table": "gallery_items", "parent": "gallery_id", "id": "media_file_id" } }
+    ],
+    "sitemap": { "label": "Gallery", "handler": "SitemapProvider::urls" },
     "nav": {
         "label":      "Gallery",
         "icon":       "pi-images",

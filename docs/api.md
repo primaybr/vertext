@@ -82,7 +82,8 @@ These endpoints belong to the [Catalog](catalog.md) module and need a key with t
   null when a measure is unknown.
 - A variant has the `group_id` it belongs to and its `options`, such as `{"Size": "M", "Colour": "Red"}`. Both are null for
   other products.
-- `images` have a complete `url`, a `thumbnail_url` and an `alt` text, the main image first.
+- `images` have a complete `url`, a `medium_url` (at most 800 px wide), a square `thumbnail_url` and an `alt` text, the main
+  image first.
 - Purchase prices are never sent. Stock is only part of the ERP endpoints.
 
 ## ERP

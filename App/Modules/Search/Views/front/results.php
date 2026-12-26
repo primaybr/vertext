@@ -8,7 +8,7 @@ $total   = (int) ($total ?? 0);
 
   <form method="GET" action="" class="sr-form">
     <input type="text" name="q" value="<?php echo $q; ?>"
-           placeholder="Search pages and posts&hellip;"
+           placeholder="Search this site" aria-label="Search this site"
            autofocus class="sr-input">
     <button type="submit" class="sr-btn">Search</button>
   </form>
@@ -24,9 +24,7 @@ $total   = (int) ($total ?? 0);
         <?php foreach ($results as $r): ?>
           <div class="sr-item">
             <div>
-              <span class="sr-type <?php echo $r['type'] === 'post' ? 'sr-type-post' : ''; ?>">
-                <?php echo $r['type'] === 'post' ? 'Blog' : 'Page'; ?>
-              </span>
+              <span class="sr-type sr-type-<?php echo htmlspecialchars($r['type'], ENT_QUOTES); ?>"><?php echo htmlspecialchars($r['label'], ENT_QUOTES); ?></span>
             </div>
             <a href="<?php echo htmlspecialchars($baseUrl . $r['url'], ENT_QUOTES); ?>" class="sr-link">
               <?php echo htmlspecialchars($r['title'] ?? '', ENT_QUOTES); ?>

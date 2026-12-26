@@ -1,55 +1,43 @@
 <?php
 /**
- * Implementing SitemapProvider in a module
+ * Adding the addresses of a module to /sitemap.xml
  *
- * The SitemapProvider interface lets your module contribute URLs to the
- * auto-generated /sitemap.xml. Implement the interface, then register the
- * provider in your Module::registerRoutes() or a service boot hook.
+ * 1. Name the handler in App/Modules/Recipes/module.json. The label appears next to
+ *    a checkbox under Admin > Sitemap:
  *
- * Requires: Sitemap module installed and enabled.
+ *    "sitemap": { "label": "Recipes", "handler": "SitemapProvider::urls" }
  *
- * Events, Gallery, and Videos now ship real implementations of this pattern -
- * see App/Modules/{Events,Gallery,Videos}/SitemapProvider.php for working
- * reference code wired into SitemapController's provider map.
+ * 2. Put this class into App/Modules/Recipes/SitemapProvider.php.
+ *
+ * The handler is called only while the module is enabled and its checkbox is on. If it
+ * throws, the error is logged and the other modules stay in the sitemap.
+ *
+ * Working examples: App/Modules/{Pages,Blog,Events,Gallery,Videos}/SitemapProvider.php
  */
 
-use App\Modules\Sitemap\SitemapProvider;
+declare(strict_types=1);
 
-// ------------------------------------------------------------------
-// 1. Implement the SitemapProvider interface
-// ------------------------------------------------------------------
-class EventsSitemapProvider implements SitemapProvider
+namespace App\Modules\Recipes;
+
+use App\CMS\Publication;
+use Core\Model;
+
+final class SitemapProvider
 {
     /**
-     * Return URLs this module contributes to the sitemap.
-     *
-     * @param  string $siteUrl  Canonical base URL (e.g. "https://example.com")
-     * @return array<int, array{loc: string, lastmod: string, changefreq: string, priority: string}>
+     * @param  string $siteUrl Such as "https://example.com", without a slash at the end
+     * @return list<array{loc: string, lastmod?: string, changefreq?: string, priority?: string}>
      */
-    public function getSitemapUrls(string $siteUrl): array
+    public static function urls(string $siteUrl): array
     {
-        // Query your published content
-        $db     = \Core\Database::connection();
-        $events = $db->table('events')
-            ->where('status', 'published')
-            ->orderBy('updated_at', 'DESC')
-            ->get();
+        $urls = [['loc' => $siteUrl . '/recipes', 'changefreq' => 'daily', 'priority' => '0.8']];
 
-        $urls = [];
-
-        // Events listing page
-        $urls[] = [
-            'loc'        => $siteUrl . '/events',
-            'lastmod'    => date('Y-m-d'),
-            'changefreq' => 'daily',
-            'priority'   => '0.8',
-        ];
-
-        // Individual event pages
-        foreach ($events as $event) {
+        // Only what visitors may see right now: not drafts, expired or trashed entries
+        $recipes = (new Model('recipes'))->select('slug, updated_at')->whereRaw(...Publication::live())->get() ?: [];
+        foreach ($recipes as $recipe) {
             $urls[] = [
-                'loc'        => $siteUrl . '/events/' . $event['slug'],
-                'lastmod'    => substr($event['updated_at'] ?? $event['created_at'], 0, 10),
+                'loc'        => $siteUrl . '/recipes/' . $recipe['slug'],
+                'lastmod'    => substr($recipe['updated_at'] ?? '', 0, 10),
                 'changefreq' => 'weekly',
                 'priority'   => '0.6',
             ];
@@ -58,40 +46,3 @@ class EventsSitemapProvider implements SitemapProvider
         return $urls;
     }
 }
-
-// ------------------------------------------------------------------
-// 2. Priority guidelines
-// ------------------------------------------------------------------
-// 1.0  - Home page (reserved for SitemapController)
-// 0.9  - Blog/content index pages
-// 0.8  - Static pages (About, Contact, etc.)
-// 0.7  - Blog posts
-// 0.6  - Sub-pages, archive items
-// 0.5  - Taxonomy pages (categories, tags)
-// 0.3  - Low-value pages (pagination pages, old content)
-//
-// Do not assign 1.0 to everything - search engines may de-prioritize
-// sitemaps where all URLs share the same priority.
-
-// ------------------------------------------------------------------
-// 3. changefreq values
-// ------------------------------------------------------------------
-// always   - changes on every access (not recommended)
-// hourly   - rapidly changing content
-// daily    - news articles, event listings
-// weekly   - blog posts, product pages
-// monthly  - static pages, documentation
-// yearly   - archived content, legal pages
-// never    - permalinks that will never change
-
-// ------------------------------------------------------------------
-// 4. Return array shape
-// ------------------------------------------------------------------
-// Each entry must have:
-//   'loc'        (string) - full absolute URL including scheme
-//   'lastmod'    (string) - ISO date YYYY-MM-DD
-//   'changefreq' (string) - see above
-//   'priority'   (string) - "0.0" through "1.0"
-//
-// 'lastmod' and 'changefreq' and 'priority' are technically optional per
-// the sitemap spec, but including them helps search engines crawl efficiently.

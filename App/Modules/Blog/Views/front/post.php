@@ -40,6 +40,7 @@ $blogBase    = $rawBlogBase === '' ? '' : '/' . $rawBlogBase;
 
     <?php if (!empty($post['featured_image_url'])): ?>
     <img src="<?php echo htmlspecialchars($post['featured_image_url']); ?>"
+         <?php if (isset($srcsets[$post['featured_image_url']])): ?>srcset="<?php echo htmlspecialchars($srcsets[$post['featured_image_url']]); ?>" sizes="(max-width: 740px) 100vw, 740px"<?php endif; ?>
          alt="<?php echo htmlspecialchars($post['title']); ?>"
          class="featured-img">
     <?php endif; ?>
@@ -102,8 +103,9 @@ $blogBase    = $rawBlogBase === '' ? '' : '/' . $rawBlogBase;
       <a href="<?php echo htmlspecialchars(site_path($baseUrl, $blogBase . '/' . $rp['slug'])); ?>" class="related-card">
         <?php if (!empty($rp['featured_image_url'])): ?>
         <img src="<?php echo htmlspecialchars($rp['featured_image_url']); ?>"
+             <?php if (isset($srcsets[$rp['featured_image_url']])): ?>srcset="<?php echo htmlspecialchars($srcsets[$rp['featured_image_url']]); ?>" sizes="(max-width: 520px) 100vw, 350px"<?php endif; ?>
              alt="<?php echo htmlspecialchars($rp['title']); ?>"
-             class="related-card-img">
+             class="related-card-img" loading="lazy">
         <?php else: ?>
         <div class="related-card-img"></div>
         <?php endif; ?>

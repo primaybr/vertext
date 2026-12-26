@@ -128,7 +128,7 @@ class PagesController extends BaseController
         $this->syncCustomFields($id);
 
         Auth::audit('page.create', 'pages', $id, ['title' => $title]);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('pages', [$id]);
         if ($status === 'published') {
             PageEvents::published(['id' => $id, 'title' => $title, 'slug' => $slug]);
         }
@@ -220,7 +220,7 @@ class PagesController extends BaseController
         $this->syncCustomFields($id);
 
         Auth::audit('page.update', 'pages', $id, ['title' => $title]);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('pages', [$id]);
         if ($status === 'published' && $existing['status'] !== 'published') {
             PageEvents::published($data + $existing);
         }
@@ -243,7 +243,7 @@ class PagesController extends BaseController
         ]);
 
         Auth::audit('page.delete', 'pages', $id);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('pages', [$id]);
         if ($deleted > 0) {
             PageEvents::deleted($page);
         }
@@ -343,7 +343,7 @@ class PagesController extends BaseController
         ]);
 
         Auth::audit('page.revision.restore', 'pages', $id, ['revision' => $revId]);
-        \App\CMS\PageCache::flushPages();
+        Publication::changed('pages', [$id]);
         $this->json(['success' => true, 'message' => 'Revision #' . $rev['revision_number'] . ' restored.']);
     }
 
