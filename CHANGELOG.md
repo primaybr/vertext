@@ -7,9 +7,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Upcoming]
 
-## [0.1.9] - in development
+## [0.1.9] - 2026-12-26
 
 Run `php vertext migrate up` after updating, apply the pending module updates in Admin > Modules, and add the cron line from `docs/going-to-production.md`.
+
+**Payroll has not been reviewed by a payroll practitioner.** Do not pay real salaries by it until somebody who knows payroll has checked your setup and the first payslips. Two wage limits in the Indonesian preset still need an official source; see `docs/erp/payroll.md`.
 
 ### Added
 
@@ -20,7 +22,7 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 - **ERP Purchasing:** purchase orders with approval and a printable page, goods receipts and returns, supplier bills and credit notes, and payments for one or several bills. Stock and books follow each step. See `docs/erp/purchasing.md`.
 - **ERP Sales:** quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, and customer payments, all with printable pages. Stock and books follow each step. See `docs/erp/sales.md`.
 - **ERP HR:** employees with contracts and encrypted personal data, attendance with clocking in and out, and leave with yearly quotas and approval. Employees see their own time and ask for leave themselves. See `docs/erp/hr.md`.
-- **ERP Payroll:** monthly payrolls from contracts, attendance and leave, with allowances, social security, income tax, approval, payslips, and bookings. A preset fills in PPh 21 and BPJS for Indonesia; have it reviewed before you pay by it. Employees see their own payslips. See `docs/erp/payroll.md`.
+- **ERP Payroll:** monthly payrolls from contracts, attendance and leave, with allowances, social security, income tax, approval, payslips, and bookings. A preset fills in PPh 21 and BPJS for Indonesia. Not yet reviewed by a practitioner. Employees see their own payslips. See `docs/erp/payroll.md`.
 - **An ERP Suite package** installs these modules in one step, with HR and Payroll as a choice. Start with `docs/erp/overview.md`, which also lists what the ERP does not cover.
 - **Ready-made roles** for ERP managers, sales, purchasing, warehouse, accounting and HR come with the modules and can be changed like any other role.
 - **An API for the ERP.** Other programs, such as a web shop, can read contacts, products, stock, sales orders and invoices, and add contacts and draft orders. See `docs/api.md`.
@@ -37,6 +39,7 @@ Run `php vertext migrate up` after updating, apply the pending module updates in
 
 ### Changed
 
+- **Updated the framework to Phuse 1.3.6.**
 - **An item that other records still use stays in the trash** when you delete it permanently or empty the trash.
 - **Newsletters are sent in the background** with live progress. A failed address is tried again and then listed on the campaign, and scheduled campaigns no longer wait for someone to open the Campaigns page.
 - **Publish permissions are enforced** for posts, pages, albums and videos. Roles that can create or edit receive them during the upgrade; take them away to require a review.

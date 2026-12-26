@@ -10,5 +10,5 @@ final class Version
     public const APP = '0.1.9';
 
     /** Phuse framework version this CMS was built on. */
-    public const PHUSE = '1.3.5';
+    public const PHUSE = '1.3.6';
 }

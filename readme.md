@@ -13,7 +13,10 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 > enterprise-hardened. Read [Known Limitations](docs/known-limitations.md) before deploying, and
 > [Going to Production](docs/going-to-production.md) before inviting real users.
 
-> **Built on [Phuse 1.3.5](https://github.com/primaybr/phuse)** - Vertext is powered by the Phuse framework, which provides the ORM, router, session manager, input helpers, validator, and core utilities.
+> **ERP Payroll has not been reviewed by a payroll practitioner.** Do not pay real salaries by it until
+> somebody who knows payroll has checked your setup and the first payslips. See [ERP Payroll](docs/erp/payroll.md).
+
+> **Built on [Phuse 1.3.6](https://github.com/primaybr/phuse)** - Vertext is powered by the Phuse framework, which provides the ORM, router, session manager, input helpers, validator, and core utilities.
 
 ---
 
@@ -54,7 +57,7 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 - **i18n** - `__()` translation helper; locale path-prefix routing (`/id/...`); per-content Language field; admin Translations editor with locale scaffolding; `I18n::date()` with `IntlDateFormatter` support
 - **Members module** - front-end visitor accounts with email verification, password reset, member profiles, and admin moderation
 - **Trash** - restore or permanently delete posts, pages, albums, videos, events, forms, members and newsletter records
-- **ERP Suite** - contacts, double-entry accounting, inventory, purchasing, sales, HR and payroll in one package, with approvals, ready-made roles, and presets for Indonesia
+- **ERP Suite** - contacts, double-entry accounting, inventory, purchasing, sales, HR and payroll in one package, with approvals, ready-made roles, and presets for Indonesia (payroll not yet reviewed by a practitioner)
 - **REST API** - JSON API for published content and, with scoped Bearer keys, for ERP contacts, products, stock, orders and invoices; rate limited
 - **Performance** - opt-in full-page cache for public renders, nav fragment cache, version-fingerprinted assets, lazy-loaded images
 
@@ -160,7 +163,7 @@ Install a module: **Admin → Module Manager → Install**
 | ERP Purchasing | 0.0.3 | ERP | Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, payments |
 | ERP Sales | 0.0.2 | ERP | Quotes, orders with approval and credit limits, deliveries and returns, invoices and credit notes, payments |
 | ERP HR | 0.0.3 | ERP | Employees, contracts, encrypted personal data, attendance, leave with quotas and approval |
-| ERP Payroll | 0.0.2 | ERP | Monthly payrolls with allowances, social security, income tax, approval, payslips and bookings; Indonesia preset with PPh 21 and BPJS |
+| ERP Payroll | 0.0.3 | ERP | Monthly payrolls with allowances, social security, income tax, approval, payslips and bookings; Indonesia preset with PPh 21 and BPJS. Not yet reviewed by a practitioner |
 | Two-Factor Auth | 0.0.1 | Security | TOTP authenticator app support; backup codes; trusted-device cookie |
 
 See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.md](docs/creating-a-module.md) for the full guide.
@@ -230,6 +233,31 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [examples/using-themes.php](examples/using-themes.php) | ThemeEngine, dark/light mode, custom theme layout |
 | [examples/dispatching-webhooks.php](examples/dispatching-webhooks.php) | Dispatching webhook events from a module controller |
 | [examples/sitemap-provider.php](examples/sitemap-provider.php) | Implementing SitemapProvider to contribute URLs to /sitemap.xml |
+
+---
+
+## Latest Changes
+
+The main changes per release. See [CHANGELOG.md](CHANGELOG.md) for full details.
+
+### 0.1.9 (2026-12-26)
+
+- **ERP Suite** - contacts, accounting, inventory, purchasing, sales, HR and payroll, installed as one package with ready-made roles and an API. Payroll is not yet reviewed by a practitioner.
+- **Background jobs and scheduler** - newsletters, webhooks and scheduled content run from cron, with retries and a status page.
+- **Trash** - restore deleted content, or delete it for good.
+- **API key scopes**, password reset for members, and a warning before deleting media that is in use.
+- **Fixes** - overbooked events, broken links in newsletter emails, and webhooks for posts, pages and media that were never sent.
+
+### 0.1.8a (2026-12-24)
+
+- **Security** - deactivated accounts are signed out at once, nobody can give themselves the Administrator role, two-factor codes cannot be guessed, and rate limits cannot be avoided with a forged address.
+- **Passwords no longer reach the PHP error log** - clear old logs after updating.
+- **Trashed content is no longer public**, and restoring a backup keeps your saved passwords.
+
+### 0.1.8 (2026-12-24)
+
+- **Error log viewer** and a separate dark mode for the admin.
+- **The admin works again in current browsers** - the Content-Security-Policy blocked parts of it.
 
 ---
 

@@ -1,7 +1,7 @@
 # Vertext 0.1.9 - working anchor
 
-**Milestone:** 0.1.9 "ERP". Done: CP0-CP7, CP8 ErpSales, CP9 ErpHr, CP10 ErpPayroll, CP11 bundle, roles and API.
-Left: a payroll practitioner reviews sample payslips, then set the date in CHANGELOG.md, tag and push.
+**Milestone:** 0.1.9 "ERP" was released on 2026-12-26 with payroll marked as not reviewed.
+Next: a follow-up release once a payroll practitioner has reviewed sample payslips; then drop the notes about it.
 
 ## Invariants
 
@@ -18,7 +18,7 @@ Left: a payroll practitioner reviews sample payslips, then set the date in CHANG
 - New ERP permission: add it to the roles in `ErpCore\Roles::ALL` as well.
 - Document forms: `vtx-lines` for items, `rows()` with `form_end`, `/admin/erp/contacts/search`, `/admin/erp/inventory/products/search`. Never name a line field like a header field: PHP merges `x` and `x[]`.
 - `DocumentLines` and `Money::parse()` read numbers as typed; pass database values through `Money::plain()`.
-- Recheck before release: BPJS JP wage limit 2026 (press only) and Perpres 59/2024 (not read in full).
+- Still to confirm from official sources: BPJS JP wage limit 2026 (press only) and Perpres 59/2024 (not read in full).
 
 ## Known traps
 
