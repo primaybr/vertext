@@ -1,0 +1,57 @@
+{
+    "collection": { "en": ["Our Favourites", "A small selection to begin with."], "id": ["Pilihan Kami", "Beberapa produk untuk memulai."] },
+    "products": [
+        {
+            "code": "SAMPLE-SHIRT", "price": 15, "badge": { "en": "New", "id": "Baru" }, "favourite": true,
+            "name": { "en": "Cotton T-Shirt", "id": "Kaos Katun" },
+            "category": { "en": "Clothing", "id": "Pakaian" },
+            "description": { "en": "A soft shirt for every day, with a straight cut and a round neck.", "id": "Kaos lembut untuk sehari-hari, potongan lurus dengan leher bulat." },
+            "specifications": { "en": [["Material", "100% cotton"], ["Care", "Wash at 30 degrees"]], "id": [["Bahan", "100% katun"], ["Perawatan", "Cuci pada suhu 30 derajat"]] },
+            "options": {
+                "en": [{ "name": "Size", "values": ["S", "M", "L"] }, { "name": "Colour", "values": ["Navy", "White"] }],
+                "id": [{ "name": "Ukuran", "values": ["S", "M", "L"] }, { "name": "Warna", "values": ["Biru Tua", "Putih"] }]
+            },
+            "weight": 180, "images": ["shirt-navy", "shirt-white"]
+        },
+        {
+            "code": "SAMPLE-TOTE", "price": 10, "sale": 8, "favourite": true,
+            "name": { "en": "Canvas Tote Bag", "id": "Tas Kanvas" },
+            "category": { "en": "Clothing", "id": "Pakaian" },
+            "description": { "en": "A strong bag for shopping, books or the beach. The handles are long enough for the shoulder.", "id": "Tas kuat untuk belanja, buku, atau ke pantai. Talinya cukup panjang untuk dibawa di bahu." },
+            "specifications": { "en": [["Material", "Canvas"]], "id": [["Bahan", "Kanvas"]] },
+            "weight": 250, "length": 38, "width": 10, "height": 42, "images": ["tote"]
+        },
+        {
+            "code": "SAMPLE-MUG", "price": 7, "favourite": true,
+            "name": { "en": "Ceramic Mug", "id": "Mug Keramik" },
+            "category": { "en": "Home", "id": "Rumah" },
+            "description": { "en": "Glazed by hand in two colours. It holds a large coffee.", "id": "Diglasir dengan tangan dalam dua warna. Muat untuk kopi ukuran besar." },
+            "specifications": { "en": [["Material", "Ceramic"], ["Volume", "350 ml"]], "id": [["Bahan", "Keramik"], ["Isi", "350 ml"]] },
+            "weight": 340, "images": ["mug"]
+        },
+        {
+            "code": "SAMPLE-NOTEBOOK", "price": 6,
+            "name": { "en": "Linen Notebook", "id": "Buku Catatan Linen" },
+            "category": { "en": "Stationery", "id": "Alat Tulis" },
+            "description": { "en": "Bound in linen, with an elastic band that keeps it closed.", "id": "Bersampul linen, dengan karet agar tetap tertutup." },
+            "specifications": { "en": [["Pages", "160, lined"], ["Format", "A5"]], "id": [["Halaman", "160, bergaris"], ["Format", "A5"]] },
+            "weight": 290, "length": 21, "width": 14.8, "height": 1.6, "images": ["notebook"]
+        },
+        {
+            "code": "SAMPLE-CANDLE", "price": 11, "favourite": true,
+            "name": { "en": "Soy Candle", "id": "Lilin Kedelai" },
+            "category": { "en": "Home", "id": "Rumah" },
+            "description": { "en": "A calm lavender scent in a glass that can be used again.", "id": "Aroma lavender yang menenangkan, dalam gelas yang bisa dipakai lagi." },
+            "specifications": { "en": [["Scent", "Lavender"], ["Burns for", "About 40 hours"]], "id": [["Aroma", "Lavender"], ["Menyala selama", "Sekitar 40 jam"]] },
+            "weight": 420, "images": ["candle"]
+        },
+        {
+            "code": "SAMPLE-POT", "price": 14,
+            "name": { "en": "Terracotta Pot", "id": "Pot Terakota" },
+            "category": { "en": "Home", "id": "Rumah" },
+            "description": { "en": "For herbs and small plants, with a hole for water at the bottom. The plant is not included.", "id": "Untuk tanaman herbal dan tanaman kecil, dengan lubang air di bawah. Tanaman tidak termasuk." },
+            "specifications": { "en": [["Material", "Terracotta"]], "id": [["Bahan", "Terakota"]] },
+            "weight": 800, "length": 18, "width": 18, "height": 16, "images": ["pot"]
+        }
+    ]
+}

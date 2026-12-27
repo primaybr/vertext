@@ -87,6 +87,19 @@ final class Channels
         return $id;
     }
 
+    /** Show the buttons of these marketplaces, and of no others. */
+    public static function show(Connection $db, array $ids): void
+    {
+        Tx::require($db);
+        foreach (self::list($db) as $channel) {
+            $isActive = in_array($channel['id'], $ids, true);
+            if ($isActive !== (bool) $channel['is_active']) {
+                Model::on($db, 'shop_channels')->where('id', $channel['id'])->update(['is_active' => $isActive ? 1 : 0]);
+                self::announce($db, $channel['id']);
+            }
+        }
+    }
+
     /** @throws \DomainException The message is meant for the user */
     public static function delete(Connection $db, string $id): void
     {

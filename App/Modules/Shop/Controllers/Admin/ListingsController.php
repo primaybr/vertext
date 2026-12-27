@@ -11,6 +11,8 @@ use App\Modules\Shop\Channels;
 use App\Modules\Shop\Collections;
 use App\Modules\Shop\Listings;
 use App\Modules\Shop\Prices;
+use App\Modules\Shop\Samples;
+use App\Modules\Shop\Setup;
 use Core\Database\Connection;
 use Core\Model;
 
@@ -35,6 +37,7 @@ class ListingsController extends ShopController
         $this->adminRender('modules/shop/admin/listings', [
             'items'      => Details::withPictures(Listings::list($db, $filter, $search, $category, self::PER_PAGE, $pager['offset']), $this->baseUrl, true),
             'categories' => Categories::options($db), 'channels' => count(Channels::list($db, true)),
+            'isNew'      => Auth::can('shop.settings') && Setup::isDue($db), 'samples' => SetupController::mayAddSamples() && Samples::present($db),
             'counts'     => $counts, 'filter' => $filter, 'search' => $search, 'category' => $category,
         ] + $pager, 'Shop Products', 'shop.listings');
     }

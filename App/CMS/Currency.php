@@ -16,6 +16,21 @@ final class Currency
     /** Thousands and decimal separator, by the name used in forms. */
     public const FORMATS = ['dot' => ['.', ','], 'comma' => [',', '.'], 'space' => [' ', ','], 'none' => ['', '.']];
 
+    /** To choose from in a setup; Admin > Settings takes any other. The number format is a key of FORMATS. */
+    public const COMMON = [
+        'IDR' => ['label' => 'Indonesian rupiah (IDR)', 'symbol' => 'Rp', 'decimals' => 0, 'format' => 'dot'],
+        'USD' => ['label' => 'US dollar (USD)', 'symbol' => '$', 'decimals' => 2, 'format' => 'comma'],
+        'EUR' => ['label' => 'Euro (EUR)', 'symbol' => 'EUR', 'decimals' => 2, 'format' => 'dot'],
+        'GBP' => ['label' => 'British pound (GBP)', 'symbol' => 'GBP', 'decimals' => 2, 'format' => 'comma'],
+        'SGD' => ['label' => 'Singapore dollar (SGD)', 'symbol' => 'S$', 'decimals' => 2, 'format' => 'comma'],
+        'MYR' => ['label' => 'Malaysian ringgit (MYR)', 'symbol' => 'RM', 'decimals' => 2, 'format' => 'comma'],
+        'PHP' => ['label' => 'Philippine peso (PHP)', 'symbol' => 'PHP', 'decimals' => 2, 'format' => 'comma'],
+        'THB' => ['label' => 'Thai baht (THB)', 'symbol' => 'THB', 'decimals' => 2, 'format' => 'comma'],
+        'VND' => ['label' => 'Vietnamese dong (VND)', 'symbol' => 'VND', 'decimals' => 0, 'format' => 'dot'],
+        'AUD' => ['label' => 'Australian dollar (AUD)', 'symbol' => 'A$', 'decimals' => 2, 'format' => 'comma'],
+        'JPY' => ['label' => 'Japanese yen (JPY)', 'symbol' => 'JPY', 'decimals' => 0, 'format' => 'comma'],
+    ];
+
     private const DEFAULTS = ['currency_code' => 'USD', 'currency_symbol' => '$', 'currency_decimals' => 2, 'decimal_separator' => '.', 'thousands_separator' => ','];
 
     private static ?array $site = null;
@@ -60,7 +75,21 @@ final class Currency
                 Model::on($db, 'settings')->save($row + ['key' => $key, 'type' => 'string', 'grp' => 'currency', 'label' => ucfirst(str_replace('_', ' ', $key))]);
             }
         }
-        self::$site = null;
+        // Not read again: until the transaction ends, another connection would still see the old ones
+        self::$site = array_intersect_key($currency, self::DEFAULTS) + self::DEFAULTS;
+    }
+
+    /**
+     * One of COMMON, as save() takes it.
+     *
+     * @throws \DomainException The message is meant for the user
+     */
+    public static function common(string $code): array
+    {
+        $common = self::COMMON[$code] ?? throw new \DomainException('Choose a currency.');
+        [$thousands, $decimal] = self::FORMATS[$common['format']];
+
+        return ['currency_code' => $code, 'currency_symbol' => $common['symbol'], 'currency_decimals' => $common['decimals'], 'thousands_separator' => $thousands, 'decimal_separator' => $decimal];
     }
 
     /**

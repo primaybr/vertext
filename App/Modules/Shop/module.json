@@ -1,7 +1,7 @@
 {
     "name": "Shop",
     "slug": "shop",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "description": "Shows the products of the catalogue as an online shop, with prices, sales and collections, and links to buy them on marketplaces.",
     "author": "Vertext",
     "category": "Commerce",
@@ -31,6 +31,7 @@
             "permissions": ["dashboard.view", "shop.view", "shop.customize", "media.view", "media.upload"]
         }
     },
+    "setup": "/admin/shop",
     "nav_routes": [
         { "label": "Shop", "path": "/shop", "priority": 20 }
     ],

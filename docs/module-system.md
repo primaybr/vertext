@@ -162,6 +162,7 @@ public function canUninstall(Connection $db): ?string
 | `roles` | Ready-made roles, as `"slug": { "label", "description", "permissions": [...] }`, where `*` ends a prefix. `Roles::grant()` creates them during installation. |
 | `catalog` | Handlers that add fields to the product form and take part in saving, see [Catalog](catalog.md#for-module-authors). |
 | `currency` | Handler that returns the currency of the site in place of the one under Admin > Settings. Only ERP Core uses it. |
+| `setup` | Admin path of a page where a new module asks for its first settings, such as `/admin/shop`. The Module Manager leads there after the installation, and after that of a package with a button for each module that has one. |
 | `nav.icon` | CSS class from the `pi-*` icon system. Always check existing icons in `styles.css` before choosing; add missing ones to grow the icon library. |
 | `nav.active` | String matched against the current URL to highlight the nav item |
 | `nav.section` | Sidebar heading the item appears under. Defaults to "Modules". |

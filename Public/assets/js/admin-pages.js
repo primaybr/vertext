@@ -556,10 +556,22 @@
     runBundleInstall(selected, config);
   });
 
+  // Modules that ask something first, such as the company or the name of the shop
+  function addSetupLink(name, path) {
+    var link = document.createElement('a');
+    link.className = 'btn btn-sm btn-primary me-2';
+    link.href = (window.VTX_BASE_URL || '') + path;
+    link.dataset.setupLink = '';
+    link.textContent = 'Set up ' + name;
+    doneDiv.insertBefore(link, reloadBtn);
+    reloadBtn.className = 'btn btn-sm btn-outline-secondary';
+  }
+
   function runBundleInstall(slugs, config) {
     showPane('progress');
     progList.innerHTML  = '';
     doneDiv.style.display = 'none';
+    doneDiv.querySelectorAll('[data-setup-link]').forEach(function(link) { link.remove(); });
 
     var items = {};
     slugs.forEach(function(slug) {
@@ -599,6 +611,7 @@
         Object.keys(res.results).forEach(function(slug) {
           var r   = res.results[slug];
           var row = items[slug];
+          if (r.success && !r.skipped && r.setup_url) addSetupLink(r.name || slug, r.setup_url);
           if (!row) return;
           if (r.skipped) {
             row.className = 'vtx-bundle-progress-item skipped';

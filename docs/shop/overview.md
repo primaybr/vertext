@@ -9,15 +9,29 @@ Install the **Online Shop** package under **Admin > Module Manager > Packages**.
 
 ## Set up a shop
 
-1. Choose the currency under **Admin > Settings**, or in the company profile if you use the ERP.
-2. Add products under **Catalog**, one by one or [from a CSV file](../catalog.md#import-and-export).
-3. Under **Shop > Products**, choose **Add Products** to show the whole catalogue or one category.
-4. Add the addresses of your products on the marketplaces, see [below](#marketplaces).
-5. Enter the name of the shop and a short text under **Shop > Settings**.
-6. Design the pages under **Shop > Customizer**, see [Shop Customizer](customizer.md).
+1. After the installation, press **Set up Shop**, or **Start** under **Shop > Products**. Enter the name of the shop, choose the
+   currency, and tick the marketplaces you sell on. If you use the ERP, the currency comes from its company profile.
+2. In the same form, begin with [sample products](#sample-products), or show everything your catalogue already has.
+3. Add products under **Catalog**, one by one or [from a CSV file](../catalog.md#import-and-export).
+4. Under **Shop > Products**, choose **Add Products** to show the whole catalogue or one category.
+5. Add the addresses of your products on the marketplaces, see [below](#marketplaces).
+6. Enter a short text about the shop under **Shop > Settings**.
+7. Design the pages under **Shop > Customizer**, see [Shop Customizer](customizer.md).
+
+You can skip the setup and do each step by hand. It is offered until it is done or the first product is in the shop.
 
 The shop is at `/shop`, and a link to it appears in the main menu. **Shop > Products** has a filter for products without a
 price, an image or a link.
+
+### Sample products
+
+Six products with pictures, three categories and a collection, in English or Indonesian like your site. One has variants and
+one is on sale, so you can see how the pages look. They are offered only while the catalogue is empty.
+
+Visitors see them too. **Remove Samples** under **Shop > Products** deletes them for good, including what you have changed in
+them. Your own products stay, and so do categories and pictures you use elsewhere. If a sample is used in a document of the
+ERP, nothing is removed; delete the others under **Catalog**. Remove the samples before you uninstall the Shop module,
+which would leave them in the catalogue as ordinary products.
 
 ## Products
 
@@ -94,7 +108,10 @@ totals per day are stored, and nothing about the visitor. Whether somebody bough
 | `shop.prices` | Set shop prices and sales |
 | `shop.channels` | Manage marketplaces and links |
 | `shop.customize` | Design the pages of the shop in the [customizer](customizer.md) |
-| `shop.settings` | Change the settings of the shop |
+| `shop.settings` | Change the settings of the shop, and do its first setup |
+
+The setup offers only what you may also change elsewhere: the currency needs `settings.manage`, the marketplaces
+`shop.channels`, and sample products `catalog.manage`, `shop.listings` and `shop.prices`.
 
 Three roles come with the module. **Shop Manager** has all of these and can edit the catalogue and the media library. **Shop
 Editor** can publish products and maintain texts and links, but cannot change prices or settings. **Shop

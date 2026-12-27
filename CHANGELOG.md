@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **An online shop.** Show your catalogue at `/shop`, with a page for each product, category and collection, search, filters, sorting and a comparison. Buttons lead to your products on Shopee, Tokopedia, TikTok Shop, Lazada and Blibli. It works with or without the ERP. Install the Online Shop package; see `docs/shop/overview.md`.
 - **A customizer for the shop.** Put together the home page, the product lists and the product page from sections such as a slider, product rows, a sale countdown and your marketplaces, and choose how product cards look. Drag to sort, and click a section in the preview to edit it. See `docs/shop/customizer.md`.
 - **Drafts and earlier versions in the Theme Customizer**, for the landing page and the shop. Prepare a page while visitors see the old one, go back to any of the last 20 versions, and take a design to another site as a file.
+- **A setup for the shop.** After the installation it asks for the name, the currency and your marketplaces, and can add six sample products with pictures. One click removes them again.
+- **Packages lead you to their setup.** After installing one, a button opens the setup of each module that has one, such as the company of the ERP. Until now you had to find it yourself.
 - **Prices and sales for the shop.** Set a price for the shop only, put single products on sale with a beginning and an end, or give a whole category or collection a discount.
 - **Marketplace links for many products at once**, as a CSV file. A link can stand for all variants of a product or for one of them.
 - **Reports for the shop:** views and marketplace clicks per product, and products that still lack a price, an image or a link.

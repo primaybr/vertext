@@ -1,7 +1,7 @@
 {
     "name": "ERP Core",
     "slug": "erp-core",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "description": "Foundation of the ERP suite: company profile, base currency, taxes, document numbers, accounting periods, and approvals.",
     "author": "Vertext",
     "category": "ERP",
@@ -18,6 +18,7 @@
             "permissions": ["dashboard.view", "erp.*", "catalog.*"]
         }
     },
+    "setup": "/admin/erp",
     "nav_routes": [],
     "currency": "Company::current",
     "schedule": [ { "name": "fiscal-year", "handler": "Period::addUpcoming", "every_minutes": 1440 } ],

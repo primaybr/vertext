@@ -20,7 +20,7 @@ each step is booked as it happens: a delivery lowers the stock, an invoice raise
 1. Check that PHP has the extensions `bcmath` and `openssl`.
 2. Under **Admin > Module Manager > Packages**, install **ERP Suite**. Untick HR and Payroll if you have no employees;
    they can be added later.
-3. Open **ERP > Company > Overview**, press **Start**, and choose a preset.
+3. Press **Set up ERP Core** after the installation, or open **ERP > Company > Overview**. Press **Start** and choose a preset.
 4. Load a chart of accounts under **ERP > Accounting > Accounts**.
 5. Give your people [roles](#roles).
 6. Set up [cron](../going-to-production.md#4-cron) and [backups](../backup-restore.md). From now on the database holds

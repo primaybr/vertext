@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Media\Support;
 
+use App\CMS\Auth;
 use App\CMS\Jobs;
 use App\CMS\PageCache;
+use Core\Database\Connection;
 use Core\Model;
 
 /**
@@ -120,6 +122,40 @@ final class Images
         }
 
         return $sets;
+    }
+
+    /**
+     * Copy an image that comes with a module into the media library.
+     *
+     * @param  string $name Shown in the library
+     * @return string|null Its id, or null when the file cannot be read or written
+     */
+    public static function add(Connection $db, string $source, string $name, string $alt = ''): ?string
+    {
+        $filename = date('Y/m/Ymd') . '_' . bin2hex(random_bytes(8)) . '.' . self::extension($source);
+        $path     = self::path($filename);
+        if (!in_array(self::extension($source), self::EXTENSIONS, true) || (!is_dir(dirname($path)) && !@mkdir(dirname($path), 0755, true) && !is_dir(dirname($path))) || !@copy($source, $path)) {
+            return null;
+        }
+        $sizes = self::process($filename);
+        if ($sizes === null) {
+            self::delete(['filename' => $filename]);
+
+            return null;
+        }
+
+        return (string) Model::on($db, 'media_files')->save([
+            'filename' => $filename, 'original_name' => $name, 'mime_type' => (string) mime_content_type($path), 'size' => (int) filesize($path), 'alt_text' => $alt, 'created_by' => Auth::id(),
+        ] + $sizes);
+    }
+
+    /** Delete images with their files. @param list<string> $ids */
+    public static function discard(Connection $db, array $ids): void
+    {
+        foreach ($ids === [] ? [] : (Model::on($db, 'media_files')->whereIn(['id' => $ids])->get() ?: []) as $file) {
+            Model::on($db, 'media_files')->where('id', $file['id'])->delete();
+            self::delete($file);
+        }
     }
 
     /** @param array $file Row of media_files */

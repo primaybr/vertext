@@ -136,6 +136,9 @@ class Module implements ModuleInterface
         }
         $router->get( "{$base}/collections/{$id}/products", $c . 'CollectionsController', 'productsForm');
         $router->post("{$base}/collections/{$id}/products", $c . 'CollectionsController', 'products');
+        $router->get( "{$base}/setup",          $c . 'SetupController', 'form');
+        $router->post("{$base}/setup",          $c . 'SetupController', 'run');
+        $router->post("{$base}/samples/delete", $c . 'SetupController', 'removeSamples');
         $router->get( "{$base}/reports",  $c . 'ReportsController', 'index');
         $router->get( "{$base}/settings", $c . 'SettingsController', 'index');
         $router->post("{$base}/settings", $c . 'SettingsController', 'save');

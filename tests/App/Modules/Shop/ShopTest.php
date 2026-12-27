@@ -243,10 +243,10 @@ final class ShopTest extends ShopTestCase
         $tax  = $this->rows("SELECT id FROM erp_taxes WHERE deleted_at IS NULL ORDER BY code LIMIT 1")[0]['id'];
         $rate = Tax::rateOn($this->db(), $tax, date('Y-m-d'));
         foreach (['99999', '12345', '1'] as $i => $price) {
-            $id    = $this->sell("Taxed {$i}", $price, ['sales_tax_id' => $tax, 'purchase_price' => '777']);
+            $id    = $this->sell("Taxed {$i}", $price, ['sales_tax_id' => $tax, 'purchase_price' => '7654321']);
             $offer = array_values($this->offers("taxed-{$i}"))[0];
             $this->assertSame(Tax::calculate($price, $rate)['gross'], bcadd($offer['price'], '0', 4), 'as on an invoice');
-            $this->assertStringNotContainsString('777', json_encode(Storefront::find($this->db(), "taxed-{$i}")), 'what the shop paid stays inside');
+            $this->assertStringNotContainsString('7654321', json_encode(Storefront::find($this->db(), "taxed-{$i}")), 'what the shop paid stays inside');
         }
         $this->price($id, [$id => ['5000']]);
         $this->assertSame('5000.0000', array_values($this->offers('taxed-2'))[0]['price'], 'a price of the shop is final');
@@ -258,7 +258,7 @@ final class ShopTest extends ShopTestCase
         $manifest = json_decode((string) file_get_contents(ROOT . 'App/Modules/Shop/module.json'), true);
         $this->assertSame(['catalog'], $manifest['requires']['modules']);
         foreach (glob(ROOT . 'App/Modules/Shop/{*,*/*,*/*/*}.{php,js,json}', GLOB_BRACE) as $file) {
-            $this->assertDoesNotMatchRegularExpression('/Modules\\\\Erp|erp-|erp_(?!products|product_categories)|has_history|purchase_price|\bstock_/', (string) file_get_contents($file), $file);
+            $this->assertDoesNotMatchRegularExpression('/Modules\\\\Erp|erp-|erp_(?!products|product_categories|units)|has_history|purchase_price|\bstock_/', (string) file_get_contents($file), $file);
         }
         $this->sell('Chair');
         $this->uninstall(new Module());

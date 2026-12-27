@@ -17,6 +17,24 @@ $amount = static fn(array $item): string => $item['price'] === null ? '' : ($ite
   </div>
 </div>
 
+<?php if ($isNew): ?>
+<div class="vtx-panel mb-3">
+  <div class="vtx-empty">
+    <div class="vtx-empty-ico"><i class="pi pi-shopping-cart"></i></div>
+    <div class="vtx-empty-title">Set up your shop</div>
+    <p class="vtx-empty-desc">Name it, choose the currency and the marketplaces you sell on, and begin with sample products if you like.</p>
+    <button type="button" class="btn btn-primary" data-form-url="{{baseUrl}}/admin/shop/setup" data-form-title="Set up your shop"><i class="pi pi-play me-1"></i> Start</button>
+  </div>
+</div>
+<?php endif; ?>
+<?php if ($samples): ?>
+<div class="vtx-alert vtx-alert-info mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+  <span>Your shop shows sample products, and visitors can see them. Remove them once you have your own.</span>
+  <form id="remove-samples" method="POST" action="{{baseUrl}}/admin/shop/samples/delete" hidden><input type="hidden" name="csrf_token" value="{{csrf_token}}"></form>
+  <button type="button" class="btn btn-sm btn-outline-secondary" data-confirm-form="remove-samples" data-confirm-ajax="true" data-confirm-title="Remove sample products"
+          data-confirm-message="Delete the sample products for good, with their collection and pictures? This includes what you have changed in them. Your own products stay." data-confirm-label="Remove">Remove Samples</button>
+</div>
+<?php endif; ?>
 <div class="vtx-panel mb-3">
   <div class="vtx-panel-body">
     <form method="GET" action="{{baseUrl}}/admin/shop" data-ajax-panel="shop-listings" class="row g-2">

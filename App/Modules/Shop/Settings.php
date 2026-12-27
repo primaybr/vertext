@@ -48,4 +48,21 @@ final class Settings
             Model::on($db, 'settings')->where('key', $key)->update(['value' => (string) $value]);
         }
     }
+
+    /** Remember something that is not on the settings page. */
+    public static function keep(Connection $db, string $key, string $value): void
+    {
+        if (Model::on($db, 'settings')->where('key', $key)->update(['value' => $value]) === 0) {
+            Model::on($db, 'settings')->save(['key' => $key, 'value' => $value, 'type' => 'string', 'grp' => 'shop', 'label' => $key]);
+        }
+    }
+
+    /** What keep() has stored, or ''. Read past the query cache, which another request may just be filling. */
+    public static function kept(Connection $db, string $key): string
+    {
+        $db->query('SELECT value FROM settings WHERE key = :key');
+        $db->arrayBind([':key' => $key]);
+
+        return (string) ($db->single()['value'] ?? '');
+    }
 }
