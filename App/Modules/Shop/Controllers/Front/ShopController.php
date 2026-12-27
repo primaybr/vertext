@@ -13,11 +13,13 @@ use App\CMS\Site;
 use App\Modules\Catalog\Details;
 use App\Modules\Shop\Channels;
 use App\Modules\Shop\Collections;
+use App\Modules\Shop\Customizer;
 use App\Modules\Shop\Filters;
 use App\Modules\Shop\Settings;
 use App\Modules\Shop\Storefront;
 use App\Modules\Shop\StructuredData;
 use App\Modules\Shop\Visits;
+use App\Theme\Sections;
 use App\Theme\ThemeEngine;
 use Core\Controller;
 use Core\Database\Connection;
@@ -33,6 +35,8 @@ class ShopController extends Controller
     private Connection $db;
     private array $settings;
     private string $shop;
+    private ?array $categories  = null;
+    private ?array $collections = null;
 
     public function __construct()
     {
@@ -45,18 +49,9 @@ class ShopController extends Controller
     public function index(): void
     {
         PageCache::serve();
-        $rows = [];
-        foreach (array_slice(array_filter(Collections::list($this->db, true), static fn(array $collection): bool => $collection['products'] > 0), 0, 4) as $collection) {
-            $rows[] = ['title' => $collection['name'], 'url' => $this->address("collection/{$collection['slug']}"), 'items' => $this->cardsOf([Collections::set($collection)], Collections::sort($collection), 4)];
-        }
-        $rows[] = ['title' => __('shop.on_sale'), 'url' => $this->address('products?sale=1'), 'items' => $this->cardsOf([['sale' => true]], 'popular', 4)];
-        $rows[] = ['title' => __('shop.new'), 'url' => $this->address('products'), 'items' => $this->cardsOf([], 'newest', 8)];
-
-        $this->show('home', [
+        $this->page('home', [
             'page_title'       => $this->settings['shop_title'],
             'page_description' => $this->settings['shop_intro'],
-            'categories'       => $this->categories(null),
-            'rows'             => array_filter($rows, static fn(array $row): bool => $row['items'] !== []),
         ]);
     }
 
@@ -69,7 +64,7 @@ class ShopController extends Controller
     public function category(string $slug): void
     {
         PageCache::serve();
-        $all      = array_column(Storefront::categories($this->db), null, 'id');
+        $all      = $this->allCategories();
         $category = array_column($all, null, 'slug')[$slug] ?? null;
         if ($category === null) {
             $this->missing();
@@ -80,7 +75,7 @@ class ShopController extends Controller
         for ($parent = $category['parent_id']; $parent !== null; $parent = $all[$parent]['parent_id']) {
             array_unshift($trail, [$all[$parent]['name'], $this->address("category/{$all[$parent]['slug']}")]);
         }
-        $this->list(['title' => $category['name'], 'path' => "category/{$slug}", 'trail' => $trail, 'categories' => $this->categories($category['id'], $all)], ['category_id' => $category['id']]);
+        $this->list(['title' => $category['name'], 'path' => "category/{$slug}", 'trail' => $trail, 'categories' => $this->categories($category['id'])], ['category_id' => $category['id']]);
     }
 
     public function collection(string $slug): void
@@ -121,7 +116,7 @@ class ShopController extends Controller
         }
         $wanted  = $this->input->get('variant', false);
         $chosen  = (int) array_search(is_string($wanted) ? strtoupper(trim($wanted)) : '', array_column($offers, 'code'), true);
-        $all     = array_column(Storefront::categories($this->db), null, 'id');
+        $all     = $this->allCategories();
         $trail   = [];
         for ($id = $product['category_id']; isset($all[$id ?? '']); $id = $all[$id]['parent_id']) {
             array_unshift($trail, [$all[$id]['name'], $this->address("category/{$all[$id]['slug']}")]);
@@ -130,7 +125,7 @@ class ShopController extends Controller
         $url     = $this->address("product/{$product['slug']}");
         $product = ['pictures' => array_values($pictures), 'options' => Details::decode($product['options']), 'specifications' => Details::decode($product['specifications'])] + $product;
 
-        $this->show('product', [
+        $this->page('product', [
             'page_title'       => $product['seo_title'] ?: $product['name'],
             'page_description' => $product['seo_description'] ?: mb_strimwidth(trim(preg_replace('/\s+/u', ' ', $product['description'])), 0, 160, '...'),
             'page_image'       => $product['pictures'] === [] ? '' : $this->absolute($product['pictures'][0]['medium_url']),
@@ -139,7 +134,6 @@ class ShopController extends Controller
             'chosen'           => $offers[$chosen],
             'chosenAt'         => $chosen,
             'trail'            => $trail,
-            'related'          => $this->withPicture(Storefront::related($this->db, $product)),
             'structured'       => [
                 StructuredData::product(['pictures' => array_map(fn(array $picture): array => ['url' => $this->absolute($picture['url'])], $product['pictures'])] + $product, $this->absolute($url), ''),
                 StructuredData::breadcrumb(array_map(fn(array $step): array => [$step[0], $this->absolute($step[1])], [...$trail, [$product['name'], $url]])),
@@ -220,7 +214,7 @@ class ShopController extends Controller
         $url     = $this->address($page['path']);
         $to      = static fn(array $changes): string => $url . Filters::address($changes + $filters, $sort);
 
-        $this->show('list', $page + [
+        $this->page('category', $page + [
             'page_title'       => $page['title'] . ($filters['page'] > 1 ? ' - ' . __('shop.page', ['page' => $filters['page']]) : ''),
             'page_description' => ($page['text'] ?? '') === '' ? $this->settings['shop_intro'] : mb_strimwidth($page['text'], 0, 160, '...'),
             'page_image'       => isset($page['picture']) ? $this->absolute($page['picture']['medium_url']) : '',
@@ -245,7 +239,7 @@ class ShopController extends Controller
         $size  = array_filter([$offer['length'], $offer['width'], $offer['height']], static fn(?string $side): bool => $side !== null && !Money::isZero($side));
         $links = array_map(static fn(array $link): array => [
             'channel' => $link['channel_id'], 'name' => $link['channel'], 'slug' => $link['slug'], 'url' => $link['url'], 'price' => $link['price'] === null ? '' : Money::withSymbol($link['price']),
-        ], Channels::forProduct($product['links'], $offer['product_id']));
+        ], $this->inOrder(Channels::forProduct($product['links'], $offer['product_id'])));
 
         return [
             'code'    => $offer['code'],
@@ -262,19 +256,35 @@ class ShopController extends Controller
         ];
     }
 
+    /** @param list<array> $links In the order of the marketplaces */
+    private function inOrder(array $links): array
+    {
+        if (Customizer::look()['buttons'] === 'price') { // those without a price come last
+            usort($links, static fn(array $a, array $b): int => $a['price'] === null || $b['price'] === null ? ($a['price'] === null) <=> ($b['price'] === null) : Money::cmp($a['price'], $b['price']));
+        }
+
+        return $links;
+    }
+
     private function canAsk(): bool
     {
         return $this->settings['shop_ask'] === '1' && ModuleLoader::isEnabled('contact');
     }
 
     /** @return list<array> Categories below this one, or the top ones, with url and pictures */
-    private function categories(?string $parent, ?array $all = null): array
+    private function categories(?string $parent): array
     {
-        $rows = array_values(array_filter($all ?? Storefront::categories($this->db), static fn(array $category): bool => $category['parent_id'] === $parent));
+        $rows = array_values(array_filter($this->allCategories(), static fn(array $category): bool => $category['parent_id'] === $parent));
 
         return array_map(fn(array $category): array => ['url' => $this->address("category/{$category['slug']}")] + $category, Details::withPictures(
             array_map(static fn(array $category): array => ['images' => Details::json(array_filter([$category['image_id']]))] + $category, $rows), $this->baseUrl, true
         ));
+    }
+
+    /** @return array<string, array> Categories with products, by id */
+    private function allCategories(): array
+    {
+        return $this->categories ??= array_column(Storefront::categories($this->db), null, 'id');
     }
 
     /** @return list<string> */
@@ -316,12 +326,88 @@ class ShopController extends Controller
 
     private function common(): array
     {
-        return ['baseUrl' => $this->baseUrl, 'settings' => $this->settings, 't' => static fn(string $key, array $with = []): string => htmlspecialchars(__("shop.{$key}", $with))];
+        return ['baseUrl' => $this->baseUrl, 'settings' => $this->settings, 'look' => Customizer::look(), 't' => static fn(string $key, array $with = []): string => htmlspecialchars(__("shop.{$key}", $with))];
+    }
+
+    /** A page made of the sections someone chose in the customizer. */
+    private function page(string $page, array $data): void
+    {
+        $sections = Customizer::sections($page);
+        if ($page === 'category' && ($data['chosen'] !== [] || $data['filters']['page'] > 1)) {
+            $sections = array_filter($sections, static fn(array $section): bool => $section['type'] === 'list');
+        }
+        $titled = array_filter($sections, static fn(array $section): bool => in_array($section['type'], ['shop-header', 'list', 'product-main', 'hero'], true) && empty($section['hidden']));
+
+        $this->show('page', $data + [
+            'heading'  => $titled === [] ? $data['page_title'] : '',
+            'sections' => Sections::html($sections, Customizer::types(), fn(array $section): array|string => $this->section($section, $data), Customizer::isPreview()),
+        ]);
+    }
+
+    /** What a section shows, or why it shows nothing, which only the editor tells. */
+    private function section(array $section, array $page): array|string
+    {
+        $common = $this->common();
+
+        return match ($section['type']) {
+            'categories'   => ($categories = $this->categories($section['category'] ?: null)) === [] ? 'There is no category with products here.' : $common + ['categories' => $categories],
+            'collection'   => match (true) {
+                $section['collection'] === ''                      => 'Choose a collection.',
+                ($rows = $this->collectionRows($section)) === [] => 'There is no published collection with products here.',
+                default                                            => $common + ['rows' => $rows],
+            },
+            'products'     => $this->productRow($section) ?? 'No product in the shop matches this.',
+            'related'      => ($items = $this->withPicture(Storefront::related($this->db, $page['product'], $section['limit']))) === [] ? 'There is no product like this one.'
+                : $common + ['rows' => [['title' => $section['headline'] ?: __('shop.related'), 'url' => '', 'items' => $items]]],
+            'recent'       => $common + ['cards' => $this->address('cards'), 'items' => Customizer::isPreview() ? $this->cardsOf([], 'newest', 4) : []],
+            'slider'       => array_filter($section['items'], static fn(array $slide): bool => $slide['image'] . $slide['headline'] . $slide['text'] !== '') === [] ? 'Add a slide.' : $common,
+            'banner'       => $section['image'] . $section['headline'] . $section['text'] === '' ? 'Choose a picture, or enter a text.' : $common,
+            'countdown'    => match (true) {
+                $section['until'] === ''               => 'Enter when the sale ends.',
+                strtotime($section['until']) <= time() => 'This sale has ended.',
+                default                                => $common,
+            },
+            'marketplaces' => ($stores = $section['items'] ?: array_map(static fn(array $channel): array => ['name' => $channel['name'], 'image' => '', 'link' => ''], Channels::list($this->db, true))) === [] ? 'Enter your stores.' : $common + ['stores' => $stores],
+            default        => $page + $common,
+        };
+    }
+
+    private function collectionRows(array $section): array
+    {
+        $this->collections ??= array_filter(Collections::list($this->db, true), static fn(array $collection): bool => $collection['products'] > 0);
+        $wanted              = $section['collection'] === 'all' ? array_slice($this->collections, 0, 4) : array_filter($this->collections, static fn(array $collection): bool => $collection['id'] === $section['collection']);
+
+        return array_map(fn(array $collection): array => [
+            'title' => ($section['collection'] === 'all' ? '' : $section['headline']) ?: $collection['name'], 'url' => $this->address("collection/{$collection['slug']}"),
+            'items' => $this->cardsOf([Collections::set($collection)], Collections::sort($collection), $section['limit']),
+        ], $wanted);
+    }
+
+    private function productRow(array $section): ?array
+    {
+        $category = $section['category'] === '' ? null : $this->allCategories()[$section['category']] ?? null;
+        if ($section['category'] !== '' && $category === null) {
+            return null;
+        }
+        [$title, $query] = match ($section['source']) {
+            'sale'    => [__('shop.on_sale'), '?sale=1'],
+            'popular' => [__('shop.sort_popular'), '?sort=popular'],
+            default   => [__('shop.new'), ''],
+        };
+        $items = $this->cardsOf([($category === null ? [] : ['category_id' => $category['id']]) + ($section['source'] === 'sale' ? ['sale' => true] : [])], $section['source'] === 'sale' ? 'popular' : $section['source'], $section['limit']);
+        if ($items === [] && ($category !== null || $section['source'] !== 'newest')) {
+            return null;
+        }
+
+        return $this->common() + ['rows' => [[
+            'title' => $section['headline'] ?: ($category === null ? $title : ($query === '' ? $category['name'] : "{$category['name']}: {$title}")),
+            'url'   => $this->address($category === null ? 'products' : "category/{$category['slug']}") . $query, 'items' => $items,
+        ]]];
     }
 
     private function show(string $view, array $data): void
     {
-        $data += $this->common() + ['tools' => [
+        $data += $this->common() + ['classes' => Customizer::classes(), 'preview' => Customizer::isPreview(), 'tools' => [
             'compare' => $this->address('compare'), 'cards' => $this->address('cards'), 'visit' => $this->address('visit'), 'max' => self::COMPARE,
         ]];
         PageCache::capture(static fn() => ThemeEngine::render("modules/shop/front/{$view}", $data));

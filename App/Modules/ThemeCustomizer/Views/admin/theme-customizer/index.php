@@ -37,16 +37,6 @@ $previewSrc = htmlspecialchars(
     . '&corner_style=' . urlencode($cornerStyle)
 );
 
-$archetypes = ['default' => 'Business Suite', 'clean' => 'Marketplace', 'field' => 'Coffee Shop', 'frame' => 'Product Showcase'];
-$activeThemeSlug  = $activeTheme ?? 'default';
-$activeThemeName  = $activeThemeSlug;
-foreach (($themes ?? []) as $t) {
-    if (($t['slug'] ?? '') === $activeThemeSlug) {
-        $activeThemeName = $t['name'] ?? $activeThemeSlug;
-        break;
-    }
-}
-$archetypeLabel = $archetypes[$activeThemeSlug] ?? '';
 ?>
 <div class="vtx-page-head">
   <div>
@@ -62,16 +52,8 @@ $archetypeLabel = $archetypes[$activeThemeSlug] ?? '';
 <div class="vtx-alert vtx-alert-danger mb-3"><?php echo htmlspecialchars($flash_error); ?></div>
 <?php endif; ?>
 
-<div class="vtx-tc-tabs mb-3">
-  <button type="button" class="vtx-tc-tab active" data-tab="appearance">
-    <i class="pi pi-palette me-1"></i>Appearance
-  </button>
-  <button type="button" class="vtx-tc-tab" data-tab="landing-blocks">
-    <i class="pi pi-layers me-1"></i>Landing Blocks
-  </button>
-</div>
+<?php $tab = 'appearance'; include __DIR__ . '/_tabs.php'; ?>
 
-<div id="tab-appearance">
 <form method="POST" action="<?php echo $baseUrl; ?>/admin/theme-customizer/save">
   <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf_token ?? ''); ?>">
 
@@ -161,7 +143,7 @@ $archetypeLabel = $archetypes[$activeThemeSlug] ?? '';
                    value="1" <?php echo $landingBlocksEnabled ? 'checked' : ''; ?>>
             <label class="vtx-label" for="landing_blocks_enabled" style="margin:0;">Use this theme's block-based landing page</label>
           </div>
-          <div class="form-text">When off, the homepage shows the default "you have a CMS" page. When on, it shows the active theme's Landing Blocks content (edit in the tab above).</div>
+          <div class="form-text">When off, the homepage shows the default "you have a CMS" page. When on, it shows the landing page of the active theme (edit it under Landing Page above).</div>
         </div>
       </div>
 
@@ -200,8 +182,3 @@ $archetypeLabel = $archetypes[$activeThemeSlug] ?? '';
     </a>
   </div>
 </form>
-</div>
-
-<div id="tab-landing-blocks" style="display:none;">
-  <?php include __DIR__ . '/_landing-blocks-tab.php'; ?>
-</div>

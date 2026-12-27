@@ -1,9 +1,9 @@
-/* -- admin/theme-customizer/index.php: Appearance/Landing Blocks tab bar -- */
+/* -- admin/theme-customizer: tab bar -- */
 .vtx-tc-tabs {
   display: flex; gap: .25rem; border-bottom: 2px solid var(--ps-border); padding-bottom: 0;
 }
 .vtx-tc-tab {
-  background: none; border: none; padding: .5rem 1rem; font-size: .875rem; font-weight: 500;
+  background: none; border: none; padding: .5rem 1rem; font-size: .875rem; font-weight: 500; text-decoration: none;
   color: var(--ps-text-secondary); cursor: pointer; border-bottom: 2px solid transparent;
   margin-bottom: -2px; border-radius: 4px 4px 0 0; transition: color .15s, border-color .15s;
 }

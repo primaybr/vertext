@@ -21,3 +21,11 @@
   display: inline-block; font-size: .75rem; font-weight: 600; padding: .2em .7em;
   border-radius: 999px; background: var(--clr-accent-fill); color: #fff; margin-bottom: 1rem;
 }
+
+/* -- Sections in the preview of the customizer, see App\Theme\Sections -- */
+.tc-section { position: relative; cursor: pointer; }
+.tc-section::after { content: ''; position: absolute; z-index: 5; inset: 0; border: 2px solid transparent; pointer-events: none; }
+.tc-section:hover::after, .tc-section-now::after { border-color: var(--clr-accent); }
+.tc-section::before { content: attr(data-tc-label); position: absolute; z-index: 6; right: 0; top: 0; padding: .2rem .6rem; background: var(--clr-accent-fill); color: #fff; font-size: .75rem; font-weight: 600; opacity: 0; pointer-events: none; }
+.tc-section:hover::before, .tc-section-now::before { opacity: 1; }
+.tc-section-empty { box-sizing: border-box; max-width: 1160px; margin: 2rem auto; padding: 1.5rem; border: 1px dashed var(--clr-border); border-radius: var(--radius-md, .5rem); color: var(--clr-muted); text-align: center; }

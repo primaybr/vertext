@@ -127,28 +127,22 @@ class ThemeCustomizerHelper
      * CSP changes needed.
      *
      * While a live-preview override is active (setPreviewOverrides() was called
-     * earlier in this request), writes to a separate, always-fresh preview file
-     * instead of the live one, so editing the customizer never touches what real
-     * visitors see.
+     * earlier in this request), it is the address of a stylesheet made for just these
+     * settings, so editing the customizer never touches what real visitors see, nor the
+     * preview of someone else.
      */
     public static function cssUrl(string $baseUrl): string
     {
         if (!ModuleLoader::isEnabled('theme-customizer')) {
             return '';
         }
+        if (self::$previewOverrides !== []) {
+            return rtrim($baseUrl, '/') . '/admin/theme-customizer/preview-css?' . http_build_query(self::$previewOverrides);
+        }
+
         $dir = ROOT . 'Public' . DS . 'assets' . DS . 'generated' . DS;
         if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
             return ''; // Can't write - layout simply omits the <link>; base theme.css still applies.
-        }
-
-        if (self::$previewOverrides !== []) {
-            $file = $dir . 'theme-preview.css';
-            if (@file_put_contents($file, self::buildCss(), LOCK_EX) === false) {
-                return '';
-            }
-            // Cache-bust on every call - the filename never changes but the content
-            // does on every debounced edit, and browsers cache <link> hrefs by URL.
-            return rtrim($baseUrl, '/') . '/' . self::GENERATED_REL . 'theme-preview.css?t=' . time();
         }
 
         $file = $dir . 'theme-custom.css';
@@ -159,6 +153,26 @@ class ThemeCustomizerHelper
             return '';
         }
         return rtrim($baseUrl, '/') . '/' . self::GENERATED_REL . 'theme-custom.css?v=' . filemtime($file);
+    }
+
+    /** The saved settings with these instead, as a stylesheet. */
+    public static function previewCss(array $overrides): string
+    {
+        self::$previewOverrides = $overrides;
+
+        return self::buildCss();
+    }
+
+    /**
+     * Let the customizer show this page in its frame. A page rendered with ThemeEngine has the headers of
+     * Core\Middleware\SecurityHeadersMiddleware, which refuse any framing; the rest of them stays as strict as it is.
+     */
+    public static function allowPreviewFrame(): void
+    {
+        if (!headers_sent()) {
+            header('X-Frame-Options: SAMEORIGIN');
+            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'self'");
+        }
     }
 
     /** The next page writes the file again, from what is saved by then. */

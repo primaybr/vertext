@@ -1,0 +1,448 @@
+{
+    "input": [
+        {
+            "type": "hero",
+            "headline": " <b>Hi</b> & \"you\" ",
+            "subheadline": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text ",
+            "cta_text": "Go",
+            "cta_link": "javascript:alert(1)",
+            "image": "/uploads/media/a b.jpg",
+            "extra": "x"
+        },
+        {
+            "type": "hero",
+            "headline": "Two",
+            "cta_text": "Go",
+            "cta_link": "/contact"
+        },
+        {
+            "type": "feature-grid",
+            "headline": "Grid",
+            "columns": "4",
+            "items": [
+                {
+                    "icon": "pi-star",
+                    "title": "T<script>",
+                    "text": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text ",
+                    "more": 1
+                },
+                {
+                    "title": "Only title"
+                },
+                []
+            ]
+        },
+        {
+            "type": "feature-grid",
+            "columns": 9,
+            "items": "nonsense"
+        },
+        {
+            "type": "testimonials",
+            "headline": "Said",
+            "items": [
+                {
+                    "quote": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text ",
+                    "author": "O'Neil",
+                    "role": "Boss",
+                    "avatar": "//evil.test/x.png"
+                },
+                {
+                    "quote": "Good",
+                    "author": "Ann",
+                    "avatar": "/a.png"
+                }
+            ]
+        },
+        {
+            "type": "gallery",
+            "headline": "Pictures",
+            "items": [
+                {
+                    "image": "https://example.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "alt": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text "
+                },
+                {
+                    "image": "",
+                    "alt": "none"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                }
+            ]
+        },
+        {
+            "type": "cta-banner",
+            "headline": "Call",
+            "text": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text ",
+            "button_text": "Now",
+            "button_link": "/x?a=1&b=2"
+        },
+        {
+            "type": "cta-banner"
+        },
+        {
+            "type": "rich-text",
+            "html": "<p onclick=\"x()\">Hello <strong>there</strong> <a href=\"javascript:alert(1)\">bad</a> <a href=\"/ok\">ok</a><script>alert(1)</script></p>"
+        },
+        {
+            "type": "rich-text",
+            "html": ""
+        },
+        {
+            "type": "stats",
+            "items": [
+                {
+                    "number": "99.9%",
+                    "label": "Uptime"
+                },
+                {
+                    "number": "999999999999999999999999999999999999999999999999999999999999",
+                    "label": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text "
+                },
+                {
+                    "number": "0",
+                    "label": "Zero"
+                }
+            ]
+        },
+        {
+            "type": "unknown",
+            "headline": "x"
+        },
+        "text",
+        {
+            "headline": "no type"
+        }
+    ],
+    "clean": [
+        {
+            "type": "hero",
+            "headline": "Hi & \"you\"",
+            "subheadline": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text ",
+            "cta_text": "Go",
+            "cta_link": "",
+            "image": "/uploads/media/a b.jpg"
+        },
+        {
+            "type": "hero",
+            "headline": "Two",
+            "subheadline": "",
+            "cta_text": "Go",
+            "cta_link": "/contact",
+            "image": ""
+        },
+        {
+            "type": "feature-grid",
+            "headline": "Grid",
+            "columns": 4,
+            "items": [
+                {
+                    "icon": "pi-star",
+                    "title": "T",
+                    "text": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text "
+                },
+                {
+                    "icon": "",
+                    "title": "Only title",
+                    "text": ""
+                },
+                {
+                    "icon": "",
+                    "title": "",
+                    "text": ""
+                }
+            ]
+        },
+        {
+            "type": "feature-grid",
+            "headline": "",
+            "columns": 3,
+            "items": []
+        },
+        {
+            "type": "testimonials",
+            "headline": "Said",
+            "items": [
+                {
+                    "quote": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text ",
+                    "author": "O'Neil",
+                    "role": "Boss",
+                    "avatar": ""
+                },
+                {
+                    "quote": "Good",
+                    "author": "Ann",
+                    "role": "",
+                    "avatar": "/a.png"
+                }
+            ]
+        },
+        {
+            "type": "gallery",
+            "headline": "Pictures",
+            "items": [
+                {
+                    "image": "https://example.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "alt": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text "
+                },
+                {
+                    "image": "",
+                    "alt": "none"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                },
+                {
+                    "image": "/p.png",
+                    "alt": "p"
+                }
+            ]
+        },
+        {
+            "type": "cta-banner",
+            "headline": "Call",
+            "text": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text ",
+            "button_text": "Now",
+            "button_link": "/x?a=1&b=2"
+        },
+        {
+            "type": "cta-banner",
+            "headline": "",
+            "text": "",
+            "button_text": "",
+            "button_link": ""
+        },
+        {
+            "type": "rich-text",
+            "html": "<p>Hello <strong>there</strong> <a>bad</a> <a href=\"/ok\">ok</a>alert(1)</p>"
+        },
+        {
+            "type": "rich-text",
+            "html": ""
+        },
+        {
+            "type": "stats",
+            "items": [
+                {
+                    "number": "99.9%",
+                    "label": "Uptime"
+                },
+                {
+                    "number": "9999999999999999999999999999999999999999",
+                    "label": "long text long text long text long text long text long text long text long text long text long text "
+                },
+                {
+                    "number": "0",
+                    "label": "Zero"
+                }
+            ]
+        }
+    ],
+    "many": 40,
+    "html": "<div class=\"vtx-lb-page\"> <section class=\"vtx-lb-hero vtx-lb-hero--has-image\" data-background-image=\"/uploads/media/a b.jpg\"> <div class=\"container\"> <h1 class=\"vtx-lb-hero-headline\">Hi &amp; &quot;you&quot;</h1> <p class=\"vtx-lb-hero-subheadline\">long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text </p> </div> </section> <section class=\"vtx-lb-hero\"> <div class=\"container\"> <h1 class=\"vtx-lb-hero-headline\">Two</h1> <a href=\"/contact\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Go</a> </div> </section> <section class=\"vtx-lb-section vtx-lb-feature-grid\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">Grid</h2> <div class=\"vtx-lb-feature-grid-items vtx-lb-cols-4\"> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-star\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">T</h3> <p class=\"vtx-lb-feature-text\">long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text </p> </div> <div class=\"vtx-lb-feature-item\"> <h3 class=\"vtx-lb-feature-title\">Only title</h3> </div> <div class=\"vtx-lb-feature-item\"> </div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-feature-grid\"> <div class=\"container\"> <div class=\"vtx-lb-feature-grid-items vtx-lb-cols-3\"> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-testimonials\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">Said</h2> <div class=\"vtx-lb-testimonials-items\"> <div class=\"vtx-lb-testimonial-card\"> <p class=\"vtx-lb-testimonial-quote\">&ldquo;long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text &rdquo;</p> <div class=\"vtx-lb-testimonial-author\">O&#039;Neil</div> <div class=\"vtx-lb-testimonial-role\">Boss</div> </div> <div class=\"vtx-lb-testimonial-card\"> <img class=\"vtx-lb-testimonial-avatar\" src=\"/a.png\" alt=\"Ann\"> <p class=\"vtx-lb-testimonial-quote\">&ldquo;Good&rdquo;</p> <div class=\"vtx-lb-testimonial-author\">Ann</div> </div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-gallery\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">Pictures</h2> <div class=\"vtx-lb-gallery-items\"> <figure class=\"vtx-lb-gallery-item\"> <img src=\"https://example.test/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" alt=\"long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text \" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> <figure class=\"vtx-lb-gallery-item\"> <img src=\"/p.png\" alt=\"p\" loading=\"lazy\"> </figure> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-cta-banner\"> <div class=\"container\"> <h2 class=\"vtx-lb-cta-headline\">Call</h2> <p class=\"vtx-lb-cta-text\">long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text </p> <a href=\"/x?a=1&amp;b=2\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Now</a> </div> </section> <section class=\"vtx-lb-section vtx-lb-cta-banner\"> <div class=\"container\"> </div> </section> <section class=\"vtx-lb-section vtx-lb-rich-text\"> <div class=\"container vtx-lb-rich-text-content\"> <p>Hello <strong>there</strong> <a>bad</a> <a href=\"/ok\">ok</a>alert(1)</p> </div> </section> <section class=\"vtx-lb-section vtx-lb-stats\"> <div class=\"container vtx-lb-stats-items\"> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-number\">99.9%</div> <div class=\"vtx-lb-stat-label\">Uptime</div> </div> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-number\">9999999999999999999999999999999999999999</div> <div class=\"vtx-lb-stat-label\">long text long text long text long text long text long text long text long text long text long text </div> </div> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-label\">Zero</div> </div> </div> </section> </div>",
+    "themes": {
+        "default": "<div class=\"vtx-lb-page\"> <section class=\"vtx-lb-hero\"> <div class=\"container\"> <h1 class=\"vtx-lb-hero-headline\">Run your business on one platform</h1> <p class=\"vtx-lb-hero-subheadline\">Vertext brings your content, team, and operations together in a single, dependable workspace.</p> <a href=\"/contact\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Get Started</a> </div> </section> <section class=\"vtx-lb-section vtx-lb-feature-grid\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">Everything your team needs</h2> <div class=\"vtx-lb-feature-grid-items vtx-lb-cols-3\"> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-briefcase\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Unified Workspace</h3> <p class=\"vtx-lb-feature-text\">Manage content, users, and permissions from a single admin console.</p> </div> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-shield\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Enterprise Security</h3> <p class=\"vtx-lb-feature-text\">Role-based access control and audit logging built in from day one.</p> </div> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-chart-bar\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Actionable Insights</h3> <p class=\"vtx-lb-feature-text\">Understand what matters with clear, built-in reporting.</p> </div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-stats\"> <div class=\"container vtx-lb-stats-items\"> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-number\">99.9%</div> <div class=\"vtx-lb-stat-label\">Uptime</div> </div> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-number\">24/7</div> <div class=\"vtx-lb-stat-label\">Support</div> </div> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-number\">10min</div> <div class=\"vtx-lb-stat-label\">Setup Time</div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-cta-banner\"> <div class=\"container\"> <h2 class=\"vtx-lb-cta-headline\">Ready to get started?</h2> <p class=\"vtx-lb-cta-text\">Set up your workspace in minutes, no credit card required.</p> <a href=\"/contact\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Contact Sales</a> </div> </section> </div>",
+        "clean": "<div class=\"vtx-lb-page\"> <section class=\"vtx-lb-hero\"> <div class=\"container\"> <h1 class=\"vtx-lb-hero-headline\">Everything you need, all in one marketplace</h1> <p class=\"vtx-lb-hero-subheadline\">Discover thousands of listings from trusted sellers, all in one place.</p> <a href=\"/pages\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Browse Listings</a> </div> </section> <section class=\"vtx-lb-section vtx-lb-feature-grid\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">Why shop with us</h2> <div class=\"vtx-lb-feature-grid-items vtx-lb-cols-3\"> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-tag\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Great Prices</h3> <p class=\"vtx-lb-feature-text\">Competitive pricing across every category, every day.</p> </div> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-package\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Fast Shipping</h3> <p class=\"vtx-lb-feature-text\">Reliable delivery from sellers near you.</p> </div> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-star\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Verified Sellers</h3> <p class=\"vtx-lb-feature-text\">Every seller is reviewed and rated by real customers.</p> </div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-testimonials\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">What buyers are saying</h2> <div class=\"vtx-lb-testimonials-items\"> <div class=\"vtx-lb-testimonial-card\"> <p class=\"vtx-lb-testimonial-quote\">&ldquo;Found exactly what I needed at a great price.&rdquo;</p> <div class=\"vtx-lb-testimonial-author\">Jordan M.</div> <div class=\"vtx-lb-testimonial-role\">Verified Buyer</div> </div> <div class=\"vtx-lb-testimonial-card\"> <p class=\"vtx-lb-testimonial-quote\">&ldquo;Shipping was faster than expected and the seller was great to work with.&rdquo;</p> <div class=\"vtx-lb-testimonial-author\">Priya S.</div> <div class=\"vtx-lb-testimonial-role\">Verified Buyer</div> </div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-cta-banner\"> <div class=\"container\"> <h2 class=\"vtx-lb-cta-headline\">Start browsing today</h2> <p class=\"vtx-lb-cta-text\">New listings added every day across every category.</p> <a href=\"/pages\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Explore Now</a> </div> </section> </div>",
+        "field": "<div class=\"vtx-lb-page\"> <section class=\"vtx-lb-hero\"> <div class=\"container\"> <h1 class=\"vtx-lb-hero-headline\">Freshly brewed, locally sourced</h1> <p class=\"vtx-lb-hero-subheadline\">Handcrafted coffee and a warm seat, every morning of the week.</p> <a href=\"/pages\" class=\"vtx-lb-btn vtx-lb-btn-primary\">See Our Menu</a> </div> </section> <section class=\"vtx-lb-section vtx-lb-feature-grid\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">Why our regulars keep coming back</h2> <div class=\"vtx-lb-feature-grid-items vtx-lb-cols-3\"> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-heart\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Locally Roasted</h3> <p class=\"vtx-lb-feature-text\">Beans sourced from small farms and roasted in-house every week.</p> </div> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-clock\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Open Early</h3> <p class=\"vtx-lb-feature-text\">Doors open at 6am, every day, for the early risers.</p> </div> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-users\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">A Place to Gather</h3> <p class=\"vtx-lb-feature-text\">Cozy seating, free wifi, and a space that feels like home.</p> </div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-gallery\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">A look inside</h2> <div class=\"vtx-lb-gallery-items\"> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-cta-banner\"> <div class=\"container\"> <h2 class=\"vtx-lb-cta-headline\">Stop by today</h2> <p class=\"vtx-lb-cta-text\">We&#039;re open every day - come say hello.</p> <a href=\"/contact\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Find Us</a> </div> </section> </div>",
+        "frame": "<div class=\"vtx-lb-page\"> <section class=\"vtx-lb-hero\"> <div class=\"container\"> <h1 class=\"vtx-lb-hero-headline\">Designed with precision. Built to last.</h1> <p class=\"vtx-lb-hero-subheadline\">A product engineered for the details you notice and the ones you don&#039;t.</p> <a href=\"/pages\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Shop Now</a> </div> </section> <section class=\"vtx-lb-section vtx-lb-feature-grid\"> <div class=\"container\"> <h2 class=\"vtx-lb-section-title\">What sets it apart</h2> <div class=\"vtx-lb-feature-grid-items vtx-lb-cols-3\"> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-package\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Premium Materials</h3> <p class=\"vtx-lb-feature-text\">Every component chosen for durability and feel.</p> </div> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-cog\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Thoughtful Design</h3> <p class=\"vtx-lb-feature-text\">Refined down to the smallest detail.</p> </div> <div class=\"vtx-lb-feature-item\"> <span class=\"vtx-lb-feature-icon\"><i class=\"pi pi-check\" aria-hidden=\"true\"></i></span> <h3 class=\"vtx-lb-feature-title\">Backed by Warranty</h3> <p class=\"vtx-lb-feature-text\">Confidence built into every purchase.</p> </div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-stats\"> <div class=\"container vtx-lb-stats-items\"> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-number\">5yr</div> <div class=\"vtx-lb-stat-label\">Warranty</div> </div> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-number\">50k+</div> <div class=\"vtx-lb-stat-label\">Customers</div> </div> <div class=\"vtx-lb-stat\"> <div class=\"vtx-lb-stat-number\">4.9</div> <div class=\"vtx-lb-stat-label\">Average Rating</div> </div> </div> </section> <section class=\"vtx-lb-section vtx-lb-cta-banner\"> <div class=\"container\"> <h2 class=\"vtx-lb-cta-headline\">See it for yourself</h2> <p class=\"vtx-lb-cta-text\">Free shipping on every order, no minimum.</p> <a href=\"/pages\" class=\"vtx-lb-btn vtx-lb-btn-primary\">Shop the Collection</a> </div> </section> </div>"
+    }
+}

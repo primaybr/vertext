@@ -149,7 +149,7 @@ Install a module: **Admin → Module Manager → Install**
 | Navigation | 0.0.4 | Navigation | Front-end menu builder; Module Route type; auto-registration of module nav routes on install |
 | Analytics | 0.0.7 | Analytics | Privacy-friendly page-view tracking; unique visitors; device breakdown; date range filter; search term tracking; CSV + JSON export |
 | Search | 0.0.4 | Content | Search at `/search` across the content of all enabled modules; the index follows every change |
-| Theme Customizer | 0.0.6 | Design | Accent color, font, logo, and custom CSS overrides for the public theme |
+| Theme Customizer | 0.0.7 | Design | Accent color, font, logo and custom CSS for the public theme; landing page and shop pages made of sections, with drafts and versions |
 | Sitemap | 0.0.5 | SEO | Automatic `/sitemap.xml` from the public content of all enabled modules |
 | Webhooks | 0.0.5 | Integration | Outgoing webhooks with HMAC-SHA256 signing and delivery logs |
 | Forms | 0.1.0 | Communication | Form builder with conditional logic, multi-step pages, file uploads, email notifications, anti-spam (honeypot/math/reCAPTCHA v3), shortcode embed, CSV export |
@@ -157,7 +157,7 @@ Install a module: **Admin → Module Manager → Install**
 | Events | 0.0.9 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
 | Catalog | 0.0.4 | Commerce | Products and services with variants, images and specifications, category tree, units, CSV import and export, read API; shared by the ERP and the shop |
-| Shop | 0.0.1 | Commerce | Product pages with variants, prices and sales, collections, filters, comparison, links to Shopee, Tokopedia, TikTok Shop, Lazada and Blibli, visit reports; works without the ERP |
+| Shop | 0.0.2 | Commerce | Product pages with variants, prices and sales, collections, filters, comparison, links to Shopee, Tokopedia, TikTok Shop, Lazada and Blibli, visit reports; works without the ERP |
 | ERP Core | 0.1.1 | ERP | Company profile and currency, taxes with dated rates, gapless document numbers, accounting periods, approvals; Indonesia preset |
 | ERP Contacts | 0.0.5 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
 | ERP Accounting | 0.0.6 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
@@ -210,6 +210,7 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 | [Members Module](docs/members.md) | Front-end accounts, email verification, SiteAuth |
 | [Catalog](docs/catalog.md) | Products, variants, categories and units, with or without the ERP; import and export; currency |
 | [Online Shop](docs/shop/overview.md) | Showing the catalogue as a shop, prices and sales, marketplace links, collections, reports |
+| [Shop Customizer](docs/shop/customizer.md) | Designing the shop: sections, look, drafts, versions, export and import |
 | [ERP Suite](docs/erp/overview.md) | What the ERP covers, installing it, ready-made roles, limits |
 | [ERP Core](docs/erp/core.md) | Company, currency, taxes, document numbers, periods, approvals |
 | [ERP Contacts](docs/erp/contacts.md) | Customers, suppliers, leads, activities, import and export |

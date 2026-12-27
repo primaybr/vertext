@@ -33,7 +33,7 @@ class Module implements ModuleInterface
         $db->execute();
 
         $this->seedSettings($db);
-        LandingBlocksHelper::ensureSchema();
+        Templates::migrate($db);
     }
 
     /**
@@ -41,16 +41,18 @@ class Module implements ModuleInterface
      * landing_blocks_enabled toggle and the theme_landing_blocks table, neither
      * of which existed when this module was first installed on existing sites.
      * v0.0.6 can use any accent colour with any theme; empty means the theme's own.
+     * v0.0.7 keeps drafts and versions of the landing blocks, and those of other modules next to them.
      */
     public function upgrade(\Core\Database\Connection $db, string $fromVersion): void
     {
         $this->seedSettings($db);
-        LandingBlocksHelper::ensureSchema();
+        Templates::migrate($db);
         if (version_compare($fromVersion, '0.0.6', '<')) {
             // Until then this navy meant "the colour of the theme", whatever that was
             \Core\Model::on($db, 'settings')->where('key', 'primary_color')->where('grp', self::GRP)->whereRaw('UPPER(value) = :navy', [':navy' => '#1E3A5F'])->update(['value' => '']);
         }
         ThemeCustomizerHelper::forgetCustomCssFile();
+        @unlink(ROOT . 'Public/assets/generated/theme-preview.css'); // one file for everybody; each preview has its own address now
     }
 
     private function seedSettings(\Core\Database\Connection $db): void
@@ -95,7 +97,18 @@ class Module implements ModuleInterface
         $router->get('/admin/theme-customizer',         $c, 'index');
         $router->post('/admin/theme-customizer/save',   $c, 'save');
         $router->get('/admin/theme-customizer/preview', $c, 'preview');
-        $router->post('/admin/theme-customizer/landing-blocks/([a-z0-9\-]+)/save', $c, 'saveLandingBlocks');
-        $router->post('/admin/theme-customizer/landing-blocks/([a-z0-9\-]+)/preview-stage', $c, 'previewStageLandingBlocks');
+        $router->get('/admin/theme-customizer/preview-css', $c, 'previewCss');
+
+        $c    = 'App\\Modules\\ThemeCustomizer\\Controllers\\Admin\\SectionsController';
+        $name = '([a-z0-9][a-z0-9\-]*)';
+        $base = "/admin/theme-customizer/sections/{$name}";
+        $router->get($base, $c, 'index');
+        $router->get("{$base}/{$name}", $c, 'index');
+        foreach (['preview', 'versions', 'export'] as $action) {
+            $router->get("{$base}/{$name}/{$action}", $c, $action);
+        }
+        foreach (['stage', 'draft', 'publish', 'discard', 'restore', 'import'] as $action) {
+            $router->post("{$base}/{$name}/{$action}", $c, $action);
+        }
     }
 }

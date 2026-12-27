@@ -20,9 +20,9 @@ abstract class CrudController extends BaseController
      * write the audit log, and answer with JSON.
      *
      * $work receives the connection and returns "message", and optionally "id", "details"
-     * for the audit log, "redirect", and "after", which runs once everything is saved. Throw \DomainException to refuse with a message.
+     * for the audit log, "redirect", "data" for the answer, and "after", which runs once everything is saved. Throw \DomainException to refuse with a message.
      *
-     * @param callable(\Core\Database\Connection): array{message: string, id?: string, details?: array, redirect?: string, after?: callable} $work
+     * @param callable(\Core\Database\Connection): array{message: string, id?: string, details?: array, redirect?: string, data?: array, after?: callable} $work
      */
     protected function act(string $permission, string $action, callable $work): never
     {
@@ -48,7 +48,7 @@ abstract class CrudController extends BaseController
         if (isset($done['after'])) {
             $done['after']();
         }
-        $this->json(['success' => true, 'message' => $done['message']] + (isset($done['redirect']) ? ['redirect' => $this->baseUrl . $done['redirect']] : []));
+        $this->json(['success' => true, 'message' => $done['message']] + ($done['data'] ?? []) + (isset($done['redirect']) ? ['redirect' => $this->baseUrl . $done['redirect']] : []));
     }
 
     /**

@@ -21,8 +21,12 @@ class Roles
      */
     private const SETTING = 'erp_roles';
 
-    /** Called by a module at the end of its installation, when its permissions exist. */
-    public static function grant(Connection $db, string $module): void
+    /**
+     * Called by a module at the end of its installation, when its permissions exist, and by an update that adds some.
+     *
+     * @param ?list<string> $new After an update: the permissions it added. Roles that exist receive only these, so that a right someone took away does not return
+     */
+    public static function grant(Connection $db, string $module, ?array $new = null): void
     {
         $known = self::known($db);
         foreach (ModuleManager::declaredRoles() as $slug => ['label' => $name, 'description' => $description, 'module' => $comesWith, 'permissions' => $permissions]) {
@@ -39,7 +43,7 @@ class Roles
                 $known[$slug] = $created['id'];
                 $isNew        = true;
             }
-            self::allow($db, $known[$slug], $permissions, $isNew ? null : $module);
+            self::allow($db, $known[$slug], $permissions, $isNew ? null : $module, $isNew ? null : $new);
         }
         self::remember($db, $known);
     }
@@ -65,8 +69,11 @@ class Roles
         self::remember($db, $known);
     }
 
-    /** @param ?string $module Only permissions of this module; null for all */
-    private static function allow(Connection $db, string $roleId, array $permissions, ?string $module): void
+    /**
+     * @param ?string       $module Only permissions of this module; null for all
+     * @param ?list<string> $only   Only these permissions; null for all
+     */
+    private static function allow(Connection $db, string $roleId, array $permissions, ?string $module, ?array $only): void
     {
         $where = [];
         $binds = [':role' => $roleId];
@@ -78,6 +85,10 @@ class Roles
         if ($module !== null) {
             $sql               .= ' AND p.module = :module';
             $binds[':module']   = $module;
+        }
+        if ($only !== null) {
+            $sql           .= ' AND p.slug = ANY(CAST(:only AS TEXT[]))';
+            $binds[':only'] = '{' . implode(',', $only) . '}';
         }
         $db->query($sql . ' ON CONFLICT DO NOTHING');
         $db->arrayBind($binds);

@@ -79,7 +79,8 @@ class ModuleLoader
                 $subnav = [];
                 if (!empty($nav['subnav']) && is_array($nav['subnav'])) {
                     foreach ($nav['subnav'] as $sub) {
-                        if (empty($sub['label']) || empty($sub['path'])) {
+                        // "module": the link leads to a page of that module
+                        if (empty($sub['label']) || empty($sub['path']) || (isset($sub['module']) && !in_array($sub['module'], self::$enabled, true))) {
                             continue;
                         }
                         $subnav[] = [

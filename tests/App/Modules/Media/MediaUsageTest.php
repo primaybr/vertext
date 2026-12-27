@@ -17,7 +17,7 @@ final class MediaUsageTest extends DatabaseTestCase
         foreach (['Media', 'Gallery', 'Pages', 'Catalog'] as $module) {
             (new ("App\\Modules\\{$module}\\Module")())->install($db);
         }
-        \App\Modules\ThemeCustomizer\LandingBlocksHelper::ensureSchema();
+        \App\Modules\ThemeCustomizer\Templates::migrate($db);
         $this->truncate(['media_files', 'galleries', 'posts', 'pages', 'theme_landing_blocks', 'erp_products', 'catalog_product_groups', 'erp_product_categories']);
     }
 

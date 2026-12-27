@@ -1,0 +1,50 @@
+/* Theme Customizer - the editor for pages made of sections */
+.tc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.tc-editor { display: grid; grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.tc-editor > * { min-width: 0; }
+.tc-editor [hidden] { display: none !important; }
+.tc-dot { display: inline-block; width: .5rem; height: .5rem; margin-left: .4rem; border-radius: 50%; background: #D97706; vertical-align: middle; }
+
+.tc-card { margin-bottom: .5rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm); background: var(--ps-bg-surface); }
+.tc-card.tc-open { border-color: var(--ps-primary); }
+.tc-card.tc-hidden .tc-card-title { opacity: .55; }
+.tc-dragged { opacity: .45; border-style: dashed; }
+.tc-card-head, .tc-item-head { display: flex; align-items: center; gap: .125rem; padding: .25rem .5rem; }
+.tc-handle { padding: .4rem .35rem; color: var(--ps-text-muted); cursor: grab; touch-action: none; }
+.tc-card-title { display: flex; flex: 1; align-items: center; gap: .5rem; min-width: 0; padding: .5rem .25rem; border: 0; background: none; color: var(--ps-text); font-size: .875rem; text-align: left; cursor: pointer; }
+.tc-card-title strong { flex-shrink: 0; font-weight: 600; }
+.tc-card-title small { overflow: hidden; color: var(--ps-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.tc-icon-button { display: grid; flex-shrink: 0; place-items: center; width: 1.875rem; height: 1.875rem; padding: 0; border: 0; border-radius: var(--ps-radius-sm); background: none; color: var(--ps-text-muted); font-size: .8125rem; cursor: pointer; }
+.tc-icon-button:hover { background: var(--ps-bg-alt); color: var(--ps-text); }
+[data-tc-row]:first-child > :first-child > [title="Move up"], [data-tc-row]:last-child > :first-child > [title="Move down"] { visibility: hidden; }
+.tc-card-body { padding: 1rem; border-top: 1px solid var(--ps-border); }
+.tc-fields { display: grid; gap: 1rem; }
+.tc-fields > *, .tc-item > * { min-width: 0; margin: 0; }
+.tc-items { display: grid; gap: .5rem; margin-bottom: .5rem; }
+.tc-item { display: grid; gap: .75rem; padding: 0 .75rem .75rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm); background: var(--ps-bg-alt); }
+.tc-item-head { padding: .25rem 0 0; }
+.tc-grow { flex: 1; }
+.tc-picture { display: flex; align-items: center; gap: .5rem; }
+.tc-picture img { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm); object-fit: cover; }
+.tc-picture input { min-width: 0; }
+.tc-text { min-height: 10rem; }
+
+.tc-add { width: 100%; }
+.tc-types { display: grid; grid-template-columns: 1fr 1fr; gap: .375rem; margin-top: .5rem; }
+.tc-types button { display: flex; align-items: center; gap: .5rem; padding: .5rem .625rem; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm); background: var(--ps-bg-surface); color: var(--ps-text); font-size: .8125rem; text-align: left; cursor: pointer; }
+.tc-types button:hover:not(:disabled) { border-color: var(--ps-primary); color: var(--ps-primary); }
+.tc-types button:disabled { opacity: .45; cursor: default; }
+.tc-more { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: 1rem; }
+
+.tc-editor .tc-preview-panel .vtx-panel-head { flex-wrap: wrap; gap: .75rem; }
+.tc-preview-status { margin-right: auto; font-size: .75rem; color: var(--ps-text-muted); }
+.tc-devices { display: flex; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-sm); overflow: hidden; }
+.tc-devices button { padding: .3rem .7rem; border: 0; background: none; color: var(--ps-text-secondary); font-size: .8125rem; cursor: pointer; }
+.tc-devices button + button { border-left: 1px solid var(--ps-border); }
+.tc-devices button[aria-pressed="true"] { background: var(--ps-primary); color: #fff; }
+.tc-editor .tc-preview-frame-wrap { overflow: hidden; background: var(--ps-bg-alt); }
+.tc-editor .tc-preview-frame-wrap iframe { inset: 0 auto auto 0; max-width: none; transform-origin: 0 0; background: #fff; }
+
+@media (max-width: 900px) {
+  .tc-editor { grid-template-columns: minmax(0, 1fr); }
+}

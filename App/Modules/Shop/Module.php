@@ -6,6 +6,7 @@ namespace App\Modules\Shop;
 
 use App\CMS\ModuleInterface;
 use App\CMS\Roles;
+use App\Modules\ThemeCustomizer\Templates;
 use Core\Database\Connection;
 
 /** How the products of the Catalog module are presented on the site, and where they can be bought. */
@@ -61,15 +62,32 @@ class Module implements ModuleInterface
         Channels::seed($db);
         Settings::seed($db);
 
+        $this->addPermissions($db);
+    }
+
+    /** 0.0.2 has a customizer with a permission and a role of its own. */
+    public function upgrade(Connection $db, string $fromVersion): void
+    {
+        $this->addPermissions($db);
+    }
+
+    /** Add the permissions that do not exist yet, and give these to the administrators and the roles of this module. */
+    private function addPermissions(Connection $db): void
+    {
+        $new = [];
         foreach (json_decode((string) file_get_contents(__DIR__ . '/module.json'), true, flags: JSON_THROW_ON_ERROR)['permissions'] as $slug => $permission) {
-            $db->query("INSERT INTO permissions (name, slug, description, module) VALUES (:name, :slug, :description, 'shop') ON CONFLICT (slug) DO NOTHING");
+            $db->query("INSERT INTO permissions (name, slug, description, module) VALUES (:name, :slug, :description, 'shop') ON CONFLICT (slug) DO NOTHING RETURNING id");
             $db->arrayBind([':name' => $permission['label'], ':slug' => $slug, ':description' => $permission['description']]);
+            if ($row = $db->single()) {
+                $new[$slug] = $row['id'];
+            }
+        }
+        foreach ($new as $id) {
+            $db->query("INSERT INTO role_permissions (role_id, permission_id) SELECT id, CAST(:permission AS UUID) FROM roles WHERE slug = 'administrator' ON CONFLICT DO NOTHING");
+            $db->arrayBind([':permission' => $id]);
             $db->execute();
         }
-        $db->query("INSERT INTO role_permissions (role_id, permission_id)
-            SELECT r.id, p.id FROM roles r, permissions p WHERE r.slug = 'administrator' AND p.module = 'shop' ON CONFLICT DO NOTHING");
-        $db->execute();
-        Roles::grant($db, 'shop');
+        Roles::grant($db, 'shop', array_keys($new));
     }
 
     public function uninstall(Connection $db): void
@@ -84,6 +102,7 @@ class Module implements ModuleInterface
             $db->query($sql);
             $db->execute();
         }
+        Templates::forget($db, 'shop');
         Roles::remove($db, 'shop');
     }
 

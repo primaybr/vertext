@@ -8,7 +8,6 @@ use App\Controllers\Admin\BaseController;
 use App\CMS\Auth;
 use App\CMS\PageCache;
 use App\Modules\ThemeCustomizer\ThemeCustomizerHelper;
-use App\Modules\ThemeCustomizer\LandingBlocksHelper;
 use App\Theme\ThemeEngine;
 
 class ThemeCustomizerController extends BaseController
@@ -29,16 +28,9 @@ class ThemeCustomizerController extends BaseController
         $rows     = $this->db('settings')->where('grp', self::GRP)->get() ?: [];
         $settings = array_column($rows, 'value', 'key');
 
-        $activeTheme = ThemeEngine::activeTheme();
-        $themes      = ThemeEngine::discover();
-        $blocks      = LandingBlocksHelper::getBlocks($activeTheme);
-
         $this->adminRender('modules/theme-customizer/admin/theme-customizer/index', [
-            'settings'    => $settings,
-            'activeTheme' => $activeTheme,
-            'themes'      => $themes,
-            'blocks'      => $blocks,
-            'blockTypes'  => LandingBlocksHelper::TYPES,
+            'settings' => $settings,
+            'themes'   => ThemeEngine::discover(),
         ], 'Theme Customizer', 'theme-customizer');
     }
 
@@ -115,73 +107,8 @@ class ThemeCustomizerController extends BaseController
     public function preview(): void
     {
         $this->requirePermission('theme-customizer.manage');
-
-        // This action renders straight through ThemeEngine::render() instead of
-        // adminRender(), so it never picks up BaseController's CSP override - it's left
-        // with Core\Middleware\SecurityHeadersMiddleware's global baseline, which sends
-        // `X-Frame-Options: DENY` and `frame-ancestors 'none'` unconditionally. Both
-        // headers block ANY framing, including the same-origin <iframe> on the Theme
-        // Customizer page that embeds this exact URL. Re-emitted here with framing
-        // relaxed to same-origin only - header() replaces the earlier same-named
-        // header, everything else (no unsafe-inline) stays as
-        // strict as the front-end baseline, since this route renders the same
-        // front-end theme templates that already work under that policy.
-        //
-        // The layouts load preview-mode.js when $data['preview'] is set - clicking a real nav
-        // link inside the preview iframe would otherwise navigate it to a normal
-        // front-end page, which has no frame-ancestors override and would go blank
-        // for the exact same reason this whole header block exists.
-        if (!headers_sent()) {
-            header('X-Frame-Options: SAMEORIGIN');
-            header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; frame-ancestors 'self'");
-        }
-
-        $overrides = [];
-
-        $primaryColor = $this->input->get('primary_color');
-        if ($primaryColor !== null && preg_match('/^(#[0-9A-Fa-f]{6})?$/D', $primaryColor)) {
-            $overrides['primary_color'] = $primaryColor;
-        }
-
-        // Raw (unsanitized): font values like "Georgia, 'Times New Roman', serif"
-        // contain a quote that htmlspecialchars() would mangle into &apos;, corrupting
-        // the CSS before it's even checked - there's no HTML context here to protect.
-        $fontFamily = $this->input->get('font_family', false);
-        if ($fontFamily !== null) {
-            $overrides['font_family'] = $fontFamily;
-        }
-
-        $cornerStyle = $this->input->get('corner_style');
-        if ($cornerStyle !== null && in_array($cornerStyle, ['sharp', 'subtle', 'rounded'], true)) {
-            $overrides['corner_style'] = $cornerStyle;
-        }
-
-        ThemeCustomizerHelper::setPreviewOverrides($overrides);
-
-        // Landing Blocks tab requests the real landing page template (same one
-        // Welcome::index() renders live) instead of the generic style-demo page,
-        // so its preview actually shows the blocks being edited, not just colors/
-        // fonts on placeholder content.
-        if ($this->input->get('view') === 'blocks') {
-            // Pending, unsaved landing-blocks edits staged by
-            // previewStageLandingBlocks() in a prior request (see that method's
-            // docblock for why this needs a session round-trip rather than the
-            // same-request static ThemeCustomizerHelper::setPreviewOverrides() uses
-            // above).
-            $activeTheme  = ThemeEngine::activeTheme();
-            $stagedBlocks = $this->session->get('tc_preview_blocks_' . $activeTheme);
-            if (is_array($stagedBlocks)) {
-                LandingBlocksHelper::setPreviewOverride($stagedBlocks);
-            }
-
-            ThemeEngine::render('modules/theme-customizer/front/landing/index', [
-                'blocks'     => LandingBlocksHelper::getBlocks($activeTheme),
-                'baseUrl'    => $this->baseUrl,
-                'page_title' => 'Live Preview',
-                'preview'    => true,
-            ]);
-            return;
-        }
+        ThemeCustomizerHelper::allowPreviewFrame();
+        ThemeCustomizerHelper::setPreviewOverrides($this->overrides());
 
         ThemeEngine::render('modules/theme-customizer/front/preview-demo', [
             'baseUrl'    => $this->baseUrl,
@@ -190,82 +117,38 @@ class ThemeCustomizerController extends BaseController
         ]);
     }
 
-    /**
-     * POST /admin/theme-customizer/landing-blocks/([a-z0-9\-]+)/preview-stage
-     * Stages a pending (unsaved) blocks array in session for the live-preview
-     * iframe to pick up on its next reload - sanitized exactly like Save, but
-     * never touches the database. Unlike the color/font/corner-style overrides
-     * above (which round-trip via query string in one GET), a blocks payload
-     * (rich-text HTML, multiple items, image URLs) is far too large for a URL,
-     * so staging and rendering happen as two separate requests: this one writes
-     * to session, preview() above reads it back.
-     */
-    public function previewStageLandingBlocks(string $themeSlug): void
+    /** GET /admin/theme-customizer/preview-css: the stylesheet of such a preview, so that several people can have one at the same time. */
+    public function previewCss(): void
     {
         $this->requirePermission('theme-customizer.manage');
-
-        $token = $this->input->post('csrf_token') ?? '';
-        if (!$this->csrf->validateToken($token)) {
-            $this->json(['success' => false, 'message' => 'Security token invalid.'], 403);
-        }
-
-        $validSlugs = array_column(ThemeEngine::discover(), 'slug');
-        if (!in_array($themeSlug, $validSlugs, true)) {
-            $this->json(['success' => false, 'message' => 'Unknown theme.'], 404);
-        }
-
-        // Raw (unsanitized): a JSON-encoded payload is mostly double-quote
-        // characters - htmlspecialchars() would mangle every one of them into
-        // &quot; before json_decode() ever saw it, making decoding fail on any
-        // non-trivial payload. sanitizeBlocks() below is the real validation.
-        $raw    = $this->input->post('blocks', false) ?? '[]';
-        $blocks = json_decode(is_string($raw) ? $raw : '[]', true);
-        if (!is_array($blocks)) {
-            $this->json(['success' => false, 'message' => 'Invalid blocks payload.'], 400);
-        }
-
-        $clean = LandingBlocksHelper::sanitizeBlocks($blocks);
-        $this->session->set('tc_preview_blocks_' . $themeSlug, $clean);
-
-        $this->json(['success' => true]);
+        header('Content-Type: text/css; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo ThemeCustomizerHelper::previewCss($this->overrides());
     }
 
-    /**
-     * POST /admin/theme-customizer/landing-blocks/([a-z0-9\-]+)/save
-     * Whole-array save of one theme's landing blocks, mirroring the Forms
-     * builder's saveFields() pattern - the client holds the full array in
-     * memory and PUTs it back in one shot on every Save click.
-     */
-    public function saveLandingBlocks(string $themeSlug): void
+    /** @return array<string, string> The settings in the address that can be used */
+    private function overrides(): array
     {
-        $this->requirePermission('theme-customizer.manage');
+        $overrides = [];
 
-        $token = $this->input->post('csrf_token') ?? '';
-        if (!$this->csrf->validateToken($token)) {
-            $this->json(['success' => false, 'message' => 'Security token invalid.'], 403);
+        $primaryColor = $this->input->get('primary_color', false);
+        if (is_string($primaryColor) && preg_match('/^(#[0-9A-Fa-f]{6})?$/D', $primaryColor)) {
+            $overrides['primary_color'] = $primaryColor;
         }
 
-        $validSlugs = array_column(ThemeEngine::discover(), 'slug');
-        if (!in_array($themeSlug, $validSlugs, true)) {
-            $this->json(['success' => false, 'message' => 'Unknown theme.'], 404);
+        // Raw (unsanitized): font values like "Georgia, 'Times New Roman', serif"
+        // contain a quote that htmlspecialchars() would mangle into &apos;, corrupting
+        // the CSS before it's even checked - there's no HTML context here to protect.
+        $fontFamily = $this->input->get('font_family', false);
+        if (is_string($fontFamily)) {
+            $overrides['font_family'] = $fontFamily;
         }
 
-        // Raw (unsanitized): see previewStageLandingBlocks() below for why -
-        // htmlspecialchars() on a JSON string corrupts every double-quote,
-        // so json_decode() below silently failed on any non-trivial payload.
-        $raw    = $this->input->post('blocks', false) ?? '[]';
-        $blocks = json_decode(is_string($raw) ? $raw : '[]', true);
-        if (!is_array($blocks)) {
-            $this->json(['success' => false, 'message' => 'Invalid blocks payload.'], 400);
+        $cornerStyle = $this->input->get('corner_style', false);
+        if (in_array($cornerStyle, ['sharp', 'subtle', 'rounded'], true)) {
+            $overrides['corner_style'] = $cornerStyle;
         }
 
-        $clean = LandingBlocksHelper::sanitizeBlocks($blocks);
-        LandingBlocksHelper::saveBlocks($themeSlug, $clean);
-        PageCache::flushPages();
-        PageCache::forgetFragment(null);
-
-        Auth::audit('theme-customizer.landing_blocks_saved', 'theme_landing_blocks', $themeSlug, ['block_count' => count($clean)]);
-
-        $this->json(['success' => true, 'message' => 'Landing blocks saved.', 'block_count' => count($clean)]);
+        return $overrides;
     }
 }

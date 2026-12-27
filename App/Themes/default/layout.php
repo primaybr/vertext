@@ -110,7 +110,7 @@
 <script src="<?php echo htmlspecialchars($baseUrl . '/assets/' . $__mAsset); ?>"></script>
 <?php endforeach; ?>
 <?php if (!empty($data['preview'])): ?>
-<script src="<?php echo htmlspecialchars($baseUrl . '/assets/js/preview-mode.js'); ?>"></script>
+<script src="<?php echo htmlspecialchars(asset_url('js/preview-mode.js', $baseUrl)); ?>"></script>
 <?php endif; ?>
 </body>
 </html>

@@ -14,6 +14,7 @@ Install the **Online Shop** package under **Admin > Module Manager > Packages**.
 3. Under **Shop > Products**, choose **Add Products** to show the whole catalogue or one category.
 4. Add the addresses of your products on the marketplaces, see [below](#marketplaces).
 5. Enter the name of the shop and a short text under **Shop > Settings**.
+6. Design the pages under **Shop > Customizer**, see [Shop Customizer](customizer.md).
 
 The shop is at `/shop`, and a link to it appears in the main menu. **Shop > Products** has a filter for products without a
 price, an image or a link.
@@ -60,8 +61,8 @@ Vertext does not exchange products, prices, stock or orders with the marketplace
 ## Collections
 
 A collection is a page with chosen products, such as "Gifts". Pick the products by hand, in the order you want, or let
-conditions choose them: category, brands, price, or being on sale. The first four appear on the home page of the shop; a
-lower number in **Order** comes first.
+conditions choose them: category, brands, price, or being on sale. The first four appear on the home page of the shop
+unless you change that in the [customizer](customizer.md); a lower number in **Order** comes first.
 
 ## What visitors can do
 
@@ -92,21 +93,24 @@ totals per day are stored, and nothing about the visitor. Whether somebody bough
 | `shop.listings` | Publish products, edit their texts, manage collections |
 | `shop.prices` | Set shop prices and sales |
 | `shop.channels` | Manage marketplaces and links |
+| `shop.customize` | Design the pages of the shop in the [customizer](customizer.md) |
 | `shop.settings` | Change the settings of the shop |
 
-Two roles come with the module. **Shop Manager** has all of these and can edit the catalogue and the media library. **Shop
-Editor** can publish products and maintain texts and links, but cannot change prices or settings.
+Three roles come with the module. **Shop Manager** has all of these and can edit the catalogue and the media library. **Shop
+Editor** can publish products and maintain texts and links, but cannot change prices or settings. **Shop
+Designer** can change the pages and upload images, but no products.
 
 ## Uninstalling
 
-Uninstalling the shop deletes its prices, texts, links, collections and visits. The products stay in the catalogue.
+Uninstalling the shop deletes its prices, texts, links, collections, visits and designed pages. The products stay in the catalogue.
 
 ---
 
 ## For theme and module authors
 
 A theme can replace each view, for example `App/Themes/{name}/views/modules/shop/front/_card.php` for the product card. Views
-are `home`, `list`, `product`, `compare`, and the parts `_card`, `_cards`, `_trail` and `_tools`. The script finds elements by
+are `page` and `compare`, one for each section under `sections/`, and the parts `_card`, `_cards`, `_message`, `_trail` and
+`_tools`. A section finds its values in `$block`, and the look in `$look`. The script finds elements by
 their `data-shop-...` attributes, so keep those. Pages must not contain a CSRF field, or they can no longer be cached.
 
 Read and write through these classes of `App\Modules\Shop`:
@@ -118,6 +122,7 @@ Read and write through these classes of `App\Modules\Shop`:
 | `Prices` | `save()` for one product, `sale()` for many |
 | `Channels` | Marketplaces and links: `list()`, `links()`, `saveLinks()`, `import()`, `export()` |
 | `Collections` | `list()`, `save()`, `pick()`, `trash()` |
+| `Customizer` | The sections, what a page has until someone changes it, and `look()` |
 
 The one rule for prices is in `Items::sql()`. After a change the shop sends `content.changed` for `shop_listings` or
 `shop_collections`, which updates the search index and empties the page cache.

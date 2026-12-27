@@ -265,8 +265,8 @@ final class ShopTest extends ShopTestCase
         $this->assertSame([['name' => 'Chair']], $this->rows('SELECT name FROM erp_products'), 'the products stay when the shop goes');
         $this->assertSame([], $this->rows("SELECT slug FROM permissions WHERE module = 'shop' UNION ALL SELECT key FROM settings WHERE grp = 'shop' UNION ALL SELECT slug FROM roles WHERE slug LIKE 'shop-%'"));
         $this->install(new Module());
-        $this->assertSame(['shop-editor', 'shop-manager'], array_column($this->rows("SELECT slug FROM roles WHERE slug LIKE 'shop-%' ORDER BY slug"), 'slug'));
-        $this->assertEqualsCanonicalizing(['shop-editor', 'shop-manager'], array_values(array_filter(array_keys(ModuleManager::declaredRoles()), static fn(string $slug): bool => str_starts_with($slug, 'shop-'))));
+        $this->assertSame(['shop-designer', 'shop-editor', 'shop-manager'], array_column($this->rows("SELECT slug FROM roles WHERE slug LIKE 'shop-%' ORDER BY slug"), 'slug'));
+        $this->assertEqualsCanonicalizing(['shop-designer', 'shop-editor', 'shop-manager'], array_values(array_filter(array_keys(ModuleManager::declaredRoles()), static fn(string $slug): bool => str_starts_with($slug, 'shop-'))));
     }
 
     private function sorted(array $values): array

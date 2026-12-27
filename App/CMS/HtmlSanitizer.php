@@ -10,7 +10,7 @@ namespace App\CMS;
  * Extracted after a regex-based sanitizer (strip_tags() + preg_replace() against
  * on\w+= and href="javascript:...") was independently written twice - once in
  * Blog\Controllers\Admin\PostsController, once copied from it into
- * ThemeCustomizer\LandingBlocksHelper - and both copies had the same two bypasses:
+ * the landing page blocks of ThemeCustomizer - and both copies had the same two bypasses:
  * an unquoted attribute value (`onerror=alert(1)`, no quotes at all) and a
  * single-quoted javascript: href (`href='javascript:alert(1)'`), since strip_tags()
  * never touches attributes and the regexes only matched one specific quote style.

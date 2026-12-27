@@ -1,4 +1,4 @@
-/* Shop Module - variants, filters, comparison and recently viewed products. Every page works without it. */
+/* Shop Module - variants, filters, comparison, recently viewed products, slider and countdown. Every page works without it. */
 (function () {
     'use strict';
 
@@ -67,7 +67,7 @@
     if (form) {
         var filters = form.querySelector('[data-shop-filters]');
         var wide    = window.matchMedia('(min-width: 900px)');
-        var fold    = function () { if (filters) { filters.open = wide.matches; } };
+        var fold    = function () { if (filters && filters.dataset.shopFilters !== 'top') { filters.open = wide.matches; } };
         fold();
         wide.addEventListener('change', fold);
         form.addEventListener('change', function (e) {
@@ -179,23 +179,66 @@
                 show(variants.find(function (variant) { return fits(variant, wanted); }) || variants.find(function (variant) { return fits(variant, only); }));
             });
         }
-
-        var recent  = page.querySelector('[data-shop-recent]');
-        var earlier = read(RECENT).filter(function (slug) { return slug !== page.dataset.slug; });
-        if (earlier.length > 0) {
-            fetch(recent.dataset.shopRecent + '?items=' + earlier.slice(0, SHOWN).join(','), { credentials: 'same-origin' })
-                .then(function (response) { return response.ok ? response.text() : ''; })
-                .then(function (html) {
-                    var cards = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.shop-card');
-                    if (cards.length === 0) { return; }
-                    recent.querySelector('.shop-grid').append.apply(recent.querySelector('.shop-grid'), Array.from(cards));
-                    recent.hidden = false;
-                    showCompare();
-                })
-                .catch(function () { /* the page is complete without them */ });
-        }
-        write(RECENT, [page.dataset.slug].concat(earlier).slice(0, 12));
     }
+
+    /* -- Recently viewed ------------------------------------------- */
+    var recent  = document.querySelector('[data-shop-recent][hidden]');
+    var earlier = read(RECENT).filter(function (slug) { return !page || slug !== page.dataset.slug; });
+    if (recent && earlier.length > 0) {
+        fetch(recent.dataset.shopRecent + '?items=' + earlier.slice(0, SHOWN).join(','), { credentials: 'same-origin' })
+            .then(function (response) { return response.ok ? response.text() : ''; })
+            .then(function (html) {
+                var cards = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.shop-card');
+                if (cards.length === 0) { return; }
+                recent.querySelector('.shop-grid').append.apply(recent.querySelector('.shop-grid'), Array.from(cards));
+                recent.hidden = false;
+                showCompare();
+            })
+            .catch(function () { /* the page is complete without them */ });
+    }
+    if (page) { write(RECENT, [page.dataset.slug].concat(earlier).slice(0, 12)); }
+
+    /* -- Slider: without this, the slides can be scrolled ----------- */
+    document.querySelectorAll('[data-shop-slider]').forEach(function (slider) {
+        var track   = slider.querySelector('[data-shop-slides]');
+        var buttons = slider.querySelector('[data-shop-slider-buttons]');
+        if (!buttons) { return; }
+        var count = track.children.length;
+        var shown = function () { return Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); };
+        var label = slider.querySelector('[data-shop-slide-now]');
+        buttons.hidden = false;
+        track.addEventListener('scroll', function () {
+            var text = (shown() + 1) + ' / ' + count;
+            if (label.textContent !== text) { label.textContent = text; }
+        }, { passive: true });
+        buttons.addEventListener('click', function (e) {
+            var button = e.target.closest('[data-shop-slide]');
+            if (!button) { return; }
+            var next = (shown() + Number(button.dataset.shopSlide) + count) % count;
+            track.scrollTo({ left: next * track.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        });
+    });
+
+    /* -- Countdown -------------------------------------------------- */
+    document.querySelectorAll('[data-shop-countdown]').forEach(function (section) {
+        var until = new Date(section.dataset.shopCountdown).getTime();
+        var units = { days: 86400, hours: 3600, minutes: 60, seconds: 1 };
+        var timer = setInterval(tick, 1000);
+        function tick() {
+            var left = Math.floor((until - Date.now()) / 1000);
+            if (left <= 0) {
+                clearInterval(timer);
+                section.hidden = true;
+                return;
+            }
+            Object.keys(units).forEach(function (unit) {
+                section.querySelector('[data-unit=' + unit + ']').textContent = Math.floor(left / units[unit]);
+                left %= units[unit];
+            });
+        }
+        section.querySelector('[data-shop-countdown-time]').hidden = false;
+        tick();
+    });
 
     showCompare();
 }());

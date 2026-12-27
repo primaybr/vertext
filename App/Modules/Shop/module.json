@@ -1,7 +1,7 @@
 {
     "name": "Shop",
     "slug": "shop",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "description": "Shows the products of the catalogue as an online shop, with prices, sales and collections, and links to buy them on marketplaces.",
     "author": "Vertext",
     "category": "Commerce",
@@ -11,6 +11,7 @@
         "shop.listings": { "label": "Shop - Products", "description": "Publish products, edit their texts, and manage collections" },
         "shop.prices": { "label": "Shop - Prices", "description": "Set shop prices and sales" },
         "shop.channels": { "label": "Shop - Marketplaces", "description": "Manage marketplaces and the links to them" },
+        "shop.customize": { "label": "Shop - Customizer", "description": "Change the pages and the look of the shop in the customizer" },
         "shop.settings": { "label": "Shop - Settings", "description": "Change the settings of the shop" }
     },
     "roles": {
@@ -23,11 +24,18 @@
             "label": "Shop Editor",
             "description": "Publishes products and maintains texts and marketplace links",
             "permissions": ["dashboard.view", "shop.view", "shop.listings", "shop.channels", "catalog.view", "media.view", "media.upload"]
+        },
+        "shop-designer": {
+            "label": "Shop Designer",
+            "description": "Designs the pages of the shop in the customizer",
+            "permissions": ["dashboard.view", "shop.view", "shop.customize", "media.view", "media.upload"]
         }
     },
     "nav_routes": [
         { "label": "Shop", "path": "/shop", "priority": 20 }
     ],
+    "layout": { "announcement": "Customizer::announcement" },
+    "customizer": { "label": "Shop", "permission": "shop.customize", "schema": "Customizer::schema", "preview": "Customizer::preview" },
     "listeners": { "catalog.product.changed": "Listings::onProductsChanged" },
     "search": [
         { "type": "product", "table": "shop_listings", "label": "Product", "items": "Content::searchItems", "visible": "Content::visible" }
@@ -54,6 +62,7 @@
             { "label": "Products", "path": "/admin/shop", "icon": "pi-package", "permission": "shop.view" },
             { "label": "Collections", "path": "/admin/shop/collections", "icon": "pi-layers", "permission": "shop.view" },
             { "label": "Marketplaces", "path": "/admin/shop/channels", "icon": "pi-external-link", "permission": "shop.view" },
+            { "label": "Customizer", "path": "/admin/theme-customizer/sections/shop", "icon": "pi-palette", "permission": "shop.customize", "module": "theme-customizer" },
             { "label": "Reports", "path": "/admin/shop/reports", "icon": "pi-chart-bar", "permission": "shop.view" },
             { "label": "Settings", "path": "/admin/shop/settings", "icon": "pi-settings", "permission": "shop.settings" }
         ]

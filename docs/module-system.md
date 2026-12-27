@@ -159,14 +159,14 @@ public function canUninstall(Connection $db): ?string
 | `slug` | Unique identifier used in routes, DB, and filesystem. Lowercase, hyphenated. |
 | `category` | Groups the module in the Module Manager UI (e.g. Content, Media, Communication, Analytics, Navigation). Defaults to "Other" if omitted. |
 | `permissions` | What `install()` adds to the Roles page, as `"items.view": { "label": "View Items", "description": "..." }`. Shown in the Module Manager before installation. Declaring it does not create the permission; `install()` does. |
-| `roles` | Ready-made roles, as `"slug": { "label", "description", "permissions": [...] }`, where `*` ends a prefix. Only the ERP modules create them so far. |
+| `roles` | Ready-made roles, as `"slug": { "label", "description", "permissions": [...] }`, where `*` ends a prefix. `Roles::grant()` creates them during installation. |
 | `catalog` | Handlers that add fields to the product form and take part in saving, see [Catalog](catalog.md#for-module-authors). |
 | `currency` | Handler that returns the currency of the site in place of the one under Admin > Settings. Only ERP Core uses it. |
 | `nav.icon` | CSS class from the `pi-*` icon system. Always check existing icons in `styles.css` before choosing; add missing ones to grow the icon library. |
 | `nav.active` | String matched against the current URL to highlight the nav item |
 | `nav.section` | Sidebar heading the item appears under. Defaults to "Modules". |
 | `nav.permission` | If the user lacks this permission, the nav item is hidden |
-| `nav.subnav` | Array of sub-navigation items with the same structure |
+| `nav.subnav` | Array of sub-navigation items with the same structure. With `"module": "slug"`, an item shows only while that module is enabled |
 
 ## Public Navigation Auto-Registration
 
@@ -355,6 +355,40 @@ and `title` (a column) are required, and at least one of these:
 | `ids` | Columns with a JSON list of ids, such as `["images"]` |
 | `text` | Columns that can contain the address of a file, such as HTML |
 | `items` | Rows below the content: `{"table": "my_photos", "parent": "item_id", "id": "media_file_id"}`, with a `deleted_at` |
+
+## Pages in the Customizer
+
+With `customizer` a module gets an editor of its own for pages made of sections, inside the Theme Customizer:
+
+```json
+"customizer": { "label": "Items", "permission": "items.customize", "schema": "Customizer::schema", "preview": "Customizer::preview" }
+```
+
+`schema()` returns the types of sections and the templates, which are the pages people can design. The fields of a type
+decide what its form looks like, what may be saved, and what the view gets as `$block`:
+
+```php
+return [
+    'types' => [
+        'banner' => [
+            'label' => 'Banner', 'icon' => 'pi-flag', 'view' => 'modules/my-module/front/sections/banner',
+            'fields' => ['headline' => Fields::text('Headline'), 'image' => Fields::image('Picture')],
+        ],
+        'list' => ['label' => 'Items', 'icon' => 'pi-list', 'view' => 'modules/my-module/front/sections/list', 'fields' => [], 'once' => true],
+    ],
+    'templates' => [
+        'home' => ['label' => 'Items', 'sections' => ['banner', 'list', '*'], 'required' => ['list'], 'default' => [['type' => 'list']]],
+    ],
+];
+```
+
+`'*'` adds the sections of the landing page. All keys are described in `App\Modules\ThemeCustomizer\Contexts`, the fields
+in `App\Theme\Fields`. A closure cannot be part of the schema.
+
+On your page, read the sections with `Templates::sections('my-module', 'home')` and print them with `Sections::html()`.
+The result is null until somebody has saved the page, so fall back to your default. Do the same while the Theme Customizer
+is disabled. `preview($template, $page, $baseUrl)` renders that page for the editor; `Templates::sections()` returns the
+draft then. Call `Templates::forget($db, 'my-module')` in `uninstall()`. The Shop module is a complete example.
 
 **Layout.** With `layout` a module adds an announcement bar or header actions to every theme, see
 [Theme System](theme-system.md#slots-for-modules).

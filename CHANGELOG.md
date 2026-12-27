@@ -10,10 +10,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - **An online shop.** Show your catalogue at `/shop`, with a page for each product, category and collection, search, filters, sorting and a comparison. Buttons lead to your products on Shopee, Tokopedia, TikTok Shop, Lazada and Blibli. It works with or without the ERP. Install the Online Shop package; see `docs/shop/overview.md`.
+- **A customizer for the shop.** Put together the home page, the product lists and the product page from sections such as a slider, product rows, a sale countdown and your marketplaces, and choose how product cards look. Drag to sort, and click a section in the preview to edit it. See `docs/shop/customizer.md`.
+- **Drafts and earlier versions in the Theme Customizer**, for the landing page and the shop. Prepare a page while visitors see the old one, go back to any of the last 20 versions, and take a design to another site as a file.
 - **Prices and sales for the shop.** Set a price for the shop only, put single products on sale with a beginning and an end, or give a whole category or collection a discount.
 - **Marketplace links for many products at once**, as a CSV file. A link can stand for all variants of a product or for one of them.
 - **Reports for the shop:** views and marketplace clicks per product, and products that still lack a price, an image or a link.
-- **Roles for the shop:** Shop Manager and Shop Editor. Both come with the Shop module.
+- **Roles for the shop:** Shop Manager, Shop Editor and Shop Designer. They come with the Shop module.
 - **Links can open the contact form with a subject filled in**, such as `/contact?subject=Question`.
 - **Catalog, a module for products, categories and units that works without the ERP.** The ERP builds on it and adds stock, cost and taxes. See `docs/catalog.md`.
 - **Variants.** Enter options such as size and colour once and create a product for each combination, with its own code, price and stock. Products you already have can become variants too.
@@ -38,6 +40,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **The webhook for a paid invoice is sent once per invoice, however it was settled:** by a payment, a match in Accounting, or a credit note. Before, only the payment screen sent it.
 - **The search index follows your content.** Publishing, editing, deleting and restoring update it at once, so "Reindex Now" is only needed after changes made directly in the database.
 - **The sitemap settings show every enabled module with public content**, and a disabled module keeps its setting.
+- **The landing page has an editor with a preview in the width of a phone, tablet or desktop.** Your landing pages stay as they are.
 - **The Theme Customizer can leave the accent colour to the theme.** Sites that never chose one stay as they are.
 - **Gallery now asks for the Media module** instead of failing with a database error during installation. Media cannot be uninstalled while Gallery needs it.
 
@@ -49,6 +52,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **A new theme shows at once to all visitors.** Cached pages kept the old one for up to ten minutes.
 - **Pages in a second language tell search engines the right address and language.** The canonical link left out the language and `<html lang>` was always English. Search results and the sitemap use the same addresses.
 - **Your accent colour also applies when the visitor's system is in dark mode**, in a shade that can be read there. The navy of the default theme can now be chosen for the other themes too.
+- **Two people can use the preview of the Theme Customizer at the same time.** Each saw the colours of whoever changed something last.
 - **Colours, fonts and logo of the Theme Customizer disappear when the module is disabled.**
 - **Transparent WebP images keep their transparency** in thumbnails. They got a black background.
 - **Deleting an image warns about products and categories that use it.**

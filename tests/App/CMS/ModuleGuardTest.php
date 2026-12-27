@@ -53,7 +53,6 @@ final class ModuleGuardTest extends DatabaseTestCase
         $files = glob(ROOT . 'App/Modules/*/module.json');
         usort($files, static fn(string $a, string $b): int => ($order[basename(dirname($a))] ?? -1) <=> ($order[basename(dirname($b))] ?? -1));
 
-        \App\Modules\ThemeCustomizer\LandingBlocksHelper::ensureSchema(); // runs once per process, so its table has to outlive the rollback
         // As in a real installation. Undone at the end, or later tests would find every module installed
         $all = [];
         $db->beginTransaction();

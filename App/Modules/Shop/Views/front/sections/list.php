@@ -6,7 +6,7 @@ $amount  = static fn(?string $value): string => $value === null ? '' : htmlspeci
 $canSort = $total > 1 || $chosen !== [];
 $hasPick = count($facets['brands']) > 1 || $filters['brands'] !== [] || $facets['options'] !== [] || $facets['min'] !== $facets['max'] || $facets['sale'];
 ?>
-<div class="container shop">
+<div class="container shop-section">
   <?php echo \App\Theme\ThemeEngine::partial('modules/shop/front/_trail', ['trail' => $trail, 'here' => $title, 'structured' => $structured, 't' => $t]); ?>
   <header class="shop-header">
     <?php if ($picture !== null): ?><img src="<?php echo htmlspecialchars($picture['medium_url']); ?>" alt=""><?php endif; ?>
@@ -24,7 +24,7 @@ $hasPick = count($facets['brands']) > 1 || $filters['brands'] !== [] || $facets[
 
   <form class="shop-list" action="<?php echo htmlspecialchars($url); ?>" method="GET" data-shop-filter>
     <?php if ($hasPick || $chosen !== []): ?>
-    <details class="shop-filters" data-shop-filters>
+    <details class="shop-filters" data-shop-filters="<?php echo $look['filters']; ?>">
       <summary><i class="pi pi-filter" aria-hidden="true"></i> <?php echo $t('filter'); ?><?php if ($chosen !== []): ?> (<?php echo count($chosen); ?>)<?php endif; ?></summary>
       <div class="shop-filters-body">
         <fieldset>
@@ -82,7 +82,7 @@ $hasPick = count($facets['brands']) > 1 || $filters['brands'] !== [] || $facets[
       <p class="shop-empty"><?php echo $t($chosen === [] ? 'empty' : 'nothing_found'); ?></p>
       <?php else: ?>
       <h2 class="shop-hidden"><?php echo $t('products'); ?></h2>
-      <div class="shop-grid"><?php echo \App\Theme\ThemeEngine::partial('modules/shop/front/_cards', ['items' => $items, 't' => $t]); ?></div>
+      <div class="shop-grid"><?php echo \App\Theme\ThemeEngine::partial('modules/shop/front/_cards', ['items' => $items, 'look' => $look, 't' => $t]); ?></div>
       <?php endif; ?>
 
       <?php if ($pages > 1): $page = $filters['page']; ?>
@@ -97,5 +97,4 @@ $hasPick = count($facets['brands']) > 1 || $filters['brands'] !== [] || $facets[
       <?php endif; ?>
     </div>
   </form>
-  <?php echo \App\Theme\ThemeEngine::partial('modules/shop/front/_tools', ['tools' => $tools, 't' => $t]); ?>
 </div>

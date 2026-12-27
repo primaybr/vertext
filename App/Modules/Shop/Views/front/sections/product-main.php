@@ -2,10 +2,9 @@
 $name     = htmlspecialchars($product['name']);
 $multiple = count($offers) > 1;
 $picture  = $product['pictures'][$chosen['picture']] ?? null;
-$byCode   = $settings['shop_show_code'] === '1';
 $page     = $trail[0][1] . "/product/{$product['slug']}";
 ?>
-<div class="container shop" data-shop-product data-visit="<?php echo htmlspecialchars($tools['visit']); ?>" data-listing="<?php echo htmlspecialchars($product['listing_id']); ?>" data-slug="<?php echo htmlspecialchars($product['slug']); ?>">
+<div class="container shop-section">
   <?php echo \App\Theme\ThemeEngine::partial('modules/shop/front/_trail', ['trail' => $trail, 'here' => $product['name'], 'structured' => $structured, 't' => $t]); ?>
   <div class="shop-product">
     <div class="shop-gallery">
@@ -72,37 +71,4 @@ $page     = $trail[0][1] . "/product/{$product['slug']}";
       </div>
     </div>
   </div>
-
-  <?php if (trim($product['description']) !== ''): ?>
-  <section class="shop-section shop-text">
-    <h2><?php echo $t('description'); ?></h2>
-    <p><?php echo nl2br(htmlspecialchars(trim($product['description']))); ?></p>
-  </section>
-  <?php endif; ?>
-
-  <?php if ($byCode || $product['specifications'] !== [] || array_filter(array_column($offers, 'weight')) || array_filter(array_column($offers, 'size'))): ?>
-  <section class="shop-section shop-text">
-    <h2><?php echo $t('details'); ?></h2>
-    <table class="shop-facts">
-      <tbody>
-        <?php foreach ($product['specifications'] as [$label, $value]): ?><tr><th scope="row"><?php echo htmlspecialchars($label); ?></th><td><?php echo htmlspecialchars($value); ?></td></tr><?php endforeach; ?>
-        <?php foreach (['weight', 'size', 'code'] as $fact): if ($fact === 'code' ? !$byCode : !array_filter(array_column($offers, $fact))) { continue; } ?>
-        <tr<?php echo $chosen[$fact] === '' ? ' hidden' : ''; ?>><th scope="row"><?php echo $t($fact); ?></th><td data-shop-text="<?php echo $fact; ?>"><?php echo htmlspecialchars($chosen[$fact]); ?></td></tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-  </section>
-  <?php endif; ?>
-
-  <?php if ($related !== []): ?>
-  <section class="shop-section">
-    <h2><?php echo $t('related'); ?></h2>
-    <div class="shop-grid"><?php echo \App\Theme\ThemeEngine::partial('modules/shop/front/_cards', ['items' => $related, 't' => $t]); ?></div>
-  </section>
-  <?php endif; ?>
-  <section class="shop-section" data-shop-recent="<?php echo htmlspecialchars($tools['cards']); ?>" hidden>
-    <h2><?php echo $t('recent'); ?></h2>
-    <div class="shop-grid"></div>
-  </section>
-  <?php echo \App\Theme\ThemeEngine::partial('modules/shop/front/_tools', ['tools' => $tools, 't' => $t]); ?>
 </div>
