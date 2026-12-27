@@ -27,6 +27,9 @@ for this release.
 - **The ERP is new.** It has been tested by its developers, not yet by an accountant, an auditor or a payroll
   practitioner. Run it next to your present way of working for a while, and compare. What it does not cover is listed
   under [ERP Suite](erp/overview.md#what-it-does-not-do).
+- **The shop is a catalogue.** It has no cart, online payment, shipping costs or customer accounts, and shows no stock.
+  Customers buy on the marketplaces it links to. Vertext does not exchange products, prices, stock or orders with them.
+  A sale can begin or end up to ten minutes late while the page cache is on.
 - **Test coverage is representative, not exhaustive.** The automated test suite covers the
   framework layer and the highest-risk CMS flows (install, login/2FA, Blog CRUD, Forms submission,
   REST API + rate limiting) to establish the pattern - it does not cover every module or every edge

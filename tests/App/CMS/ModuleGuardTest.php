@@ -116,7 +116,7 @@ final class ModuleGuardTest extends DatabaseTestCase
     public function testPatchLettersRankAboveTheReleaseTheyPatch(): void
     {
         $comparable = new \ReflectionMethod(ModuleManager::class, 'comparableVersion');
-        $versions   = ['0.1.8', '0.1.8a', '0.1.8b', '0.1.9'];
+        $versions   = ['0.1.8', '0.1.8a', '0.1.8b', '0.1.9', '0.2.0'];
         foreach (array_slice($versions, 1) as $i => $version) {
             $this->assertSame(1, version_compare($comparable->invoke(null, $version), $comparable->invoke(null, $versions[$i])), $version);
         }

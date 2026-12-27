@@ -5,7 +5,7 @@
     "description": "Warehouses, stock received, issued, transferred and counted, moving-average cost, and low-stock warnings, booked straight into ERP Accounting.",
     "author": "Vertext",
     "category": "ERP",
-    "requires": { "vertext": ">=0.1.9", "modules": ["catalog", "erp-core", "erp-accounting"], "extensions": ["bcmath"] },
+    "requires": { "vertext": ">=0.2.0", "modules": ["catalog", "erp-core", "erp-accounting"], "extensions": ["bcmath"] },
     "permissions": {
         "erp.inventory.view": { "label": "ERP Inventory - View", "description": "See products, stock and its value" },
         "erp.inventory.products": { "label": "ERP Inventory - Products", "description": "See and change the purchase price, taxes and reorder level of products" },

@@ -1,6 +1,6 @@
 # Vertext CMS
 
-![Version](https://img.shields.io/badge/version-0.1.9-blue)
+![Version](https://img.shields.io/badge/version-0.2.0-blue)
 ![Status](https://img.shields.io/badge/status-public%20beta-orange)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -9,7 +9,7 @@
 
 Vertext is a lightweight, extensible content management system written in PHP 8.2+. It provides a professional admin panel, role-based access control, and a clean module system so you can ship exactly the features you need - nothing more.
 
-> Vertext 0.1.9 is a **public self-host beta** - good enough for real use, but not
+> Vertext 0.2.0 is a **public self-host beta** - good enough for real use, but not
 > enterprise-hardened. Read [Known Limitations](docs/known-limitations.md) before deploying, and
 > [Going to Production](docs/going-to-production.md) before inviting real users.
 
@@ -57,6 +57,9 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 - **i18n** - `__()` translation helper; locale path-prefix routing (`/id/...`); per-content Language field; admin Translations editor with locale scaffolding; `I18n::date()` with `IntlDateFormatter` support
 - **Members module** - front-end visitor accounts with email verification, password reset, member profiles, and admin moderation
 - **Trash** - restore or permanently delete posts, pages, albums, videos, events, forms, members and newsletter records
+- **Online Shop** - your catalogue as a shop with variants, prices, sales, collections, filters and buttons to Shopee, Tokopedia, TikTok Shop, Lazada and Blibli; no cart or online payment
+- **Shop customizer** - design the shop from sections with a live preview, drafts, earlier versions, export and import
+- **Catalog module** - products, variants, images, a category tree and CSV import, shared by the shop and the ERP; each works without the other
 - **ERP Suite** - contacts, double-entry accounting, inventory, purchasing, sales, HR and payroll in one package, with approvals, ready-made roles, and presets for Indonesia (payroll not yet reviewed by a practitioner)
 - **REST API** - JSON API for published content and, with scoped Bearer keys, for ERP contacts, products, stock, orders and invoices; rate limited
 - **Performance** - opt-in full-page cache for public renders, nav fragment cache, version-fingerprinted assets, lazy-loaded images
@@ -69,7 +72,7 @@ Vertext is a lightweight, extensible content management system written in PHP 8.
 | ----------- | ------- |
 | PHP | 8.2 or higher |
 | PostgreSQL | 13 or higher |
-| PHP extensions | PDO, pdo_pgsql, json, mbstring, fileinfo; bcmath and openssl for the ERP |
+| PHP extensions | PDO, pdo_pgsql, json, mbstring, fileinfo; bcmath for the catalogue, the shop and the ERP; openssl for the ERP; gd for images |
 | Web server | Apache (mod_rewrite) or Nginx |
 
 ---
@@ -142,7 +145,7 @@ Install a module: **Admin → Module Manager → Install**
 | ------ | ------- | -------- | ----------- |
 | Blog | 0.1.6 | Content | Posts, categories, tags, threaded comments, post series with prev/next nav, related posts, reading list (localStorage), dynamic URL routing, RSS feed, scheduled/expired publishing, content revisions |
 | Pages | 0.0.9 | Content | Static page CRUD, page templates (default/full-width/sidebar/landing), custom fields, scheduled/expired publishing, content revisions |
-| Media | 0.1.1 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails and a medium size, bulk move/delete |
+| Media | 0.1.2 | Media | File uploads, folders, browser image editor (crop/rotate/flip), thumbnails and a medium size, bulk move/delete |
 | Gallery | 0.0.8 | Media | Photo albums with lightbox, backed by Media library |
 | Videos | 0.0.8 | Media | YouTube/Vimeo embed management with poster thumbnails |
 | Contact | 0.0.8 | Communication | Public contact form with admin inbox and email notifications |
@@ -157,8 +160,8 @@ Install a module: **Admin → Module Manager → Install**
 | Events | 0.0.9 | Community | Per-attendee RSVP with capacity + waiting list, ticket types, recurring events, iCal export, attendee admin |
 | Members | 0.0.6 | Community | Front-end visitor accounts: registration, email verification, profiles, admin moderation |
 | Catalog | 0.0.4 | Commerce | Products and services with variants, images and specifications, category tree, units, CSV import and export, read API; shared by the ERP and the shop |
-| Shop | 0.0.2 | Commerce | Product pages with variants, prices and sales, collections, filters, comparison, links to Shopee, Tokopedia, TikTok Shop, Lazada and Blibli, visit reports; works without the ERP |
-| ERP Core | 0.1.1 | ERP | Company profile and currency, taxes with dated rates, gapless document numbers, accounting periods, approvals; Indonesia preset |
+| Shop | 0.0.3 | Commerce | Product pages with variants, prices and sales, collections, filters, comparison, links to Shopee, Tokopedia, TikTok Shop, Lazada and Blibli, visit reports, first setup with removable sample products; works without the ERP |
+| ERP Core | 0.1.2 | ERP | Company profile and currency, taxes with dated rates, gapless document numbers, accounting periods, approvals; Indonesia preset |
 | ERP Contacts | 0.0.5 | ERP | Customers, suppliers and leads with addresses, terms, activities, CSV import and export, and leads from website forms |
 | ERP Accounting | 0.0.6 | ERP | Chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, balance sheet |
 | ERP Inventory | 0.0.8 | ERP | Warehouses, stock movements, transfers and counts, moving-average cost, low-stock warnings |
@@ -245,6 +248,14 @@ See [docs/module-system.md](docs/module-system.md) and [docs/creating-a-module.m
 
 The main changes per release. See [CHANGELOG.md](CHANGELOG.md) for full details.
 
+### 0.2.0 (2026-12-27)
+
+- **Online Shop** - show your products with prices, sales and collections, and send customers to your marketplaces to buy. It works with or without the ERP, and can begin with sample products.
+- **Shop customizer** - put the pages together from sections next to a live preview, with drafts and the last 20 versions. The landing page has the same editor.
+- **Catalog** - variants, several images, specifications, categories inside categories, CSV import and export. The products of the ERP move there on their own.
+- **Themes and modules** - themes can replace any view, modules can add an announcement bar, search results and sitemap addresses, and images have a size for phones.
+- **Fixes** - open orders can be finished after a product or customer was deactivated, the next fiscal year is added in time, and a new theme shows at once.
+
 ### 0.1.9 (2026-12-26)
 
 - **ERP Suite** - contacts, accounting, inventory, purchasing, sales, HR and payroll, installed as one package with ready-made roles and an API. Payroll is not yet reviewed by a practitioner.
@@ -258,11 +269,6 @@ The main changes per release. See [CHANGELOG.md](CHANGELOG.md) for full details.
 - **Security** - deactivated accounts are signed out at once, nobody can give themselves the Administrator role, two-factor codes cannot be guessed, and rate limits cannot be avoided with a forged address.
 - **Passwords no longer reach the PHP error log** - clear old logs after updating.
 - **Trashed content is no longer public**, and restoring a backup keeps your saved passwords.
-
-### 0.1.8 (2026-12-24)
-
-- **Error log viewer** and a separate dark mode for the admin.
-- **The admin works again in current browsers** - the Content-Security-Policy blocked parts of it.
 
 ---
 

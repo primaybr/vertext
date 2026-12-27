@@ -5,7 +5,7 @@
     "description": "Employees with contracts and encrypted personal data, attendance, and leave with yearly quotas and approval.",
     "author": "Vertext",
     "category": "ERP",
-    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core"], "extensions": ["bcmath", "openssl"] },
+    "requires": { "vertext": ">=0.2.0", "modules": ["erp-core"], "extensions": ["bcmath", "openssl"] },
     "permissions": {
         "erp.hr.view": { "label": "ERP HR - View", "description": "See employees, attendance and leave" },
         "erp.hr.manage": { "label": "ERP HR - Manage", "description": "Add, change and delete employees and contracts" },

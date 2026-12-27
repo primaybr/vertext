@@ -5,7 +5,7 @@
     "description": "YouTube and Vimeo embed management with public video grid",
     "author":      "Vertext",
     "category":    "Media",
-    "requires":    { "vertext": ">=0.1.9" },
+    "requires":    { "vertext": ">=0.2.0" },
     "permissions": {
         "videos.view": { "label": "View Videos", "description": "Browse video library" },
         "videos.create": { "label": "Create Videos", "description": "Add new videos" },

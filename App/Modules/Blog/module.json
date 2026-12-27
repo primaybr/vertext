@@ -6,7 +6,7 @@
     "setup":       "/admin/blog/setup",
     "author":      "Vertext",
     "category":    "Content",
-    "requires":    { "vertext": ">=0.1.9" },
+    "requires":    { "vertext": ">=0.2.0" },
     "permissions": {
         "posts.view": { "label": "View Posts", "description": "View blog posts" },
         "posts.create": { "label": "Create Posts", "description": "Create new blog posts" },

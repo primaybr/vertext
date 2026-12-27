@@ -5,7 +5,7 @@
     "description": "Double-entry bookkeeping: chart of accounts, journals, cash and bank, open receivables and payables, trial balance, general ledger, profit and loss, and balance sheet.",
     "author": "Vertext",
     "category": "ERP",
-    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts"], "extensions": ["bcmath"] },
+    "requires": { "vertext": ">=0.2.0", "modules": ["erp-core", "erp-contacts"], "extensions": ["bcmath"] },
     "permissions": {
         "erp.accounting.view": { "label": "ERP Accounting - View", "description": "See journals, open items, accounts and reports" },
         "erp.accounting.draft": { "label": "ERP Accounting - Draft", "description": "Prepare journals for someone else to post" },

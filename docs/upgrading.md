@@ -40,10 +40,13 @@ are git-pull-based, and always require running pending migrations.
 
 ### Upgrading to 0.2.0
 
+- There is no migration to run for this version. If you come from a version before 0.1.9, run them as usual.
 - With the ERP installed, open Admin > Modules right after updating the files and apply the pending updates. Until then,
   products cannot be edited and stock cannot be posted.
 - The update of ERP Inventory also installs the new [Catalog](catalog.md) module. It takes over your products, categories
   and units with everything in them. The ready-made ERP roles receive its permissions.
+- Without the ERP nothing is installed on its own. For the shop, install the Online Shop package under Admin > Module
+  Manager; see [Online Shop](shop/overview.md). PHP needs the extension `bcmath`.
 - A role you made yourself keeps seeing products. To edit them it now needs `catalog.manage`, which the update gives to
   roles that had `erp.inventory.products`. Units need it too, instead of `erp.settings`.
 - The Media update creates a medium size of every existing image in the background, 20 at a time. Without

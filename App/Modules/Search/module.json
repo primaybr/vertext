@@ -5,7 +5,7 @@
     "description": "Search at /search across the public content of all enabled modules. The index follows every change on its own.",
     "author":      "Vertext",
     "category":    "Content",
-    "requires":    { "vertext": ">=0.0.5" },
+    "requires":    { "vertext": ">=0.2.0" },
     "permissions": {
         "search.manage": { "label": "Manage Search", "description": "Access search admin and reindex" }
     },

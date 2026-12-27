@@ -7,6 +7,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Upcoming]
 
+## [0.2.0] - 2026-12-27
+
+This release adds the online shop. Back up, clear the `Cache` folder after updating, and apply the pending module updates in Admin > Modules at once. There is no database migration to run. See `docs/upgrading.md`.
+
+**Payroll has still not been reviewed by a payroll practitioner.** Do not pay real salaries by it until somebody who knows payroll has checked your setup and the first payslips.
+
 ### Added
 
 - **An online shop.** Show your catalogue at `/shop`, with a page for each product, category and collection, search, filters, sorting and a comparison. Buttons lead to your products on Shopee, Tokopedia, TikTok Shop, Lazada and Blibli. It works with or without the ERP. Install the Online Shop package; see `docs/shop/overview.md`.

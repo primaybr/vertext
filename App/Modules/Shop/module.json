@@ -5,7 +5,7 @@
     "description": "Shows the products of the catalogue as an online shop, with prices, sales and collections, and links to buy them on marketplaces.",
     "author": "Vertext",
     "category": "Commerce",
-    "requires": { "vertext": ">=0.1.9", "modules": ["catalog"], "extensions": ["bcmath"] },
+    "requires": { "vertext": ">=0.2.0", "modules": ["catalog"], "extensions": ["bcmath"] },
     "permissions": {
         "shop.view": { "label": "Shop - View", "description": "See the products of the shop and its reports" },
         "shop.listings": { "label": "Shop - Products", "description": "Publish products, edit their texts, and manage collections" },

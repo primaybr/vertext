@@ -5,7 +5,7 @@
     "description": "Public-facing photo albums using the Media library as the image source",
     "author":      "Vertext",
     "category":    "Media",
-    "requires":    { "vertext": ">=0.1.9", "modules": ["media"] },
+    "requires":    { "vertext": ">=0.2.0", "modules": ["media"] },
     "permissions": {
         "gallery.view": { "label": "View Gallery", "description": "Browse gallery albums" },
         "gallery.create": { "label": "Create Galleries", "description": "Create new albums" },

@@ -5,7 +5,7 @@
     "description": "Quotes, sales orders with approval and credit limits, deliveries and returns, invoices and credit notes, and customer payments, booked into stock and accounting.",
     "author": "Vertext",
     "category": "ERP",
-    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
+    "requires": { "vertext": ">=0.2.0", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
     "permissions": {
         "erp.sales.view": { "label": "ERP Sales - View", "description": "See quotes, orders, deliveries, invoices and customer payments" },
         "erp.sales.orders": { "label": "ERP Sales - Orders", "description": "Write quotes and orders, and confirm them" },

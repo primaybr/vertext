@@ -5,7 +5,7 @@
     "description": "General-purpose media library: image upload, management, and picker for use by other modules",
     "author":      "Vertext",
     "category":    "Media",
-    "requires":    { "vertext": ">=0.1.9" },
+    "requires":    { "vertext": ">=0.2.0" },
     "permissions": {
         "media.view": { "label": "View Media", "description": "Browse and view media files" },
         "media.upload": { "label": "Upload Media", "description": "Upload new media files" },

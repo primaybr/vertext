@@ -5,7 +5,7 @@
     "description": "Foundation of the ERP suite: company profile, base currency, taxes, document numbers, accounting periods, and approvals.",
     "author": "Vertext",
     "category": "ERP",
-    "requires": { "vertext": ">=0.1.9", "extensions": ["bcmath"] },
+    "requires": { "vertext": ">=0.2.0", "extensions": ["bcmath"] },
     "permissions": {
         "erp.view": { "label": "ERP - View", "description": "See the ERP overview and the approvals waiting for you" },
         "erp.settings": { "label": "ERP - Settings", "description": "Change the company profile, taxes, document numbers, and approval rules" },

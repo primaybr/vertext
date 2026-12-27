@@ -5,7 +5,7 @@
     "description": "Purchase orders with approval, goods receipts and returns, supplier bills and credit notes, and payments, booked into stock and accounting.",
     "author": "Vertext",
     "category": "ERP",
-    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
+    "requires": { "vertext": ">=0.2.0", "modules": ["erp-core", "erp-contacts", "erp-accounting", "erp-inventory"], "extensions": ["bcmath"] },
     "permissions": {
         "erp.purchasing.view": { "label": "ERP Purchasing - View", "description": "See purchase orders, receipts, bills and payments" },
         "erp.purchasing.orders": { "label": "ERP Purchasing - Orders", "description": "Write and confirm purchase orders" },

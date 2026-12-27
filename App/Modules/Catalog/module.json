@@ -5,7 +5,7 @@
     "description": "Products and services with variants, images, categories, units and prices, with import and export. Other modules build on it: the ERP adds stock, cost and taxes.",
     "author": "Vertext",
     "category": "Commerce",
-    "requires": { "vertext": ">=0.1.9", "extensions": ["bcmath"] },
+    "requires": { "vertext": ">=0.2.0", "extensions": ["bcmath"] },
     "permissions": {
         "catalog.view": { "label": "Catalog - View", "description": "See products, categories and units" },
         "catalog.manage": { "label": "Catalog - Manage", "description": "Create, edit and delete products, categories and units" }

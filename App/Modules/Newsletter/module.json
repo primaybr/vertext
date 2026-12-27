@@ -5,7 +5,7 @@
     "description": "Subscriber list management, segments, scheduled campaigns, and open/click tracking",
     "author": "Vertext",
     "category": "Communication",
-    "requires": { "vertext": ">=0.1.9" },
+    "requires": { "vertext": ">=0.2.0" },
     "permissions": {
         "newsletter.view": { "label": "Newsletter - View", "description": "View subscribers and campaigns" },
         "newsletter.manage": { "label": "Newsletter - Manage", "description": "Create and send campaigns" },

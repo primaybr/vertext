@@ -5,7 +5,7 @@
     "description": "Monthly payroll from contracts, attendance and leave, with allowances, social security, income tax, approval, payslips and bookings. Preset for Indonesia with PPh 21 and BPJS. Not yet reviewed by a payroll practitioner: have your setup and first payslips checked before you pay by it.",
     "author": "Vertext",
     "category": "ERP",
-    "requires": { "vertext": ">=0.1.9", "modules": ["erp-core", "erp-accounting", "erp-hr"], "extensions": ["bcmath", "openssl"] },
+    "requires": { "vertext": ">=0.2.0", "modules": ["erp-core", "erp-accounting", "erp-hr"], "extensions": ["bcmath", "openssl"] },
     "permissions": {
         "erp.payroll.view": { "label": "ERP Payroll - View", "description": "See everybody's salary, pay data and payslips" },
         "erp.payroll.manage": { "label": "ERP Payroll - Prepare", "description": "Change pay data and prepare payrolls" },

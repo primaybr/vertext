@@ -5,7 +5,7 @@
     "description": "Public contact form with admin inbox and email notifications",
     "author":      "Vertext",
     "category":    "Communication",
-    "requires":    { "vertext": ">=0.1.9" },
+    "requires":    { "vertext": ">=0.2.0" },
     "permissions": {
         "contact.view": { "label": "View Contact Inbox", "description": "Read contact submissions" },
         "contact.delete": { "label": "Delete Submissions", "description": "Delete contact submissions" },

@@ -258,11 +258,11 @@ The system does not check for circular dependencies (A → B → A). Module auth
 ### Version and extension requirements (0.1.9)
 
 `requires.vertext` is checked when a module is installed, updated or enabled. It takes a version with
-an optional operator, or several separated by commas: `">=0.1.9"`, `">=0.1.9, <0.3.0"`. List PHP
+an optional operator, or several separated by commas: `">=0.2.0"`, `">=0.2.0, <0.4.0"`. List PHP
 extensions the module cannot work without in `requires.extensions`:
 
 ```json
-"requires": { "vertext": ">=0.1.9", "extensions": ["bcmath"] }
+"requires": { "vertext": ">=0.2.0", "extensions": ["bcmath"] }
 ```
 
 ## Events, Jobs and Scheduled Tasks
@@ -555,7 +555,7 @@ Scans `App/Bundles/*/bundle.json`. Annotates each module entry with `installed` 
 - **Shortcodes** - `App\CMS\Shortcodes::render($html, $baseUrl)` resolves `[form slug="..."]`
   and `[newsletter_signup]` inside trusted content bodies. Front controllers that render
   admin-authored HTML can call it before passing the body to the view.
-- **Page cache invalidation** - if your module renders public content, call
-  `\App\CMS\PageCache::flushPages()` after any change that affects the public output.
-- **Webhook registry** - add new event keys to `WebhookDispatcher::EVENTS` so they appear in the
-  endpoint subscription UI.
+- **Changed public content** - call `Publication::changed($table, $ids)` after saving, deleting or restoring it. That
+  empties the page cache and brings the search index up to date.
+- **Webhooks** - declare your events under `"events"` in `module.json`, and they can be chosen for an endpoint. See
+  [Events, Jobs and Scheduled Tasks](#events-jobs-and-scheduled-tasks).
